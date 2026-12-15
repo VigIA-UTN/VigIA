@@ -10,6 +10,8 @@ export interface HistorialEvento {
     id: string;
     tipo: HistorialTipo;
     fecha: string; // ISO local: YYYY-MM-DDTHH:mm
+    /** Timestamp completo (con segundos) solo para ordenar: `fecha` está truncada al minuto. */
+    ts: string;
     titulo: string;
     resumen: string;
     sev?: 'ALTA' | 'MEDIA' | 'BAJA';
@@ -57,7 +59,7 @@ function alertaOIntervencion(ev: LineaTiempoEventoResponse): HistorialEvento {
         const tipo = ev.tipoIntervencion ?? 'OTRO';
         const label = INTERVENCION_LABEL[tipo] ?? tipo;
         return {
-            id: `i${ev.id}`, tipo: 'intervencion', sub: tipo as HistorialEvento['sub'], fecha: minuto(ev.fecha),
+            id: `i${ev.id}`, tipo: 'intervencion', sub: tipo as HistorialEvento['sub'], fecha: minuto(ev.fecha), ts: ev.fecha,
             titulo: label, resumen: ev.descripcion ?? '', usuario: ev.interventor ?? '—', origen: 'MANUAL',
             fuente: ev.alertaAsociadaId ? `Registrada desde la alerta #${ev.alertaAsociadaId}` : 'Registrada manualmente',
             fechaRegistro: minuto(ev.fecha), alertaId: ev.alertaAsociadaId ?? undefined,
@@ -65,7 +67,7 @@ function alertaOIntervencion(ev: LineaTiempoEventoResponse): HistorialEvento {
         };
     }
     return {
-        id: `a${ev.id}`, tipo: 'alerta', sev: ev.severidad ?? undefined, fecha: minuto(ev.fecha),
+        id: `a${ev.id}`, tipo: 'alerta', sev: ev.severidad ?? undefined, fecha: minuto(ev.fecha), ts: ev.fecha,
         titulo: ev.tipo !== 'SALUD' ? (ev.subtipo ?? ev.tipo ?? 'Alerta')
             : ev.severidad ? `Animal en estado ${ESTADO_ANIMAL[ev.severidad]}` : 'Alerta sanitaria',
         resumen: ev.descripcion ?? 'El sistema detectó un comportamiento que se aparta de lo habitual para este animal.',
@@ -87,7 +89,7 @@ function estadoSaludAEvento(es: EstadoSaludResponse): HistorialEvento {
     const fecha = !es.fechaRevision || registro.startsWith(es.fechaRevision) ? registro : `${es.fechaRevision}T00:00`;
     const estado = esEstado(es.estado) ? es.estado : undefined;
     return {
-        id: `s${es.id}`, tipo: 'estado_salud', estado, fecha,
+        id: `s${es.id}`, tipo: 'estado_salud', estado, fecha, ts: fecha === registro ? es.fechaRegistro : fecha,
         titulo: estado ? ESTADO_SALUD_LABEL[estado] : 'Estado de salud', resumen: es.diagnosticoNotas || 'Sin notas.',
         usuario: es.registradoPor ?? SIS, origen, fuente: FUENTE_ESTADO_SALUD[origen], fechaRegistro: registro,
         detalles: [
@@ -100,7 +102,7 @@ function estadoSaludAEvento(es: EstadoSaludResponse): HistorialEvento {
 
 function diagnosticoAEvento(d: DiagnosticoResponse): HistorialEvento {
     return {
-        id: `d${d.id}`, tipo: 'diagnostico', fecha: minuto(d.fechaRegistro), titulo: d.diagnostico,
+        id: `d${d.id}`, tipo: 'diagnostico', fecha: minuto(d.fechaRegistro), ts: d.fechaRegistro, titulo: d.diagnostico,
         resumen: d.tratamiento || 'Sin indicación o tratamiento.', usuario: d.veterinarioNombre, rol: 'VETERINARIO',
         origen: 'MANUAL', fuente: `Registrado desde la alerta #${d.alertaId}`, fechaRegistro: minuto(d.fechaRegistro), alertaId: d.alertaId,
         detalles: [['Dato de origen de la alerta', d.datoOrigen], ['Alerta', `#${d.alertaId}`]],
@@ -117,7 +119,7 @@ export function construirHistorial(
         ...lineaTiempo.map(alertaOIntervencion),
         ...estadosSalud.map(estadoSaludAEvento),
         ...diagnosticos.map(diagnosticoAEvento),
-    ].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    ].sort((a, b) => b.ts.localeCompare(a.ts));
 }
 
 /**
