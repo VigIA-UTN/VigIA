@@ -9,11 +9,19 @@ import org.springframework.stereotype.Repository;
 
 import dev.vigia.backend.model.Animal;
 import dev.vigia.backend.model.EstadoAnimal;
+import dev.vigia.backend.model.Sexo;
 
 @Repository
 public interface AnimalRepository extends JpaRepository<Animal, Long> {
 
     List<Animal> findByEstablecimientoId(Long establecimientoId);
+
+    /** Con las bajas: un animal vendido o muerto sigue siendo madre o padre. */
+    List<Animal> findByEstablecimientoIdAndSexoOrderByIdCaravanaOficial(Long establecimientoId, Sexo sexo);
+
+    List<Animal> findByEstablecimientoIdOrderByIdCaravanaOficial(Long establecimientoId);
+
+    Optional<Animal> findByIndividuoId(Long individuoId);
 
     List<Animal> findByRodeoLoteId(Long rodeoLoteId);
 

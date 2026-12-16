@@ -168,6 +168,12 @@ class AccesoCruzadoIT extends SeguridadItBase {
         t.add(a("PUT", "/api/v1/animales/{id}/estado-reproductivo/{estadoId}",
                 "/api/v1/animales/{animalA}/estado-reproductivo/{estadoB}", "{\"estado\":\"VACIA\"}"));
         t.add(a("GET", "/api/v1/animales/{id}/intervenciones", "/api/v1/animales/{animalB}/intervenciones"));
+
+        // Genealogía. Un progenitor de B para un animal propio no es acceso cruzado sino una regla (400): lo prueba
+        // GenealogiaControllerTest.
+        t.add(a("PUT", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalB}/genealogia"));
+        t.add(a("GET", "/api/v1/establecimientos/{id}/genealogia/individuos",
+                "/api/v1/establecimientos/{estB}/genealogia/individuos"));
         t.add(a("POST", "/api/v1/animales/{id}/intervenciones", "/api/v1/animales/{animalB}/intervenciones",
                 INTERVENCION));
         t.add(new Acceso("POST", "/api/v1/animales/csv", "/api/v1/animales/csv?establecimientoId={estB}", null, true));

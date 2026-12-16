@@ -31,4 +31,8 @@ public class AnimalRequest {
     private Double pesoInicial;
 
     private Long caravanaId;
+
+    /** Progenitores al dar de alta (individuoId de un animal o de un externo). PUT /animales los ignora. */
+    private Long madreId;
+    private Long padreId;
 }

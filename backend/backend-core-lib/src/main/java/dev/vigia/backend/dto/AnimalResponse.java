@@ -20,6 +20,11 @@ public class AnimalResponse {
     private LocalDate fechaNacimiento;
     private String raza;
     private Sexo sexo;
+    /** Su nodo en el grafo de pedigrí: madres y padres se refieren por este id, sean del campo o externos. */
+    private Long individuoId;
+    /** Solo en el detalle, el alta y la edición: en los listados quedan null. */
+    private IndividuoResumenResponse madre;
+    private IndividuoResumenResponse padre;
     private EstadoAnimal estadoActual;
     private Long rodeoLoteId;
     private String rodeoLoteNombre;

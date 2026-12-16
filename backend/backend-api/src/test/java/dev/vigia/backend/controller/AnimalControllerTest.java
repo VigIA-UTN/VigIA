@@ -306,6 +306,27 @@ class AnimalControllerTest {
         }
 
         @Test
+        @DisplayName("POST /api/v1/animales - El alta crea su individuo de genealogía, del mismo establecimiento")
+        void cargarAnimal_creaIndividuoDeGenealogia() throws Exception {
+                MvcResult res = mockMvc.perform(post("/api/v1/animales")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(requestValido("GEN-1"))))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.individuoId").isNumber())
+                                .andReturn();
+                String json = res.getResponse().getContentAsString();
+                Long id = ((Number) JsonPath.read(json, "$.id")).longValue();
+                Long individuoId = ((Number) JsonPath.read(json, "$.individuoId")).longValue();
+
+                Animal animal = animalRepository.findById(id).orElseThrow();
+                assertThat(animal.getIndividuo().getId()).isEqualTo(individuoId);
+                assertThat(animal.getIndividuo().getEstablecimiento().getId()).isEqualTo(establecimientoId);
+                assertThat(animal.getIndividuo().getMadre()).isNull();
+                assertThat(animal.getIndividuo().getPadre()).isNull();
+        }
+
+        @Test
         @DisplayName("POST /api/v1/animales - Sin sexo, el animal es HEMBRA")
         void cargarAnimal_sinSexo_esHembra() throws Exception {
                 mockMvc.perform(post("/api/v1/animales")
@@ -1472,7 +1493,9 @@ class AnimalControllerTest {
                                 .andExpect(jsonPath("$.exitosos").value(1))
                                 .andExpect(jsonPath("$.fallidos").value(0))
                                 .andExpect(jsonPath("$.animales[0].alias").value("Vaca Excel"))
-                                .andExpect(jsonPath("$.animales[0].rodeoLoteId").value(rodeoLoteId));
+                                .andExpect(jsonPath("$.animales[0].rodeoLoteId").value(rodeoLoteId))
+                                .andExpect(jsonPath("$.animales[0].individuoId").isNumber());
+                assertThat(animalRepository.findAll()).allSatisfy(a -> assertThat(a.getIndividuo()).isNotNull());
         }
 
         @Test

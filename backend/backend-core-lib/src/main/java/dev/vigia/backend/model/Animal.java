@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,7 +23,17 @@ public class Animal {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "establecimiento_id")
+    @Setter(AccessLevel.NONE)
     private Establecimiento establecimiento;
+
+    /**
+     * Su nodo en el grafo de pedigrí. Lo crea el alta ({@link #crearIndividuo()}) por cualquier camino: API, Excel,
+     * DataInitializer o tests. La FK está de este lado para que sea lazy de verdad: del lado inverso, Hibernate haría
+     * una consulta extra por cada animal de cada listado.
+     */
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "individuo_id", nullable = false, unique = true)
+    private IndividuoGenealogia individuo;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "caravana_id")
@@ -76,6 +87,21 @@ public class Animal {
     @OneToMany(mappedBy = "animal", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("fecha DESC")
     private List<RegistroCohesion> registrosCohesion = new ArrayList<>();
+
+    /** El individuo es del mismo establecimiento que el animal: el grafo se lee por establecimiento. */
+    public void setEstablecimiento(Establecimiento establecimiento) {
+        this.establecimiento = establecimiento;
+        if (individuo != null) {
+            individuo.setEstablecimiento(establecimiento);
+        }
+    }
+
+    @PrePersist
+    void crearIndividuo() {
+        if (individuo == null) {
+            individuo = new IndividuoGenealogia(establecimiento);
+        }
+    }
 
     public Animal(Establecimiento establecimiento, RodeoLote rodeoLote) {
         this.establecimiento = establecimiento;

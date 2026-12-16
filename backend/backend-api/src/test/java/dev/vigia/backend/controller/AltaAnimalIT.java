@@ -119,6 +119,25 @@ class AltaAnimalIT extends GestionRodeoItBase {
                 leer(resultado).get("id").asLong())).isEqualTo("MACHO");
     }
 
+    @Test
+    @DisplayName("Genealogía - Cada animal tiene su propio individuo, del mismo establecimiento (V25)")
+    void genealogia_unIndividuoPorAnimal() throws Exception {
+        // Los animales del escenario se insertan por SQL: el trigger de V25 les crea el individuo.
+        MvcResult resultado = altaAnimal("productorA", cuerpoAnimal("A-211", EST_A, "Rodeo A1"));
+        assertThat(resultado.getResponse().getStatus()).as(texto(resultado)).isEqualTo(201);
+        long individuoId = leer(resultado).get("individuoId").asLong();
+        assertThat(jdbcTemplate.queryForObject("SELECT individuo_id FROM animales WHERE id = ?", Long.class,
+                leer(resultado).get("id").asLong())).isEqualTo(individuoId);
+
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM animales", Long.class))
+                .isGreaterThan(1)
+                .isEqualTo(jdbcTemplate.queryForObject("SELECT COUNT(DISTINCT individuo_id) FROM animales",
+                        Long.class));
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM animales a "
+                + "JOIN individuos_genealogia i ON i.id = a.individuo_id "
+                + "WHERE i.establecimiento_id IS DISTINCT FROM a.establecimiento_id", Long.class)).isZero();
+    }
+
     private static Map<String, Object> sin(Map<String, Object> cuerpo, String campo) {
         cuerpo.remove(campo);
         return cuerpo;
