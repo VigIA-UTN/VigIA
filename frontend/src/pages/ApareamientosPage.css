@@ -630,6 +630,8 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
+    /* Encima del track: si no, el track (posicionado y posterior en el DOM) se queda con los clics. */
+    z-index: 1;
 }
 
 .apa-switch-track {
