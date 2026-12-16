@@ -102,6 +102,23 @@ class AltaAnimalIT extends GestionRodeoItBase {
         assertThat(cantidadAnimales(EST_A)).isEqualTo(6);
     }
 
+    @Test
+    @DisplayName("Sexo - Los animales previos son HEMBRA y un alta MACHO se guarda (V24)")
+    void sexo_previosHembraYAltaMacho() throws Exception {
+        // A-101 se insertó por SQL sin sexo, como las filas que existían antes de V24.
+        assertThat(jdbcTemplate.queryForObject("SELECT sexo FROM animales WHERE id = ?", String.class,
+                idAnimal(EST_A, "A-101"))).isEqualTo("HEMBRA");
+
+        Map<String, Object> cuerpo = cuerpoAnimal("A-210", EST_A, "Rodeo A1");
+        cuerpo.put("sexo", "MACHO");
+        MvcResult resultado = altaAnimal("productorA", cuerpo);
+
+        assertThat(resultado.getResponse().getStatus()).as(texto(resultado)).isEqualTo(201);
+        assertThat(leer(resultado).get("sexo").asText()).isEqualTo("MACHO");
+        assertThat(jdbcTemplate.queryForObject("SELECT sexo FROM animales WHERE id = ?", String.class,
+                leer(resultado).get("id").asLong())).isEqualTo("MACHO");
+    }
+
     private static Map<String, Object> sin(Map<String, Object> cuerpo, String campo) {
         cuerpo.remove(campo);
         return cuerpo;

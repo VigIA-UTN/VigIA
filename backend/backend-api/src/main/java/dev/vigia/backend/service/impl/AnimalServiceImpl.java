@@ -183,6 +183,9 @@ public class AnimalServiceImpl implements AnimalService {
                 animal.setAlias(request.getAlias());
                 animal.setFechaNacimiento(request.getFechaNacimiento());
                 animal.setRaza(request.getRaza());
+                if (request.getSexo() != null) {
+                        animal.setSexo(request.getSexo());
+                }
                 // Sin estado, el alta es un animal activo: un estado null lo dejaría fuera del listado.
                 animal.setEstadoActual(request.getEstadoActual() != null ? request.getEstadoActual()
                                 : EstadoAnimal.ACTIVO);
@@ -283,6 +286,10 @@ public class AnimalServiceImpl implements AnimalService {
                 animal.setAlias(request.getAlias());
                 animal.setFechaNacimiento(request.getFechaNacimiento());
                 animal.setRaza(request.getRaza());
+                // Sin sexo en el pedido se conserva el actual: un cliente viejo no convierte un toro en vaca.
+                if (request.getSexo() != null) {
+                        animal.setSexo(request.getSexo());
+                }
 
                 if (request.getCaravanaId() != null) {
                         if (animal.getCaravana() == null
@@ -463,6 +470,7 @@ public class AnimalServiceImpl implements AnimalService {
                                 .alias(animal.getAlias())
                                 .fechaNacimiento(animal.getFechaNacimiento())
                                 .raza(animal.getRaza())
+                                .sexo(animal.getSexo())
                                 .estadoActual(animal.getEstadoActual())
                                 .rodeoLoteId(animal.getRodeoLote() != null ? animal.getRodeoLote().getId() : null)
                                 .rodeoLoteNombre(animal.getRodeoLote() != null ? animal.getRodeoLote().getNombre()

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import dev.vigia.backend.model.EstadoAnimal;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.EstadoSensor;
 import dev.vigia.backend.model.TipoEstadoSalud;
 import dev.vigia.backend.model.TipoReproductivo;
@@ -18,6 +19,7 @@ public class AnimalResponse {
     private String alias;
     private LocalDate fechaNacimiento;
     private String raza;
+    private Sexo sexo;
     private EstadoAnimal estadoActual;
     private Long rodeoLoteId;
     private String rodeoLoteNombre;

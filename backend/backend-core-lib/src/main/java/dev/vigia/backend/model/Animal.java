@@ -45,6 +45,11 @@ public class Animal {
 
     private String raza;
 
+    // Default en Java además del de la migración: los tests H2 arman el esquema desde la entidad, sin Flyway.
+    @Column(nullable = false, length = 10)
+    @Enumerated(EnumType.STRING)
+    private Sexo sexo = Sexo.HEMBRA;
+
     @Column(name = "estado_actual")
     @Enumerated(EnumType.STRING)
     private EstadoAnimal estadoActual;
