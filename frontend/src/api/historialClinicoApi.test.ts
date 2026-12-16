@@ -78,6 +78,13 @@ describe('construirHistorial', () => {
     it('ordena todas las fuentes de la más reciente a la más antigua', () =>
         expect(construirHistorial([alerta, intervencion], [estadoSalud], [diagnostico]).map(e => e.id))
             .toEqual(['d7', 's2', 'i3', 'a5']));
+
+    it('dentro del mismo minuto ordena por segundos (el backend los manda ascendentes)', () =>
+        expect(construirHistorial([
+            { ...alerta, id: 1, fecha: '2026-09-27T10:22:01' },
+            { ...alerta, id: 2, fecha: '2026-09-27T10:22:30.5' },
+            { ...alerta, id: 3, fecha: '2026-09-27T10:22:55' },
+        ], [], []).map(e => e.id)).toEqual(['a3', 'a2', 'a1']));
 });
 
 describe('getHistorialClinico', () => {
