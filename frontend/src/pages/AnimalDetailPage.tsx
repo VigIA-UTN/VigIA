@@ -16,6 +16,7 @@ import './AnimalesPage.css';
 import ActividadTab from './ActividadTab';
 import ReproduccionTab from './ReproduccionTab';
 import HistorialClinicoTab from './HistorialClinicoTab';
+import GenealogiaTab from './GenealogiaTab';
 import AnimalAlertasSanitarias from '../components/AnimalAlertasSanitarias';
 import AnimalIndicadoresSalud from '../components/AnimalIndicadoresSalud';
 import CohesionIndiceCard from '../components/CohesionIndiceCard';
@@ -27,8 +28,8 @@ import type { IndividuoResumen } from '../api/genealogiaApi';
 import { mensajeDeError } from '../utils/errores';
 import { formatFechaLocal, hoyIso } from '../utils/fechas';
 
-type Tab = 'actividad' | 'ficha' | 'reproduccion' | 'historial';
-const TABS: Tab[] = ['actividad', 'ficha', 'reproduccion', 'historial'];
+type Tab = 'actividad' | 'ficha' | 'reproduccion' | 'historial' | 'genealogia';
+const TABS: Tab[] = ['actividad', 'ficha', 'reproduccion', 'historial', 'genealogia'];
 
 function estadoSaludBadge(estado: string | null | undefined) {
     if (!estado) return <span className="badge bg-secondary">—</span>;
@@ -306,6 +307,12 @@ export default function AnimalDetailPage() {
                     >
                         Historial clínico
                     </button>
+                    <button
+                        className={`animal-tab-btn${tab === 'genealogia' ? ' active' : ''}`}
+                        onClick={() => { setActiveTab('genealogia'); setIsEditing(false); }}
+                    >
+                        Genealogía
+                    </button>
                 </div>
 
                 {formError && <Alert variant="danger">{formError}</Alert>}
@@ -356,6 +363,13 @@ export default function AnimalDetailPage() {
                 {tab === 'historial' && (
                     <div key="historial" className="tab-content-animated">
                         <HistorialClinicoTab key={animal.id} animalId={animal.id} rol={rol} onAnimalUpdated={setAnimal} />
+                    </div>
+                )}
+
+                {/* ── Tab: Genealogía ── */}
+                {tab === 'genealogia' && (
+                    <div key="genealogia" className="tab-content-animated">
+                        <GenealogiaTab key={animal.id} animal={animal} rol={rol} onAnimalUpdated={setAnimal} />
                     </div>
                 )}
 

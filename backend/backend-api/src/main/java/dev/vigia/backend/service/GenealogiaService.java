@@ -6,15 +6,21 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.vigia.backend.dto.AnimalResponse;
+import dev.vigia.backend.dto.ArbolGenealogicoResponse;
+import dev.vigia.backend.dto.ArbolGenealogicoResponse.Completitud;
+import dev.vigia.backend.dto.ArbolGenealogicoResponse.Nodo;
 import dev.vigia.backend.dto.ExternoRequest;
 import dev.vigia.backend.dto.ExternoResponse;
 import dev.vigia.backend.dto.GenealogiaRequest;
@@ -136,6 +142,69 @@ public class GenealogiaService {
                 && individuoRepository.existsByMadreOrPadre(individuo, individuo)) {
             throw new IllegalArgumentException("No se puede cambiar el sexo de un animal que ya es madre o padre.");
         }
+    }
+
+    // ── Árbol ────────────────────────────────────────────────────────────────
+
+    public static final int GENERACIONES_MAX = 6;
+
+    /**
+     * GET /animales/{id}/genealogia: carga el grafo del establecimiento en dos consultas (individuos y animales) y
+     * recorre en memoria. Un ancestro que aparece por dos caminos (consanguinidad) sale dos veces, como en papel.
+     */
+    @Transactional(readOnly = true)
+    public ArbolGenealogicoResponse arbol(Long animalId, String email, int generaciones) {
+        if (generaciones < 1 || generaciones > GENERACIONES_MAX) {
+            throw new IllegalArgumentException("Las generaciones van de 1 a " + GENERACIONES_MAX + ".");
+        }
+        Animal animal = animalRepository.findById(animalId)
+                .orElseThrow(() -> new IllegalArgumentException("Animal no encontrado."));
+        Long establecimientoId = animal.getEstablecimiento().getId();
+        verificarAcceso(email, establecimientoId);
+
+        // getId() de un proxy lazy no va a la base: los vínculos se resuelven contra estos mapas.
+        Map<Long, IndividuoGenealogia> grafo = individuoRepository.findByEstablecimientoId(establecimientoId).stream()
+                .collect(Collectors.toMap(IndividuoGenealogia::getId, Function.identity()));
+        Map<Long, Animal> animales = animalRepository.findByEstablecimientoId(establecimientoId).stream()
+                .collect(Collectors.toMap(a -> a.getIndividuo().getId(), Function.identity()));
+        Function<IndividuoGenealogia, IndividuoResumenResponse> resumir = i -> {
+            Animal a = animales.get(i.getId());
+            return a != null ? resumen(a) : resumenExterno(i);
+        };
+
+        int[] conocidos = new int[generaciones + 1];
+        Nodo raiz = nodo(grafo.get(animal.getIndividuo().getId()), 0, generaciones, grafo, resumir, conocidos);
+        List<Completitud> completitud = new ArrayList<>();
+        for (int g = 1; g <= generaciones; g++) {
+            completitud.add(new Completitud(g, conocidos[g], 1 << g));
+        }
+
+        Long raizId = animal.getIndividuo().getId();
+        List<IndividuoResumenResponse> descendencia = grafo.values().stream()
+                .filter(i -> raizId.equals(idDe(i.getMadre())) || raizId.equals(idDe(i.getPadre())))
+                .map(resumir)
+                .sorted((x, y) -> x.getNombre().compareToIgnoreCase(y.getNombre()))
+                .toList();
+        return new ArbolGenealogicoResponse(generaciones, raiz, descendencia, completitud);
+    }
+
+    private static Nodo nodo(IndividuoGenealogia individuo, int generacion, int max,
+            Map<Long, IndividuoGenealogia> grafo, Function<IndividuoGenealogia, IndividuoResumenResponse> resumir,
+            int[] conocidos) {
+        if (individuo == null) {
+            return null;
+        }
+        conocidos[generacion]++;
+        if (generacion == max) {
+            return new Nodo(resumir.apply(individuo), null, null);
+        }
+        return new Nodo(resumir.apply(individuo),
+                nodo(grafo.get(idDe(individuo.getMadre())), generacion + 1, max, grafo, resumir, conocidos),
+                nodo(grafo.get(idDe(individuo.getPadre())), generacion + 1, max, grafo, resumir, conocidos));
+    }
+
+    private static Long idDe(IndividuoGenealogia individuo) {
+        return individuo != null ? individuo.getId() : null;
     }
 
     // ── Registros externos ───────────────────────────────────────────────────

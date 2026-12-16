@@ -7,12 +7,14 @@ import dev.vigia.backend.model.Animal;
 import dev.vigia.backend.model.Empleado;
 import dev.vigia.backend.model.Establecimiento;
 import dev.vigia.backend.model.EstadoAnimal;
+import dev.vigia.backend.model.IndividuoGenealogia;
 import dev.vigia.backend.model.RodeoLote;
 import dev.vigia.backend.model.Rol;
 import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.Usuario;
 import dev.vigia.backend.repository.AnimalRepository;
 import dev.vigia.backend.repository.EstablecimientoRepository;
+import dev.vigia.backend.repository.IndividuoGenealogiaRepository;
 import dev.vigia.backend.repository.RodeoLoteRepository;
 import dev.vigia.backend.repository.UsuarioRepository;
 import dev.vigia.backend.service.AuthService;
@@ -72,6 +74,8 @@ class GenealogiaControllerTest {
     private RodeoLoteRepository rodeoLoteRepository;
     @Autowired
     private AnimalRepository animalRepository;
+    @Autowired
+    private IndividuoGenealogiaRepository individuoRepository;
     @Autowired
     private EntityManager entityManager;
 
@@ -530,5 +534,111 @@ class GenealogiaControllerTest {
                         .content(objectMapper.writeValueAsString(externo("V-STOCK", "HEMBRA"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("No es un registro externo: es un animal del establecimiento."));
+    }
+
+    // ── Árbol ────────────────────────────────────────────────────────────────
+
+    /**
+     * CRIA (2024) = M1 x Toro IA (externo, sin padres). M1 = M2 x desconocido, y así una línea de madres hasta M7.
+     * M1 tiene además una hija dada de baja, HERMANA.
+     */
+    private Animal pedigriFijo() {
+        Animal madreAnterior = null;
+        for (int g = 7; g >= 1; g--) {
+            Animal m = animal(est, "M" + g, Sexo.HEMBRA, LocalDate.of(2023 - 3 * g, 1, 1));
+            if (madreAnterior != null) {
+                m.getIndividuo().setMadre(madreAnterior.getIndividuo());
+            }
+            madreAnterior = m;
+        }
+        IndividuoGenealogia toroIa = new IndividuoGenealogia(est);
+        toroIa.setNombre("Toro IA");
+        toroIa.setCodigoNaab("7HO1");
+        toroIa.setSexo(Sexo.MACHO);
+        individuoRepository.save(toroIa);
+
+        Animal cria = animal(est, "CRIA", Sexo.HEMBRA, LocalDate.of(2024, 1, 1));
+        cria.getIndividuo().setMadre(madreAnterior.getIndividuo());
+        cria.getIndividuo().setPadre(toroIa);
+        Animal hermana = animal(est, "HERMANA", Sexo.HEMBRA, LocalDate.of(2022, 1, 1));
+        hermana.setEstadoActual(EstadoAnimal.INACTIVO);
+        hermana.getIndividuo().setMadre(madreAnterior.getIndividuo());
+        entityManager.flush();
+        entityManager.clear();
+        return cria;
+    }
+
+    private ResultActions arbol(String token, Animal animal, Integer generaciones) throws Exception {
+        var pedido = get("/api/v1/animales/" + animal.getId() + "/genealogia").header("Authorization", "Bearer " + token);
+        if (generaciones != null) {
+            pedido.param("generaciones", generaciones.toString());
+        }
+        return mockMvc.perform(pedido);
+    }
+
+    @Test
+    @DisplayName("Árbol: ancestros hasta la profundidad pedida, los desconocidos como huecos y la completitud por generación")
+    void arbol_profundidades() throws Exception {
+        Animal cria = pedigriFijo();
+
+        arbol(camperoToken, cria, 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generaciones").value(1))
+                .andExpect(jsonPath("$.raiz.individuo.nombre").value("CRIA"))
+                .andExpect(jsonPath("$.raiz.madre.individuo.nombre").value("M1"))
+                .andExpect(jsonPath("$.raiz.madre.individuo.animalId").isNumber())
+                .andExpect(jsonPath("$.raiz.madre.madre").doesNotExist())
+                .andExpect(jsonPath("$.raiz.padre.individuo.nombre").value("Toro IA (7HO1)"))
+                .andExpect(jsonPath("$.raiz.padre.individuo.animalId").doesNotExist())
+                .andExpect(jsonPath("$.completitud", hasSize(1)))
+                .andExpect(jsonPath("$.completitud[0].generacion").value(1))
+                .andExpect(jsonPath("$.completitud[0].conocidos").value(2))
+                .andExpect(jsonPath("$.completitud[0].posibles").value(2));
+
+        // Por defecto, 4 generaciones: llega a M4; el padre de M1 y los padres del toro son huecos.
+        arbol(productorToken, cria, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generaciones").value(4))
+                .andExpect(jsonPath("$.raiz.madre.madre.madre.madre.individuo.nombre").value("M4"))
+                .andExpect(jsonPath("$.raiz.madre.madre.madre.madre.madre").doesNotExist())
+                .andExpect(jsonPath("$.raiz.madre.padre").doesNotExist())
+                .andExpect(jsonPath("$.raiz.padre.madre").doesNotExist())
+                .andExpect(jsonPath("$.completitud[*].conocidos", org.hamcrest.Matchers.contains(2, 1, 1, 1)))
+                .andExpect(jsonPath("$.completitud[*].posibles", org.hamcrest.Matchers.contains(2, 4, 8, 16)));
+
+        arbol(veterinarioToken, cria, 6)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.raiz.madre.madre.madre.madre.madre.madre.individuo.nombre").value("M6"))
+                .andExpect(jsonPath("$.raiz.madre.madre.madre.madre.madre.madre.madre").doesNotExist())
+                .andExpect(jsonPath("$.completitud", hasSize(6)))
+                .andExpect(jsonPath("$.completitud[5].posibles").value(64));
+    }
+
+    @Test
+    @DisplayName("Árbol: la descendencia directa incluye las bajas")
+    void arbol_descendencia() throws Exception {
+        pedigriFijo();
+        Animal m1 = animalRepository.findAll().stream().filter(a -> "M1".equals(a.getIdCaravanaOficial()))
+                .findFirst().orElseThrow();
+
+        arbol(productorToken, m1, 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.descendencia[*].nombre", containsInAnyOrder("CRIA", "HERMANA")))
+                .andExpect(jsonPath("$.descendencia[?(@.nombre == 'HERMANA')].activo")
+                        .value(org.hamcrest.Matchers.contains(false)));
+    }
+
+    @Test
+    @DisplayName("Árbol: otro establecimiento 403; generaciones fuera de 1..6 400")
+    void arbol_errores() throws Exception {
+        Animal ajeno = animal(otroEst, "AJENO", Sexo.HEMBRA, LocalDate.of(2020, 1, 1));
+        arbol(productorToken, ajeno, null).andExpect(status().isForbidden());
+
+        Animal cria = vaca("V-ARBOL");
+        for (int fuera : new int[] { 0, 7 }) {
+            arbol(productorToken, cria, fuera)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Las generaciones van de 1 a 6."));
+        }
     }
 }

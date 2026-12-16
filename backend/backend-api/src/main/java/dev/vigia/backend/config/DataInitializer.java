@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.vigia.backend.dto.SerieComparativaSnapshot;
 import dev.vigia.backend.model.Alerta;
 import dev.vigia.backend.model.Animal;
+import dev.vigia.backend.model.IndividuoGenealogia;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.Caravana;
 import dev.vigia.backend.model.Diagnostico;
 import dev.vigia.backend.model.DisparadorAlerta;
@@ -31,6 +33,7 @@ import dev.vigia.backend.model.Usuario;
 import dev.vigia.backend.repository.AlertaAnimalAisladoRepository;
 import dev.vigia.backend.repository.AlertaRepository;
 import dev.vigia.backend.repository.AnimalRepository;
+import dev.vigia.backend.repository.IndividuoGenealogiaRepository;
 import dev.vigia.backend.repository.CaravanaRepository;
 import dev.vigia.backend.repository.DiagnosticoRepository;
 import dev.vigia.backend.repository.EstablecimientoRepository;
@@ -96,6 +99,7 @@ public class DataInitializer implements CommandLineRunner {
         private final EstablecimientoRepository establecimientoRepository;
         private final InvitacionRepository invitacionRepository;
         private final AnimalRepository animalRepository;
+        private final IndividuoGenealogiaRepository individuoGenealogiaRepository;
         private final RodeoLoteRepository rodeoLoteRepository;
         private final EstadoReproductivoRepository estadoReproductivoRepository;
         private final EstadoSaludRepository estadoSaludRepository;
@@ -265,6 +269,9 @@ public class DataInitializer implements CommandLineRunner {
                 perfilReferenciaRepository.deleteAll();
                 registroPesoRepository.deleteAll();
                 invitacionRepository.deleteAll();
+                // Cada animal se borra con su individuo, y una madre no se puede borrar antes que su cría: primero se
+                // cortan los vínculos. Los externos se van con el establecimiento (ON DELETE CASCADE).
+                jdbcTemplate.update("UPDATE individuos_genealogia SET madre_id = NULL, padre_id = NULL");
                 animalRepository.deleteAll();
                 caravanaRepository.deleteAll();
                 rodeoLoteRepository.deleteAll();
@@ -472,6 +479,8 @@ public class DataInitializer implements CommandLineRunner {
 
                 log.info("[DataInitializer] 40 vacas creadas en Lote Principal.");
 
+                Animal bravo = sembrarGenealogia(estP, lotePrincipal, vaca1, vaca6, vaca9, anestroPendiente, vaca12);
+
                 // 5 caravanas DISPONIBLE para Lote Cuarentena (H0040/H0041)
                 for (int i = 301; i <= 305; i++) {
                         Caravana libre = new Caravana();
@@ -493,6 +502,9 @@ public class DataInitializer implements CommandLineRunner {
                 todos.addAll(inseminadas);
                 todos.addAll(vacias);
                 todos.add(vaca40);
+                // El toro de repaso anda con el rodeo: con caravana y telemetría, para no aparecer "sin caravana" en
+                // el tablero. Los jobs de celo y anestro lo saltean por ser macho.
+                todos.add(bravo);
 
                 // Telemetria: el rodeo pasta junto, con el mismo movimiento que simulador.py, y termina en el
                 // rodeo de hoy (ver sembrarHistorialRodeo). #104 y #208 tienen su propia historia para los
@@ -580,6 +592,100 @@ public class DataInitializer implements CommandLineRunner {
                 log.info("  juan@laesperanza.com   / productor123  -> PRODUCTOR");
                 log.info("  carlos@laesperanza.com / campero123    -> CAMPERO");
                 log.info("  laura@vet.com          / vet123        -> VETERINARIO");
+        }
+
+        // =========================================================================
+        // Genealogia
+        // =========================================================================
+
+        /**
+         * Pedigrí de la demo: una línea de madres dadas de baja de 4 generaciones, tres toros de IA (dos medio hermanos
+         * por Patriarca) y el toro de repaso Bravo. Huecos: los padres de Duquesa, el padre de Condesa, las madres de
+         * los toros de IA, Quijote entero y el resto del rodeo.
+         *
+         * <ul>
+         * <li>Línea de madres (todas dadas de baja): Duquesa, Reina (x Centinela), Princesa (x Faro) y Condesa (padre
+         * desconocido).</li>
+         * <li>Lola #104 = Condesa x Trueno; Bonita #322 = Condesa x Quijote; Perla #433 = Princesa x Quijote; Negrita
+         * #470 = Reina x Patriarca; Tosca #544 = madre desconocida x Trueno; Bravo #717 (toro) = Tosca x Centinela.</li>
+         * <li>Externos: Faro y Trueno, hijos de Patriarca; Patriarca, Centinela y Quijote, sin padres.</li>
+         * </ul>
+         *
+         * Una cruza por banda, para la demo de apareamientos (Task 19); F de la cría, calculado a mano:
+         * <ul>
+         * <li>Apto: Bonita #322 x Bravo, 1,95 % (ancestros en común lejanos: Centinela, Patriarca).</li>
+         * <li>Precaución: Perla #433 x Bravo, 3,91 %.</li>
+         * <li>Evitar: Negrita #470 x Faro, 12,5 % (medio hermanos por Patriarca). También Lola #104 x Trueno, su
+         * padre: 26,6 % (Lola ya es consanguínea: 3,125 %).</li>
+         * <li>Pedigrí incompleto: Quijote, toro de IA sin padres cargados; p. ej. Lola #104 x Quijote da 0 % con
+         * advertencia.</li>
+         * </ul>
+         * Candidatos al servicio: Bravo (del campo, más de 12 meses) y Faro, Trueno y Quijote (semen disponible).
+         * Patriarca y Centinela son históricos: no se ofrecen.
+         *
+         * @return Bravo, para sumarlo a la telemetría del rodeo
+         */
+        private Animal sembrarGenealogia(Establecimiento est, RodeoLote lote, Animal lola, Animal bonita,
+                        Animal perla, Animal negrita, Animal tosca) {
+                IndividuoGenealogia patriarca = externo(est, "Patriarca", "7HO05001", LocalDate.of(2003, 4, 2), null, false);
+                IndividuoGenealogia centinela = externo(est, "Centinela", "200HO04002", LocalDate.of(2002, 9, 14), null,
+                                false);
+                IndividuoGenealogia faro = externo(est, "Faro", "7HO11010", LocalDate.of(2010, 3, 20), patriarca, true);
+                IndividuoGenealogia trueno = externo(est, "Trueno", "11HO12020", LocalDate.of(2011, 6, 8), patriarca,
+                                true);
+                IndividuoGenealogia quijote = externo(est, "Quijote", "29HO15030", LocalDate.of(2014, 11, 3), null, true);
+
+                IndividuoGenealogia duquesa = ancestro(est, "011", "Duquesa", LocalDate.of(2008, 8, 1), null, null);
+                IndividuoGenealogia reina = ancestro(est, "034", "Reina", LocalDate.of(2011, 7, 15), duquesa, centinela);
+                IndividuoGenealogia princesa = ancestro(est, "062", "Princesa", LocalDate.of(2014, 5, 2), reina, faro);
+                IndividuoGenealogia condesa = ancestro(est, "085", "Condesa", LocalDate.of(2017, 2, 10), princesa, null);
+
+                progenitores(lola, condesa, trueno);
+                progenitores(bonita, condesa, quijote);
+                progenitores(perla, princesa, quijote);
+                progenitores(negrita, reina, patriarca);
+                progenitores(tosca, null, trueno);
+
+                Animal bravo = crearAnimal(est, lote, numeroManejo(41), "Bravo", "Holando", LocalDate.of(2023, 8, 1),
+                                "VIGIA-ARG-041", LocalDate.now().minusDays(45), Sexo.MACHO);
+                progenitores(bravo, tosca.getIndividuo(), centinela);
+                log.info("[DataInitializer] Genealogia: 5 externos, 4 ancestros dados de baja y el toro de repaso #{}.",
+                                bravo.getIdCaravanaOficial());
+                return bravo;
+        }
+
+        private IndividuoGenealogia externo(Establecimiento est, String nombre, String naab, LocalDate nacimiento,
+                        IndividuoGenealogia padre, boolean disponibleServicio) {
+                IndividuoGenealogia e = new IndividuoGenealogia(est);
+                e.setNombre(nombre);
+                e.setCodigoNaab(naab);
+                e.setSexo(Sexo.MACHO);
+                e.setRaza("Holando");
+                e.setFechaNacimiento(nacimiento);
+                e.setPadre(padre);
+                e.setDisponibleServicio(disponibleServicio);
+                return individuoGenealogiaRepository.save(e);
+        }
+
+        /** Una vaca que ya no está: dada de baja, sin rodeo ni caravana. */
+        private IndividuoGenealogia ancestro(Establecimiento est, String idOficial, String alias, LocalDate nacimiento,
+                        IndividuoGenealogia madre, IndividuoGenealogia padre) {
+                Animal a = new Animal(est, null);
+                a.setIdCaravanaOficial(idOficial);
+                a.setAlias(alias);
+                a.setRaza("Holando");
+                a.setEstadoActual(EstadoAnimal.INACTIVO);
+                a.setFechaNacimiento(nacimiento);
+                a.setFechaAlta(nacimiento);
+                animalRepository.save(a);
+                return progenitores(a, madre, padre);
+        }
+
+        private IndividuoGenealogia progenitores(Animal hijo, IndividuoGenealogia madre, IndividuoGenealogia padre) {
+                IndividuoGenealogia individuo = hijo.getIndividuo();
+                individuo.setMadre(madre);
+                individuo.setPadre(padre);
+                return individuoGenealogiaRepository.save(individuo);
         }
 
         // =========================================================================
@@ -1318,6 +1424,13 @@ public class DataInitializer implements CommandLineRunner {
         private Animal crearAnimal(Establecimiento est, RodeoLote lote,
                         String idOficial, String alias, String raza,
                         LocalDate fechaNacimiento, String codigoCaravana, LocalDate fechaAlta) {
+                return crearAnimal(est, lote, idOficial, alias, raza, fechaNacimiento, codigoCaravana, fechaAlta,
+                                Sexo.HEMBRA);
+        }
+
+        private Animal crearAnimal(Establecimiento est, RodeoLote lote,
+                        String idOficial, String alias, String raza,
+                        LocalDate fechaNacimiento, String codigoCaravana, LocalDate fechaAlta, Sexo sexo) {
 
                 Caravana caravana = new Caravana();
                 caravana.setCodigo(codigoCaravana);
@@ -1331,6 +1444,7 @@ public class DataInitializer implements CommandLineRunner {
                 a.setIdCaravanaOficial(idOficial);
                 a.setAlias(alias);
                 a.setRaza(raza);
+                a.setSexo(sexo);
                 a.setEstadoActual(EstadoAnimal.ACTIVO);
                 a.setFechaNacimiento(fechaNacimiento);
                 a.setFechaAlta(fechaAlta);

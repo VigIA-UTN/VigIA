@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.vigia.backend.dto.AnimalResponse;
+import dev.vigia.backend.dto.ArbolGenealogicoResponse;
 import dev.vigia.backend.dto.ExternoRequest;
 import dev.vigia.backend.dto.ExternoResponse;
 import dev.vigia.backend.dto.GenealogiaRequest;
@@ -37,6 +38,18 @@ public class GenealogiaController {
 
     private final GenealogiaService genealogiaService;
     private final AnimalService animalService;
+
+    /**
+     * GET /api/v1/animales/{id}/genealogia?generaciones=1..6 (4 por defecto): el árbol del animal.
+     *
+     * @return 400 si las generaciones están fuera de 1..6, 403 si el animal es de otro establecimiento
+     */
+    @GetMapping("/animales/{id}/genealogia")
+    @PreAuthorize("hasRole('PRODUCTOR') or hasRole('VETERINARIO') or hasRole('CAMPERO')")
+    public ArbolGenealogicoResponse arbol(@PathVariable("id") Long animalId,
+            @RequestParam(name = "generaciones", defaultValue = "4") int generaciones, Authentication authentication) {
+        return genealogiaService.arbol(animalId, authentication.getName(), generaciones);
+    }
 
     /**
      * PUT /api/v1/animales/{id}/genealogia

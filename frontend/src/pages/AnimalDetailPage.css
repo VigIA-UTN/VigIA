@@ -165,6 +165,11 @@
         border-bottom: none;
         margin-bottom: 1.25rem;
     }
+
+    /* Con un número impar de pestañas (5 en hembras), la última ocupa la fila entera. */
+    .animal-tab-btn:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
 }
 
 @keyframes tab-fade-in {

@@ -69,3 +69,25 @@ export async function editarExterno(id: number, data: ExternoRequest): Promise<E
   const response = await axiosClient.put<Externo>(`/externos/${id}`, data);
   return response.data;
 }
+
+/** Un individuo del árbol; madre/padre null es desconocido (o más allá de la profundidad pedida). */
+export interface NodoArbol {
+  individuo: IndividuoResumen;
+  madre: NodoArbol | null;
+  padre: NodoArbol | null;
+}
+
+export interface ArbolGenealogico {
+  generaciones: number;
+  raiz: NodoArbol;
+  /** Hijos directos, bajas incluidas. */
+  descendencia: IndividuoResumen[];
+  /** Generación 1 = padres (2 lugares), 2 = abuelos (4)... */
+  completitud: { generacion: number; conocidos: number; posibles: number }[];
+}
+
+/** Ancestros hasta 1..6 generaciones. Productor, veterinario y campero. */
+export async function getArbol(animalId: number, generaciones: number): Promise<ArbolGenealogico> {
+  const response = await axiosClient.get<ArbolGenealogico>(`/animales/${animalId}/genealogia`, { params: { generaciones } });
+  return response.data;
+}

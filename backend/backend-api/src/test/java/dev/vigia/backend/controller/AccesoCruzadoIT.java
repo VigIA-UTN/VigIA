@@ -172,6 +172,7 @@ class AccesoCruzadoIT extends SeguridadItBase {
 
         // Genealogía. Un progenitor de B para un animal propio no es acceso cruzado sino una regla (400): lo prueba
         // GenealogiaControllerTest.
+        t.add(a("GET", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalB}/genealogia"));
         t.add(a("PUT", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalB}/genealogia"));
         t.add(a("GET", "/api/v1/establecimientos/{id}/genealogia/individuos",
                 "/api/v1/establecimientos/{estB}/genealogia/individuos"));

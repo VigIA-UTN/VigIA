@@ -20,6 +20,9 @@ public interface IndividuoGenealogiaRepository extends JpaRepository<IndividuoGe
     List<IndividuoGenealogia> findExternos(@Param("establecimientoId") Long establecimientoId,
             @Param("sexo") Sexo sexo);
 
+    /** El grafo de pedigrí entero del establecimiento: animales del campo y externos. */
+    List<IndividuoGenealogia> findByEstablecimientoId(Long establecimientoId);
+
     /** Para la unicidad del código NAAB: otro individuo del establecimiento con el mismo código normalizado. */
     boolean existsByEstablecimientoIdAndCodigoNaabNormalizadoAndIdNot(Long establecimientoId, String codigo,
             Long id);
