@@ -480,6 +480,7 @@ export default function AnimalesPage() {
         // Filter by selected establecimiento
         if (selectedId && a.establecimientoId !== selectedId) return false;
         if (activeTab === 'salud' && a.estadoSalud !== 'EN_OBSERVACION' && a.estadoSalud !== 'ENFERMO') return false;
+        if (activeTab === 'celo' && a.sexo === 'MACHO') return false;
         if (rodeoFiltro && a.rodeoLoteId !== rodeoFiltro) return false;
         if (idsFiltro && !idsFiltro.has(a.id)) return false;
         if (!searchTerm) return true;

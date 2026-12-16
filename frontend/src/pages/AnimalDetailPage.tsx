@@ -206,6 +206,11 @@ export default function AnimalDetailPage() {
 
     if (!animal) return null;
 
+    // Un macho no tiene pestaña Reproducción: un ?tab=reproduccion (o el tab elegido antes de corregir el sexo) cae
+    // en la pestaña por defecto.
+    const esMacho = animal.sexo === 'MACHO';
+    const tab: Tab = esMacho && activeTab === 'reproduccion' ? 'actividad' : activeTab;
+
     return (
         <div className="vigia-page-container animal-detail-container">
             <Container>
@@ -225,7 +230,7 @@ export default function AnimalDetailPage() {
                     </h2>
                     </div>
                     <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                        {rol === 'PRODUCTOR' && !isEditing && activeTab === 'ficha' && (
+                        {rol === 'PRODUCTOR' && !isEditing && tab === 'ficha' && (
                             <Button
                                 className="btn-vigia-primary px-4"
                                 onClick={() => setIsEditing(true)}
@@ -265,25 +270,27 @@ export default function AnimalDetailPage() {
                 {/* ── Tab bar ── */}
                 <div className="animal-tabs-bar">
                     <button
-                        className={`animal-tab-btn${activeTab === 'actividad' ? ' active' : ''}`}
+                        className={`animal-tab-btn${tab === 'actividad' ? ' active' : ''}`}
                         onClick={() => { setActiveTab('actividad'); setIsEditing(false); }}
                     >
                         Actividad
                     </button>
                     <button
-                        className={`animal-tab-btn${activeTab === 'ficha' ? ' active' : ''}`}
+                        className={`animal-tab-btn${tab === 'ficha' ? ' active' : ''}`}
                         onClick={() => setActiveTab('ficha')}
                     >
                         Ficha
                     </button>
+                    {!esMacho && (
+                        <button
+                            className={`animal-tab-btn${tab === 'reproduccion' ? ' active' : ''}`}
+                            onClick={() => { setActiveTab('reproduccion'); setIsEditing(false); }}
+                        >
+                            Reproducción
+                        </button>
+                    )}
                     <button
-                        className={`animal-tab-btn${activeTab === 'reproduccion' ? ' active' : ''}`}
-                        onClick={() => { setActiveTab('reproduccion'); setIsEditing(false); }}
-                    >
-                        Reproducción
-                    </button>
-                    <button
-                        className={`animal-tab-btn${activeTab === 'historial' ? ' active' : ''}`}
+                        className={`animal-tab-btn${tab === 'historial' ? ' active' : ''}`}
                         onClick={() => { setActiveTab('historial'); setIsEditing(false); }}
                     >
                         Historial clínico
@@ -308,7 +315,7 @@ export default function AnimalDetailPage() {
                 )}
 
                 {/* ── Tab: Actividad ── */}
-                {activeTab === 'actividad' && (
+                {tab === 'actividad' && (
                     <div key="actividad" className="tab-content-animated">
                         <ActividadTab animalId={animal.id} establecimientoId={animal.establecimientoId} />
                         <CohesionIndiceCard animalId={animal.id} enCalibracion={animal.enCalibracion} />
@@ -328,21 +335,21 @@ export default function AnimalDetailPage() {
                 )}
 
                 {/* ── Tab: Reproducción ── */}
-                {activeTab === 'reproduccion' && (
+                {tab === 'reproduccion' && (
                     <div key="reproduccion" className="tab-content-animated">
                         <ReproduccionTab key={animal.id} animal={animal} rol={rol} onAnimalUpdated={setAnimal} />
                     </div>
                 )}
 
                 {/* ── Tab: Historial clínico ── */}
-                {activeTab === 'historial' && (
+                {tab === 'historial' && (
                     <div key="historial" className="tab-content-animated">
                         <HistorialClinicoTab key={animal.id} animalId={animal.id} rol={rol} onAnimalUpdated={setAnimal} />
                     </div>
                 )}
 
                 {/* ── Tab: Ficha ── */}
-                {activeTab === 'ficha' && (<div key="ficha" className="tab-content-animated">
+                {tab === 'ficha' && (<div key="ficha" className="tab-content-animated">
 
                     <Card className="shadow-sm border-0 animal-card mb-4">
                         <Card.Body className="p-4 p-md-5">
