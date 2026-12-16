@@ -7,8 +7,8 @@ import java.util.List;
 public interface FileParserService {
     /** IdCaravana, Alias, FechaNacimiento, Raza y RodeoLote: el archivo tiene que traerlas. */
     int COLUMNAS_MINIMAS = 5;
-    /** La sexta, Sensor, es opcional: los archivos de 5 columnas siguen siendo válidos. */
-    int COLUMNAS_LEIDAS = 6;
+    /** Sensor, Sexo, Madre y Padre son opcionales: los archivos de 5 o 6 columnas siguen siendo válidos. */
+    int COLUMNAS_LEIDAS = 9;
 
     boolean supports(String filename);
     /** Una fila por animal (sin el encabezado), siempre con COLUMNAS_LEIDAS posiciones; las ausentes quedan en null. */

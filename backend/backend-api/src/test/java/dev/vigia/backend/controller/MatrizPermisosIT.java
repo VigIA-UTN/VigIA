@@ -176,6 +176,10 @@ class MatrizPermisosIT extends SeguridadItBase {
         m.add(ep("GET", "/api/v1/animales/{id}/intervenciones", "/api/v1/animales/{animalA}/intervenciones", apvc));
 
         // GenealogiaController
+        m.add(ep("GET", "/api/v1/animales/{id}/apareamientos", "/api/v1/animales/{animalA}/apareamientos",
+                Set.of(P, V, C)));
+        m.add(ep("GET", "/api/v1/animales/{id}/apareamientos/{individuoId}",
+                "/api/v1/animales/{animalA}/apareamientos/999999999", Set.of(P, V, C)));
         m.add(ep("GET", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalA}/genealogia",
                 Set.of(P, V, C)));
         m.add(ep("PUT", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalA}/genealogia", Set.of(P, V),

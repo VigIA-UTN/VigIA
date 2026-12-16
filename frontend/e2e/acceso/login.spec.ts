@@ -113,12 +113,12 @@ test.describe('H0002 - Login y sesión (UI)', () => {
 });
 
 /** Opciones del navbar (escritorio) que corresponden a cada rol; el resto no tiene que aparecer. */
-const MENU = ['Establecimientos', 'Caravanas', 'Usuarios', 'Empleados', 'Animales', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'];
+const MENU = ['Establecimientos', 'Caravanas', 'Usuarios', 'Empleados', 'Animales', 'Apareamientos', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'];
 const MENU_POR_ROL: [RolUsuario, string[], string][] = [
   ['ADMINISTRADOR', ['Establecimientos', 'Caravanas', 'Usuarios', 'Invitaciones'], '/animales'],
-  ['PRODUCTOR', ['Establecimientos', 'Empleados', 'Animales', 'Mapa', 'Alertas', 'Invitaciones'], '/usuarios'],
-  ['VETERINARIO', ['Animales', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'], '/empleados'],
-  ['CAMPERO', ['Animales', 'Mapa', 'Alertas', 'Invitaciones'], '/diagnosticos'],
+  ['PRODUCTOR', ['Establecimientos', 'Empleados', 'Animales', 'Apareamientos', 'Mapa', 'Alertas', 'Invitaciones'], '/usuarios'],
+  ['VETERINARIO', ['Animales', 'Apareamientos', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'], '/empleados'],
+  ['CAMPERO', ['Animales', 'Apareamientos', 'Mapa', 'Alertas', 'Invitaciones'], '/diagnosticos'],
 ];
 
 test.describe('H0002 - Opciones de menú por rol (UI)', () => {

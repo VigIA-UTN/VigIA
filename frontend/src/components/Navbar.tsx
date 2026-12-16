@@ -162,6 +162,9 @@ function NavScroll() {
                             <button className="mobile-drawer-link" onClick={() => handleNavLink('/animales')}>
                                 <i className="bi bi-heart-pulse me-2" />Animales
                             </button>
+                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/apareamientos')}>
+                                <i className="bi bi-diagram-3 me-2" />Apareamientos
+                            </button>
                             {isVeterinario && (
                                 <button className="mobile-drawer-link" onClick={() => handleNavLink('/diagnosticos')}>
                                     <i className="bi bi-clipboard2-pulse me-2" />Diagnósticos
@@ -327,6 +330,8 @@ function NavScroll() {
                                 </>
                             ) : (
                                 <>
+                                    {/* Del lado derecho del logo: del izquierdo empujaba "Establecimientos" debajo del selector */}
+                                    <Nav.Link as={Link} to="/apareamientos" className="mx-2 fw-semibold">Apareamientos</Nav.Link>
                                     <Nav.Link as={Link} to="/mapa" className="mx-2 fw-semibold">Mapa</Nav.Link>
                                     <Nav.Link as={Link} to="/alertas" className="mx-2 fw-semibold">Alertas</Nav.Link>
                                     <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>

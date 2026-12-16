@@ -14,6 +14,7 @@ import { useAuthStore } from './store/authStore';
 import EmpleadosPage from './pages/EmpleadosPage';
 import AnimalesPage from './pages/AnimalesPage';
 import AnimalDetailPage from './pages/AnimalDetailPage';
+import ApareamientosPage from './pages/ApareamientosPage';
 import DiagnosticosPage from './pages/DiagnosticosPage';
 import AlertasPage from './pages/AlertasPage';
 import DashboardPage from './pages/DashboardPage';
@@ -122,6 +123,14 @@ function App() {
           element={
             <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
               <AnimalDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/apareamientos"
+          element={
+            <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
+              <ApareamientosPage />
             </ProtectedRoute>
           }
         />

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.vigia.backend.dto.AnimalResponse;
+import dev.vigia.backend.dto.ApareamientoResponse;
 import dev.vigia.backend.dto.ArbolGenealogicoResponse;
 import dev.vigia.backend.dto.ExternoRequest;
 import dev.vigia.backend.dto.ExternoResponse;
@@ -49,6 +50,29 @@ public class GenealogiaController {
     public ArbolGenealogicoResponse arbol(@PathVariable("id") Long animalId,
             @RequestParam(name = "generaciones", defaultValue = "4") int generaciones, Authentication authentication) {
         return genealogiaService.arbol(animalId, authentication.getName(), generaciones);
+    }
+
+    /**
+     * GET /api/v1/animales/{id}/apareamientos: los toros candidatos para la vaca, del menor F de la cría al mayor.
+     *
+     * @return 400 si el animal no es hembra, 403 si es de otro establecimiento
+     */
+    @GetMapping("/animales/{id}/apareamientos")
+    @PreAuthorize("hasRole('PRODUCTOR') or hasRole('VETERINARIO') or hasRole('CAMPERO')")
+    public List<ApareamientoResponse> ranking(@PathVariable("id") Long animalId, Authentication authentication) {
+        return genealogiaService.ranking(animalId, authentication.getName());
+    }
+
+    /**
+     * GET /api/v1/animales/{id}/apareamientos/{individuoId}: la vaca con ese toro, con los ancestros comunes.
+     *
+     * @return 400 si el animal no es hembra o el individuo no es macho, 403 si es de otro establecimiento
+     */
+    @GetMapping("/animales/{id}/apareamientos/{individuoId}")
+    @PreAuthorize("hasRole('PRODUCTOR') or hasRole('VETERINARIO') or hasRole('CAMPERO')")
+    public ApareamientoResponse apareamiento(@PathVariable("id") Long animalId,
+            @PathVariable("individuoId") Long individuoId, Authentication authentication) {
+        return genealogiaService.apareamiento(animalId, individuoId, authentication.getName());
     }
 
     /**

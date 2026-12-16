@@ -16,10 +16,19 @@ public interface AnimalRepository extends JpaRepository<Animal, Long> {
 
     List<Animal> findByEstablecimientoId(Long establecimientoId);
 
-    /** Con las bajas: un animal vendido o muerto sigue siendo madre o padre. */
+    /**
+     * Selector de progenitores, con las bajas: un animal vendido o muerto sigue siendo madre o padre. perfilReferencia
+     * va en el join porque, del lado mappedBy del OneToOne, Hibernate lo carga igual con una consulta por animal.
+     */
+    @EntityGraph(attributePaths = { "perfilReferencia" })
     List<Animal> findByEstablecimientoIdAndSexoOrderByIdCaravanaOficial(Long establecimientoId, Sexo sexo);
 
+    @EntityGraph(attributePaths = { "perfilReferencia" })
     List<Animal> findByEstablecimientoIdOrderByIdCaravanaOficial(Long establecimientoId);
+
+    /** Árbol y apareamientos: todos los animales del establecimiento, bajas incluidas, en una consulta. */
+    @EntityGraph(attributePaths = { "perfilReferencia" })
+    List<Animal> findParaGenealogiaByEstablecimientoId(Long establecimientoId);
 
     Optional<Animal> findByIndividuoId(Long individuoId);
 

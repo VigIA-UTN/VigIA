@@ -5,6 +5,7 @@ import { crearExterno, editarExterno, type Externo } from '../api/genealogiaApi'
 import { hoyIso } from '../utils/fechas';
 import { mensajeDeError } from '../utils/errores';
 import ProgenitorSelect from './ProgenitorSelect';
+import '../pages/AnimalesPage.css'; // estilo navy de "Nuevo Animal" (modal-nuevo-animal, btn-guardar-animal)
 
 interface Props {
   show: boolean;
@@ -25,18 +26,18 @@ interface Props {
 export default function ExternoFormModal({ show, onHide, externo, ...resto }: Props) {
   return (
     <Modal show={show} onHide={onHide} centered className="modal-apilado" backdropClassName="modal-apilado-backdrop"
-      aria-labelledby="externo-modal-titulo">
+      dialogClassName="modal-nuevo-animal" aria-labelledby="externo-modal-titulo">
       <Modal.Header closeButton>
         <Modal.Title id="externo-modal-titulo">{externo ? 'Editar externo' : 'Registrar externo'}</Modal.Title>
       </Modal.Header>
-      <Formulario onHide={onHide} externo={externo} {...resto} />
+      <Formulario externo={externo} {...resto} />
     </Modal>
   );
 }
 
 const nulo = (s: string) => s.trim() || null;
 
-function Formulario({ establecimientoId, externo, sexo: sexoFijo, onHide, onSaved }: Omit<Props, 'show'>) {
+function Formulario({ establecimientoId, externo, sexo: sexoFijo, onSaved }: Omit<Props, 'show' | 'onHide'>) {
   const [nombre, setNombre] = useState(externo?.nombre ?? '');
   const [codigoNaab, setCodigoNaab] = useState(externo?.codigoNaab ?? '');
   const [registro, setRegistro] = useState(externo?.registro ?? '');
@@ -108,8 +109,8 @@ function Formulario({ establecimientoId, externo, sexo: sexoFijo, onHide, onSave
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={guardando}>Cancelar</Button>
-        <Button className="btn-vigia-success" onClick={guardar} disabled={guardando || !nombre.trim()}>
+        {/* Como "Nuevo Animal": un solo botón ancho; se cancela con la X. */}
+        <Button className="btn-guardar-animal" onClick={guardar} disabled={guardando || !nombre.trim()}>
           {guardando ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
         </Button>
       </Modal.Footer>

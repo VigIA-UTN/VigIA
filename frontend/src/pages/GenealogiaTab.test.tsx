@@ -97,4 +97,15 @@ describe('GenealogiaTab', () => {
     expect(await screen.findByRole('dialog', { name: 'Editar externo' })).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre*')).toHaveValue('Trueno');
   });
+
+  it('en una vaca ofrece "Evaluar apareamiento"; en un toro no', async () => {
+    const { unmount } = renderTab('CAMPERO');
+    expect(await screen.findByRole('link', { name: /Evaluar apareamiento/ }))
+      .toHaveAttribute('href', '/apareamientos?hembraId=10');
+    unmount();
+
+    render(<MemoryRouter><GenealogiaTab animal={{ ...animal, sexo: 'MACHO' }} rol="PRODUCTOR" onAnimalUpdated={() => {}} /></MemoryRouter>);
+    await screen.findByRole('region', { name: 'Árbol genealógico' });
+    expect(screen.queryByRole('link', { name: /Evaluar apareamiento/ })).not.toBeInTheDocument();
+  });
 });

@@ -1010,6 +1010,8 @@ export default function AnimalesPage() {
                                         <li><strong>Raza</strong> (opcional)</li>
                                         <li><strong>RodeoLote</strong> (obligatorio, nombre de un lote existente y activo del establecimiento)</li>
                                         <li><strong>Sensor</strong> (opcional, DevEUI, código o alias de una caravana libre del establecimiento; no puede repetirse)</li>
+                                        <li><strong>Sexo</strong> (opcional, H o M; si falta, H)</li>
+                                        <li><strong>Madre</strong> y <strong>Padre</strong> (opcionales, IdCaravana o alias de un animal del establecimiento o de otra fila del archivo, o código NAAB o registro de un externo ya cargado)</li>
                                     </ul>
                                     <Alert variant={rodeoLotes.length > 0 ? 'info' : 'warning'} className="py-2 mb-2">
                                         <i className="bi bi-info-circle me-1" />

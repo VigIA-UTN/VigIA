@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.vigia.backend.dto.AnimalResponse;
+import dev.vigia.backend.dto.ApareamientoResponse;
 import dev.vigia.backend.dto.ArbolGenealogicoResponse;
 import dev.vigia.backend.dto.ArbolGenealogicoResponse.Completitud;
 import dev.vigia.backend.dto.ArbolGenealogicoResponse.Nodo;
@@ -157,20 +159,10 @@ public class GenealogiaService {
         if (generaciones < 1 || generaciones > GENERACIONES_MAX) {
             throw new IllegalArgumentException("Las generaciones van de 1 a " + GENERACIONES_MAX + ".");
         }
-        Animal animal = animalRepository.findById(animalId)
-                .orElseThrow(() -> new IllegalArgumentException("Animal no encontrado."));
-        Long establecimientoId = animal.getEstablecimiento().getId();
-        verificarAcceso(email, establecimientoId);
-
-        // getId() de un proxy lazy no va a la base: los vínculos se resuelven contra estos mapas.
-        Map<Long, IndividuoGenealogia> grafo = individuoRepository.findByEstablecimientoId(establecimientoId).stream()
-                .collect(Collectors.toMap(IndividuoGenealogia::getId, Function.identity()));
-        Map<Long, Animal> animales = animalRepository.findByEstablecimientoId(establecimientoId).stream()
-                .collect(Collectors.toMap(a -> a.getIndividuo().getId(), Function.identity()));
-        Function<IndividuoGenealogia, IndividuoResumenResponse> resumir = i -> {
-            Animal a = animales.get(i.getId());
-            return a != null ? resumen(a) : resumenExterno(i);
-        };
+        Animal animal = animalConAcceso(animalId, email);
+        Grafo pedigri = grafo(animal.getEstablecimiento().getId());
+        Map<Long, IndividuoGenealogia> grafo = pedigri.individuos();
+        Function<IndividuoGenealogia, IndividuoResumenResponse> resumir = pedigri::resumen;
 
         int[] conocidos = new int[generaciones + 1];
         Nodo raiz = nodo(grafo.get(animal.getIndividuo().getId()), 0, generaciones, grafo, resumir, conocidos);
@@ -201,6 +193,113 @@ public class GenealogiaService {
         return new Nodo(resumir.apply(individuo),
                 nodo(grafo.get(idDe(individuo.getMadre())), generacion + 1, max, grafo, resumir, conocidos),
                 nodo(grafo.get(idDe(individuo.getPadre())), generacion + 1, max, grafo, resumir, conocidos));
+    }
+
+    private Animal animalConAcceso(Long animalId, String email) {
+        Animal animal = animalRepository.findById(animalId)
+                .orElseThrow(() -> new IllegalArgumentException("Animal no encontrado."));
+        verificarAcceso(email, animal.getEstablecimiento().getId());
+        return animal;
+    }
+
+    /** El pedigrí entero del establecimiento en dos consultas: individuos y animales, sea cual sea su tamaño. */
+    private Grafo grafo(Long establecimientoId) {
+        // getId() de un proxy lazy no va a la base: los vínculos se resuelven contra estos mapas.
+        Map<Long, IndividuoGenealogia> individuos = individuoRepository.findByEstablecimientoId(establecimientoId)
+                .stream().collect(Collectors.toMap(IndividuoGenealogia::getId, Function.identity()));
+        Map<Long, Animal> animales = animalRepository.findParaGenealogiaByEstablecimientoId(establecimientoId).stream()
+                .collect(Collectors.toMap(a -> a.getIndividuo().getId(), Function.identity()));
+        return new Grafo(individuos, animales);
+    }
+
+    /** Individuos por id y, de los que son animales del campo, su animal (también por individuoId). */
+    private record Grafo(Map<Long, IndividuoGenealogia> individuos, Map<Long, Animal> animales) {
+
+        IndividuoResumenResponse resumen(IndividuoGenealogia individuo) {
+            Animal a = animales.get(individuo.getId());
+            return a != null ? GenealogiaService.resumen(a) : resumenExterno(individuo);
+        }
+
+        Sexo sexo(IndividuoGenealogia individuo) {
+            Animal a = animales.get(individuo.getId());
+            return a != null ? a.getSexo() : individuo.getSexo();
+        }
+
+        Map<Long, ConsanguinidadCalculadora.Progenitores> progenitores() {
+            return individuos.values().stream().collect(Collectors.toMap(IndividuoGenealogia::getId,
+                    i -> new ConsanguinidadCalculadora.Progenitores(idDe(i.getMadre()), idDe(i.getPadre()))));
+        }
+    }
+
+    // ── Apareamientos ────────────────────────────────────────────────────────
+
+    /** Edad mínima de un toro del campo para servir (decisión 14). */
+    private static final int MESES_MINIMOS_TORO = 12;
+
+    /**
+     * GET /animales/{id}/apareamientos: los toros candidatos (machos del campo activos de 12 meses o más, y externos
+     * con semen disponible), del menor F de la cría al mayor.
+     */
+    @Transactional(readOnly = true)
+    public List<ApareamientoResponse> ranking(Long animalId, String email) {
+        Animal vaca = vacaConAcceso(animalId, email);
+        Grafo g = grafo(vaca.getEstablecimiento().getId());
+        Map<Long, ConsanguinidadCalculadora.Progenitores> progenitores = g.progenitores();
+        LocalDate limite = LocalDate.now().minusMonths(MESES_MINIMOS_TORO);
+
+        return g.individuos().values().stream()
+                .filter(i -> {
+                    Animal a = g.animales().get(i.getId());
+                    if (a == null) {
+                        return i.getSexo() == Sexo.MACHO && i.isDisponibleServicio();
+                    }
+                    // Sin fecha de nacimiento no se sabe si es joven: entra.
+                    return a.getSexo() == Sexo.MACHO && a.getEstadoActual() != EstadoAnimal.INACTIVO
+                            && (a.getFechaNacimiento() == null || !a.getFechaNacimiento().isAfter(limite));
+                })
+                .map(toro -> apareamiento(g, progenitores, vaca, toro, false))
+                .sorted(Comparator.comparingDouble(ApareamientoResponse::coeficiente)
+                        .thenComparing(r -> r.toro().getNombre(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** GET /animales/{id}/apareamientos/{individuoId}: la pareja, con los ancestros comunes. */
+    @Transactional(readOnly = true)
+    public ApareamientoResponse apareamiento(Long animalId, Long toroId, String email) {
+        Animal vaca = vacaConAcceso(animalId, email);
+        Grafo g = grafo(vaca.getEstablecimiento().getId());
+        IndividuoGenealogia toro = g.individuos().get(toroId);
+        if (toro == null) {
+            throw new IllegalArgumentException("El toro no existe.");
+        }
+        if (g.sexo(toro) != Sexo.MACHO) {
+            throw new IllegalArgumentException("El toro tiene que ser macho.");
+        }
+        return apareamiento(g, g.progenitores(), vaca, toro, true);
+    }
+
+    private Animal vacaConAcceso(Long animalId, String email) {
+        Animal vaca = animalConAcceso(animalId, email);
+        if (vaca.getSexo() != Sexo.HEMBRA) {
+            throw new IllegalArgumentException("Los apareamientos se evalúan desde una hembra.");
+        }
+        return vaca;
+    }
+
+    private static ApareamientoResponse apareamiento(Grafo g, Map<Long, ConsanguinidadCalculadora.Progenitores> progenitores,
+            Animal vaca, IndividuoGenealogia toro, boolean conAncestros) {
+        ConsanguinidadCalculadora.Resultado r = ConsanguinidadCalculadora.evaluar(progenitores,
+                vaca.getIndividuo().getId(), toro.getId());
+        List<ApareamientoResponse.AncestroComun> ancestros = conAncestros
+                ? r.ancestrosComunes().stream()
+                        .map(c -> new ApareamientoResponse.AncestroComun(g.resumen(g.individuos().get(c.individuoId())),
+                                c.generacionesA(), c.generacionesB()))
+                        .toList()
+                : null;
+        return new ApareamientoResponse(g.resumen(toro), r.coeficiente(), r.veredicto().name(), r.relacion(),
+                new ApareamientoResponse.Completitud(r.completitudA().conocidos(), r.completitudA().posibles()),
+                new ApareamientoResponse.Completitud(r.completitudB().conocidos(), r.completitudB().posibles()),
+                r.pedigriIncompleto(), ancestros);
     }
 
     private static Long idDe(IndividuoGenealogia individuo) {

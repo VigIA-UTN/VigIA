@@ -29,6 +29,8 @@ export interface CaravanaE2 {
 export interface AnimalE2 {
   id: number;
   idCaravanaOficial: string;
+  /** Su nodo en el pedigrí: lo que se manda como madreId/padreId. */
+  individuoId: number;
 }
 
 export function sufijoUnico(): string {
@@ -85,7 +87,16 @@ export async function darDeBajaCaravanaApi(request: APIRequestContext, ctx: Cont
 export async function crearAnimal(
   request: APIRequestContext,
   ctx: ContextoRodeo,
-  opciones: { caravanaId?: number; alias?: string; rodeoLoteId?: number; fechaNacimiento?: string } = {}
+  opciones: {
+    caravanaId?: number;
+    alias?: string;
+    rodeoLoteId?: number;
+    fechaNacimiento?: string;
+    sexo?: 'HEMBRA' | 'MACHO';
+    /** individuoId de los progenitores (el de un animal viene en su respuesta; el de un externo es su id). */
+    madreId?: number;
+    padreId?: number;
+  } = {}
 ): Promise<AnimalE2> {
   const lotes = await request.get(`/api/v1/rodeo-lotes?establecimientoId=${ctx.establecimientoId}`, {
     headers: auth(ctx.tokenProductor),
@@ -106,10 +117,14 @@ export async function crearAnimal(
       estadoActual: 'ACTIVO',
       establecimientoId: ctx.establecimientoId,
       caravanaId: opciones.caravanaId,
+      sexo: opciones.sexo,
+      madreId: opciones.madreId,
+      padreId: opciones.padreId,
     },
   });
   expect(respuesta.status(), await respuesta.text()).toBe(201);
-  return { id: (await respuesta.json()).id as number, idCaravanaOficial };
+  const creado = await respuesta.json();
+  return { id: creado.id as number, idCaravanaOficial, individuoId: creado.individuoId as number };
 }
 
 /** Pesaje por API (la UI lo muestra en las estadísticas y el gráfico de evolución de la pestaña Actividad). */
@@ -156,6 +171,6 @@ export async function abrirDetalleAnimal(page: Page, animal: AnimalE2): Promise<
 }
 
 /** Pestaña del detalle del animal (son botones comunes, no role="tab"). */
-export function pestanaAnimal(page: Page, nombre: 'Actividad' | 'Ficha' | 'Reproducción' | 'Historial') {
+export function pestanaAnimal(page: Page, nombre: 'Actividad' | 'Ficha' | 'Reproducción' | 'Historial' | 'Genealogía') {
   return page.locator('.animal-tab-btn', { hasText: nombre });
 }

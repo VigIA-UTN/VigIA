@@ -19,6 +19,9 @@ import dev.vigia.backend.repository.RodeoLoteRepository;
 import dev.vigia.backend.repository.UsuarioRepository;
 import dev.vigia.backend.service.AuthService;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -78,6 +81,8 @@ class GenealogiaControllerTest {
     private IndividuoGenealogiaRepository individuoRepository;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     private Establecimiento est;
     private RodeoLote rodeo;
@@ -640,5 +645,141 @@ class GenealogiaControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value("Las generaciones van de 1 a 6."));
         }
+    }
+
+    // ── Apareamientos ────────────────────────────────────────────────────────
+
+    private IndividuoGenealogia externoMacho(String nombre, boolean disponible) {
+        IndividuoGenealogia e = new IndividuoGenealogia(est);
+        e.setNombre(nombre);
+        e.setSexo(Sexo.MACHO);
+        e.setDisponibleServicio(disponible);
+        return individuoRepository.save(e);
+    }
+
+    private static void padres(Animal hijo, Animal madre, Animal padre) {
+        hijo.getIndividuo().setMadre(madre != null ? madre.getIndividuo() : null);
+        hijo.getIndividuo().setPadre(padre != null ? padre.getIndividuo() : null);
+    }
+
+    private ResultActions ranking(String token, Animal vaca) throws Exception {
+        return mockMvc.perform(get("/api/v1/animales/" + vaca.getId() + "/apareamientos")
+                .header("Authorization", "Bearer " + token));
+    }
+
+    /**
+     * VACA = M x T1. Candidatos: T1 (su padre, 25 %), T2 = M x desconocido (medio hermano, 12,5 %) y el toro de IA
+     * disponible (sin padres, 0 %). Afuera: un macho de 6 meses, uno dado de baja y un externo sin semen.
+     */
+    private Animal pedigriDeApareamientos() {
+        Animal m = vaca("AP-M");
+        Animal t1 = toro("AP-T1");
+        Animal vaca = animal(est, "AP-VACA", Sexo.HEMBRA, LocalDate.of(2020, 1, 1));
+        padres(vaca, m, t1);
+        Animal t2 = animal(est, "AP-T2", Sexo.MACHO, LocalDate.of(2019, 1, 1));
+        padres(t2, m, null);
+        externoMacho("Toro IA", true);
+
+        animal(est, "AP-JOVEN", Sexo.MACHO, LocalDate.now().minusMonths(6));
+        Animal baja = animal(est, "AP-BAJA", Sexo.MACHO, LocalDate.of(2015, 1, 1));
+        baja.setEstadoActual(EstadoAnimal.INACTIVO);
+        externoMacho("Abuelo historico", false);
+        entityManager.flush();
+        entityManager.clear();
+        return vaca;
+    }
+
+    @Test
+    @DisplayName("Apareamientos: los toros candidatos de menor a mayor F, con veredicto, parentesco y completitud")
+    void apareamientos_ranking() throws Exception {
+        Animal vaca = pedigriDeApareamientos();
+
+        ranking(camperoToken, vaca)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].toro.nombre").value(org.hamcrest.Matchers.contains("Toro IA", "AP-T2", "AP-T1")))
+                .andExpect(jsonPath("$[*].coeficiente").value(org.hamcrest.Matchers.contains(0.0, 0.125, 0.25)))
+                .andExpect(jsonPath("$[*].veredicto").value(org.hamcrest.Matchers.contains("APTO", "EVITAR", "EVITAR")))
+                .andExpect(jsonPath("$[1].relacion").value("como medio hermanos"))
+                .andExpect(jsonPath("$[0].pedigriIncompleto").value(true))
+                .andExpect(jsonPath("$[1].pedigriIncompleto").value(false))
+                .andExpect(jsonPath("$[1].completitudVaca.conocidos").value(2))
+                .andExpect(jsonPath("$[1].completitudVaca.posibles").value(126))
+                .andExpect(jsonPath("$[1].completitudToro.conocidos").value(1))
+                .andExpect(jsonPath("$[0].ancestrosComunes").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("Apareamientos: el detalle de una pareja trae los ancestros comunes")
+    void apareamientos_detalle() throws Exception {
+        Animal vaca = pedigriDeApareamientos();
+        Animal t2 = animalRepository.findAll().stream().filter(a -> "AP-T2".equals(a.getIdCaravanaOficial()))
+                .findFirst().orElseThrow();
+        Animal m = animalRepository.findAll().stream().filter(a -> "AP-M".equals(a.getIdCaravanaOficial()))
+                .findFirst().orElseThrow();
+
+        mockMvc.perform(get("/api/v1/animales/" + vaca.getId() + "/apareamientos/" + t2.getIndividuo().getId())
+                        .header("Authorization", "Bearer " + veterinarioToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.toro.nombre").value("AP-T2"))
+                .andExpect(jsonPath("$.coeficiente").value(0.125))
+                .andExpect(jsonPath("$.ancestrosComunes", hasSize(1)))
+                .andExpect(jsonPath("$.ancestrosComunes[0].individuo.animalId").value(m.getId()))
+                .andExpect(jsonPath("$.ancestrosComunes[0].generacionesVaca").value(1))
+                .andExpect(jsonPath("$.ancestrosComunes[0].generacionesToro").value(1));
+
+        // Con una hembra del otro lado no es un apareamiento.
+        mockMvc.perform(get("/api/v1/animales/" + vaca.getId() + "/apareamientos/" + m.getIndividuo().getId())
+                        .header("Authorization", "Bearer " + productorToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El toro tiene que ser macho."));
+    }
+
+    @Test
+    @DisplayName("Apareamientos: desde un macho o un externo 400; otro establecimiento 403")
+    void apareamientos_errores() throws Exception {
+        Animal toro = toro("AP-TORO");
+        ranking(productorToken, toro)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Los apareamientos se evalúan desde una hembra."));
+
+        // Un externo no es un animal: su individuoId no sirve como {id}.
+        Long externo = externoMacho("Toro IA X", true).getId();
+        assertThat(animalRepository.existsById(externo)).isFalse();
+        mockMvc.perform(get("/api/v1/animales/" + externo + "/apareamientos")
+                        .header("Authorization", "Bearer " + productorToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Animal no encontrado."));
+
+        Animal ajena = animal(otroEst, "AP-AJENA", Sexo.HEMBRA, LocalDate.of(2020, 1, 1));
+        ranking(productorToken, ajena).andExpect(status().isForbidden());
+    }
+
+    private long sentencias(Animal vaca) throws Exception {
+        entityManager.flush();
+        entityManager.clear();
+        Statistics estadisticas = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        estadisticas.setStatisticsEnabled(true);
+        estadisticas.clear();
+        try {
+            ranking(productorToken, vaca).andExpect(status().isOk());
+            return estadisticas.getPrepareStatementCount();
+        } finally {
+            estadisticas.setStatisticsEnabled(false);
+        }
+    }
+
+    @Test
+    @DisplayName("Apareamientos: las mismas consultas con 3 toros que con 9")
+    void apareamientos_consultasFijas() throws Exception {
+        Animal vaca = pedigriDeApareamientos();
+        long conTres = sentencias(vaca);
+        for (int i = 0; i < 3; i++) {
+            toro("AP-MAS-" + i);
+            externoMacho("IA MAS " + i, true);
+        }
+        long conNueve = sentencias(vaca);
+
+        assertThat(conTres).isPositive();
+        assertThat(conNueve).isEqualTo(conTres);
     }
 }

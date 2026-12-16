@@ -41,7 +41,7 @@ test.describe('H0006 - Listado del rodeo: filtros, orden y navegación (UI)', ()
     await buscador(page).fill(buscado.idCaravanaOficial);
 
     await expect(filas(page)).toHaveCount(1, { timeout: 10000 });
-    await expect(filas(page).first().locator('td').first()).toHaveText(buscado.idCaravanaOficial);
+    await expect(filas(page).first().locator('td').first()).toHaveText(`${buscado.idCaravanaOficial} ♀`); // con el ícono de sexo
   });
 
   test('H0006-05 - Buscador filtra animales por nombre', async ({ page, request }) => {
@@ -55,7 +55,7 @@ test.describe('H0006 - Listado del rodeo: filtros, orden y navegación (UI)', ()
 
     await expect(filas(page)).toHaveCount(1, { timeout: 10000 });
     await expect(filas(page).first().locator('td').nth(1)).toHaveText(alias);
-    await expect(filas(page).first().locator('td').first()).toHaveText(buscado.idCaravanaOficial);
+    await expect(filas(page).first().locator('td').first()).toHaveText(`${buscado.idCaravanaOficial} ♀`); // con el ícono de sexo
   });
 
   test('H0006-06 - Buscador con texto inexistente muestra "No se encontraron animales"', async ({ page }) => {
@@ -129,7 +129,7 @@ test.describe('H0006 - Listado del rodeo: filtros, orden y navegación (UI)', ()
 
     // Solo queda el animal enfermo
     await expect(filas(page)).toHaveCount(1, { timeout: 10000 });
-    await expect(filas(page).first().locator('td').first()).toHaveText(enfermo.idCaravanaOficial);
+    await expect(filas(page).first().locator('td').first()).toHaveText(`${enfermo.idCaravanaOficial} ♀`); // con el ícono de sexo
     await expect(filas(page).first()).toContainText('Enfermo');
   });
 });

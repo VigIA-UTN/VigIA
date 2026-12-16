@@ -17,6 +17,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class CargaMasivaAnimalesIT extends GestionRodeoItBase {
 
     private static final String ENCABEZADO = "IdCaravana,Alias,FechaNacimiento,Raza,RodeoLote,Sensor\n";
+    private static final String ENCABEZADO_GENEALOGIA =
+            "IdCaravana,Alias,FechaNacimiento,Raza,RodeoLote,Sensor,Sexo,Madre,Padre\n";
 
     @Test
     @DisplayName("H0005-01 - Carga masiva - CSV válido")
@@ -98,6 +100,73 @@ class CargaMasivaAnimalesIT extends GestionRodeoItBase {
         assertThat(texto(resultado)).isEqualTo("El archivo CSV debe tener al menos 5 columnas.");
 
         assertThat(cantidadAnimales(EST_A)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("H0005 - Carga masiva - Sexo y progenitores: del archivo (aunque estén más abajo), del campo y externos")
+    void H0005_progenitores() throws Exception {
+        Long faro = jdbcTemplate.queryForObject("INSERT INTO individuos_genealogia (establecimiento_id, nombre, sexo, "
+                + "codigo_naab, codigo_naab_normalizado, registro) VALUES (?, 'Faro', 'MACHO', '7HO11010', '7HO11010', "
+                + "'HB-55') RETURNING id", Long.class, idEstablecimiento(EST_A));
+
+        MvcResult resultado = cargar("animales.csv", ENCABEZADO_GENEALOGIA
+                + "A-301,Ternera,2024-05-01,Holando,Rodeo A1,,H,A-302,007HO11010\n"
+                + "A-302,Madre Nueva,2022-01-01,Holando,Rodeo A1,,h,Calibrada A,HB-55\n"
+                + "A-303,Torito,2023-01-01,Holando,Rodeo A1,,M,,\n"
+                + "A-304,,2024-06-01,Holando,Rodeo A1,,,A-101,Torito\n");
+
+        assertThat(resultado.getResponse().getStatus()).as(texto(resultado)).isEqualTo(201);
+        assertThat(progenitor("A-301", "madre_id")).isEqualTo(individuo("A-302"));
+        assertThat(progenitor("A-301", "padre_id")).isEqualTo(faro);
+        assertThat(progenitor("A-302", "madre_id")).isEqualTo(individuo("A-101"));
+        assertThat(progenitor("A-302", "padre_id")).isEqualTo(faro);
+        assertThat(progenitor("A-304", "madre_id")).isEqualTo(individuo("A-101"));
+        assertThat(progenitor("A-304", "padre_id")).isEqualTo(individuo("A-303"));
+        assertThat(sexo("A-303")).isEqualTo("MACHO");
+        assertThat(sexo("A-304")).isEqualTo("HEMBRA");
+        // No crea externos: sigue estando solo Faro.
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM individuos_genealogia i WHERE "
+                + "i.establecimiento_id = ? AND NOT EXISTS (SELECT 1 FROM animales a WHERE a.individuo_id = i.id)",
+                Integer.class, idEstablecimiento(EST_A))).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("H0005 - Carga masiva - Sexo inválido o progenitor inexistente, del sexo equivocado o más joven")
+    void H0005_progenitoresInvalidos() throws Exception {
+        MvcResult resultado = cargar("animales.csv", ENCABEZADO_GENEALOGIA
+                + "A-301,Uno,2024-01-10,Angus,Rodeo A1,,H,NO-EXISTE,\n"
+                + "A-302,Dos,2024-01-10,Angus,Rodeo A1,,H,,A-101\n"
+                + "A-303,Tres,2024-01-10,Angus,Rodeo A1,,X,,\n"
+                + "A-304,Cuatro,2020-01-01,Angus,Rodeo A1,,H,A-101,\n"
+                + "A-305,Cinco,2024-01-10,Angus,Rodeo A1,,H,B-101,\n"
+                + "A-306,Seis,2024-01-10,Angus,Rodeo A1,,H,,\n");
+
+        assertThat(resultado.getResponse().getStatus()).isEqualTo(422);
+        JsonNode respuesta = leer(resultado);
+        assertThat(respuesta.get("procesados").asInt()).isEqualTo(6);
+        assertThat(respuesta.get("fallidos").asInt()).isEqualTo(5);
+        assertThat(errores(respuesta)).containsExactly(
+                "Fila 2: La madre 'NO-EXISTE' no existe en el establecimiento ni entre los externos.",
+                "Fila 3: El padre tiene que ser macho.",
+                "Fila 4: El sexo tiene que ser H o M.",
+                "Fila 5: La madre tiene que haber nacido antes que el animal.",
+                "Fila 6: La madre 'B-101' no existe en el establecimiento ni entre los externos.");
+        assertThat(cantidadAnimales(EST_A)).isEqualTo(6);
+    }
+
+    private Long individuo(String identificador) {
+        return jdbcTemplate.queryForObject("SELECT individuo_id FROM animales WHERE id = ?", Long.class,
+                idAnimal(EST_A, identificador));
+    }
+
+    private Long progenitor(String identificador, String columna) {
+        return jdbcTemplate.queryForObject("SELECT i." + columna + " FROM individuos_genealogia i "
+                + "WHERE i.id = ?", Long.class, individuo(identificador));
+    }
+
+    private String sexo(String identificador) {
+        return jdbcTemplate.queryForObject("SELECT sexo FROM animales WHERE id = ?", String.class,
+                idAnimal(EST_A, identificador));
     }
 
     private MvcResult cargar(String nombreArchivo, String contenido) throws Exception {

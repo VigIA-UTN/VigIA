@@ -56,6 +56,11 @@ export default function GenealogiaTab({ animal, rol, onAnimalUpdated }: Props) {
           <div className="gt-encabezado">
             <h4 className="section-title mb-0">Árbol genealógico</h4>
             <div className="gt-controles">
+              {animal.sexo === 'HEMBRA' && (
+                <Link to={`/apareamientos?hembraId=${animal.id}`} className="btn btn-sm btn-vigia-success">
+                  <i className="bi bi-shuffle me-2" />Evaluar apareamiento
+                </Link>
+              )}
               <Form.Group controlId="gt-generaciones" className="gt-generaciones">
                 <Form.Label>Generaciones</Form.Label>
                 <Form.Select size="sm" value={generaciones} onChange={e => setGeneraciones(Number(e.target.value))}>
