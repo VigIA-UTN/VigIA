@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Container, Button, Spinner, Alert, Card, Row, Col, Form, Badge } from 'react-bootstrap';
 import {
     getAnimalById,
@@ -22,6 +22,9 @@ import CohesionIndiceCard from '../components/CohesionIndiceCard';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
 import type { AlertaResponse } from '../api/alertaApi';
 import SexoIcono from '../components/SexoIcono';
+import ProgenitoresModal from '../components/ProgenitoresModal';
+import type { IndividuoResumen } from '../api/genealogiaApi';
+import { mensajeDeError } from '../utils/errores';
 import { formatFechaLocal, hoyIso } from '../utils/fechas';
 
 type Tab = 'actividad' | 'ficha' | 'reproduccion' | 'historial';
@@ -35,6 +38,13 @@ function estadoSaludBadge(estado: string | null | undefined) {
         ENFERMO: 'bg-danger',
     };
     return <Badge bg="" className={`${map[estado] || 'bg-secondary'}`}>{ESTADO_SALUD_LABEL[estado] ?? estado}</Badge>;
+}
+
+/** Un progenitor de la ficha: link a su página si es del campo, el nombre si es externo. */
+function Progenitor({ individuo, desconocido }: { individuo?: IndividuoResumen | null; desconocido: string }) {
+    if (!individuo) return <span className="text-muted">{desconocido}</span>;
+    const nombre = individuo.activo === false ? `${individuo.nombre} (baja)` : individuo.nombre;
+    return individuo.animalId ? <Link to={`/animales/${individuo.animalId}`}>{nombre}</Link> : <>{nombre}</>;
 }
 
 function CaravanaVinculadaInfo({ animal }: { animal: AnimalResponse }) {
@@ -114,6 +124,7 @@ export default function AnimalDetailPage() {
 
     // NUEVO: para manejar el modal de intervención desde la pestaña actividad
     const [isIntervencionOpen, setIsIntervencionOpen] = useState(false);
+    const [showProgenitores, setShowProgenitores] = useState(false);
     const [intervencionAlerta, setIntervencionAlerta] = useState<AlertaResponse | null>(null);
 
     useEffect(() => {
@@ -178,8 +189,8 @@ export default function AnimalDetailPage() {
             setAnimal(updated);
             setIsEditing(false);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } } };
-            setFormError(e.response?.data?.message || 'Error al actualizar animal');
+            // PUT /animales responde los 400 en texto plano (p. ej. el sexo de un animal que ya es progenitor).
+            setFormError(mensajeDeError(err, 'Error al actualizar animal'));
         } finally {
             setSubmitting(false);
         }
@@ -425,7 +436,14 @@ export default function AnimalDetailPage() {
                                                 <li><strong>Fecha de Nacimiento:</strong> {formatFechaLocal(animal.fechaNacimiento)}</li>
                                                 <li><strong>Sexo:</strong> {animal.sexo === 'MACHO' ? 'Macho' : 'Hembra'} <SexoIcono sexo={animal.sexo} /></li>
                                                 <li><strong>Raza:</strong> {animal.raza || '—'}</li>
+                                                <li><strong>Madre:</strong> <Progenitor individuo={animal.madre} desconocido="Desconocida" /></li>
+                                                <li><strong>Padre:</strong> <Progenitor individuo={animal.padre} desconocido="Desconocido" /></li>
                                             </ul>
+                                            {(rol === 'PRODUCTOR' || rol === 'VETERINARIO') && (
+                                                <Button variant="outline-secondary" size="sm" className="mt-2" onClick={() => setShowProgenitores(true)}>
+                                                    <i className="bi bi-diagram-3 me-2" />Editar progenitores
+                                                </Button>
+                                            )}
                                         </Col>
                                         <Col md={6}>
                                             <ul className="list-unstyled detail-list">
@@ -450,6 +468,8 @@ export default function AnimalDetailPage() {
                     <AnimalIndicadoresSalud animalId={animal.id} />
 
                 </div>)}
+            <ProgenitoresModal show={showProgenitores} animal={animal} onHide={() => setShowProgenitores(false)}
+                onSaved={actualizado => { setAnimal(actualizado); setShowProgenitores(false); }} />
             </Container>
         </div>
     );

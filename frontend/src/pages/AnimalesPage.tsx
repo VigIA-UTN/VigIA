@@ -21,6 +21,8 @@ import type { AlertaResponse } from '../api/alertaApi';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
 import SexoIcono from '../components/SexoIcono';
+import ProgenitorSelect from '../components/ProgenitorSelect';
+import { mensajeDeError } from '../utils/errores';
 
 function formatFecha(iso: string | null) {
     if (!iso) return '—';
@@ -360,8 +362,7 @@ export default function AnimalesPage() {
                 setFormSuccess(null);
             }, 1200);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormError(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al crear el animal.');
+            setFormError(mensajeDeError(err, 'Error al crear el animal.'));
         } finally {
             setSubmitting(false);
         }
@@ -885,6 +886,10 @@ export default function AnimalesPage() {
                                     <option value="MACHO">Macho</option>
                                 </Form.Select>
                             </Form.Group>
+                            <ProgenitorSelect establecimientoId={selectedId} rol="MADRE" value={form.madreId ?? null}
+                                onChange={madreId => setForm(prev => ({ ...prev, madreId }))} />
+                            <ProgenitorSelect establecimientoId={selectedId} rol="PADRE" value={form.padreId ?? null}
+                                onChange={padreId => setForm(prev => ({ ...prev, padreId }))} />
                             <Form.Group className="mb-3">
                                 <Form.Label>Raza</Form.Label>
                                 <Form.Control name="raza" type="text" placeholder="Ej: Holstein" value={form.raza ?? ''} onChange={handleChange} />

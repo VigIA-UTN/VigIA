@@ -1,5 +1,6 @@
 import type { AlertaResponse } from './alertaApi';
 import axiosClient from './axiosClient';
+import type { IndividuoResumen } from './genealogiaApi';
 
 export type EstadoAnimal = 'ACTIVO' | 'CON_ALERTA' | 'INACTIVO';
 
@@ -21,6 +22,11 @@ export interface AnimalResponse {
   fechaNacimiento: string;
   raza: string | null;
   sexo: Sexo;
+  /** Su nodo en el pedigrí: madres y padres se refieren por este id. */
+  individuoId: number;
+  /** Solo en el detalle, el alta y la edición; en los listados vienen null. */
+  madre?: IndividuoResumen | null;
+  padre?: IndividuoResumen | null;
   estadoActual: EstadoAnimal;
   rodeoLoteId: number | null;
   rodeoLoteNombre: string | null;
@@ -74,6 +80,9 @@ export interface AnimalRequest {
   /** Peso inicial en kg (opcional). Si se provee, se crea el primer registro de peso. */
   pesoInicial?: number | null;
   caravanaId?: number | null;
+  /** Progenitores al dar de alta (individuoId). Después se editan con editarProgenitores. */
+  madreId?: number | null;
+  padreId?: number | null;
 }
 
 export async function getAnimales(establecimientoId?: number): Promise<AnimalResponse[]> {

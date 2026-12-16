@@ -1,0 +1,28 @@
+import axiosClient from './axiosClient';
+import type { AnimalResponse, Sexo } from './animalesApi';
+
+/** Un individuo del pedigrí: un progenitor en la ficha, o una opción del selector de madre/padre. */
+export interface IndividuoResumen {
+  individuoId: number;
+  /** Null en un registro externo (toro de IA, ancestro que nunca estuvo en el campo). */
+  animalId: number | null;
+  nombre: string;
+  sexo: Sexo | null;
+  /** False si el animal está dado de baja; null en los externos. */
+  activo: boolean | null;
+}
+
+/** Los posibles progenitores del establecimiento, con las bajas incluidas. */
+export async function getIndividuos(establecimientoId: number, sexo?: Sexo): Promise<IndividuoResumen[]> {
+  const response = await axiosClient.get<IndividuoResumen[]>(
+    `/establecimientos/${establecimientoId}/genealogia/individuos`, { params: { sexo } });
+  return response.data;
+}
+
+/** Madre y padre por individuoId; null es desconocido (y borra el que había). Productor y veterinario. */
+export async function editarProgenitores(
+  animalId: number, data: { madreId: number | null; padreId: number | null },
+): Promise<AnimalResponse> {
+  const response = await axiosClient.put<AnimalResponse>(`/animales/${animalId}/genealogia`, data);
+  return response.data;
+}
