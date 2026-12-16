@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -22,10 +24,13 @@ import dev.vigia.backend.model.Caravana;
 import dev.vigia.backend.model.Establecimiento;
 import dev.vigia.backend.model.EstadoAnimal;
 import dev.vigia.backend.model.EstadoSensor;
+import dev.vigia.backend.model.IndividuoGenealogia;
 import dev.vigia.backend.model.RodeoLote;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.repository.AnimalRepository;
 import dev.vigia.backend.repository.CaravanaRepository;
 import dev.vigia.backend.repository.EstablecimientoRepository;
+import dev.vigia.backend.repository.IndividuoGenealogiaRepository;
 import dev.vigia.backend.repository.RodeoLoteRepository;
 import dev.vigia.backend.service.CargaMasivaService;
 import dev.vigia.backend.service.FileParserService;
@@ -36,12 +41,24 @@ import lombok.RequiredArgsConstructor;
 public class CargaMasivaServiceImpl implements CargaMasivaService {
 
     private static final int COLUMNA_SENSOR = 5;
+    private static final int COLUMNA_SEXO = 6;
+    private static final int COLUMNA_MADRE = 7;
+    private static final int COLUMNA_PADRE = 8;
+
+    /** Un animal válido del archivo con su fila: los progenitores se vinculan cuando ya están todos armados. */
+    private record Fila(int numero, String[] data, Animal animal) {
+    }
+
+    /** Lo que hace falta de un progenitor posible para validarlo con las mismas reglas que el alta. */
+    private record Candidato(IndividuoGenealogia individuo, Sexo sexo, LocalDate nacimiento) {
+    }
 
     private final AnimalRepository animalRepository;
     private final EstablecimientoRepository establecimientoRepository;
     private final RodeoLoteRepository rodeoLoteRepository;
     private final CaravanaRepository caravanaRepository;
     private final List<FileParserService> parsers;
+    private final IndividuoGenealogiaRepository individuoRepository;
 
     @Override
     @Transactional
@@ -86,12 +103,14 @@ public class CargaMasivaServiceImpl implements CargaMasivaService {
                 : List.of();
 
         List<Animal> animals = new ArrayList<>();
+        List<Fila> filasValidas = new ArrayList<>();
         int procesados = 0;
         int fallidos = 0;
         Set<String> caravanasEnArchivo = new HashSet<>();
         Set<String> aliasEnArchivo = new HashSet<>();
         Set<Long> sensoresEnArchivo = new HashSet<>();
-        List<String> errores = new ArrayList<>();
+        // Por número de fila: los errores de la segunda pasada (progenitores) quedan en orden con los de la primera.
+        Map<Integer, String> errores = new TreeMap<>();
 
         for (int i = 0; i < parsedRows.size(); i++) {
             String[] data = parsedRows.get(i);
@@ -135,9 +154,29 @@ public class CargaMasivaServiceImpl implements CargaMasivaService {
                 }
 
                 animals.add(animal);
+                filasValidas.add(new Fila(fila, data, animal));
             } catch (Exception e) {
                 fallidos++;
-                errores.add("Fila " + fila + ": " + e.getMessage());
+                errores.put(fila, "Fila " + fila + ": " + e.getMessage());
+            }
+        }
+
+        // Segunda pasada: con todas las filas armadas, una madre puede estar más abajo en el archivo.
+        boolean hayProgenitores = filasValidas.stream()
+                .anyMatch(f -> valor(f.data(), COLUMNA_MADRE) != null || valor(f.data(), COLUMNA_PADRE) != null);
+        if (hayProgenitores) {
+            Map<String, Candidato> candidatos = candidatos(filasValidas, establecimientoId);
+            Set<String> enArchivo = new HashSet<>(caravanasEnArchivo);
+            enArchivo.addAll(aliasEnArchivo);
+            for (Fila f : filasValidas) {
+                try {
+                    IndividuoGenealogia hijo = f.animal().getIndividuo();
+                    hijo.setMadre(progenitor(f, COLUMNA_MADRE, Sexo.HEMBRA, candidatos, enArchivo));
+                    hijo.setPadre(progenitor(f, COLUMNA_PADRE, Sexo.MACHO, candidatos, enArchivo));
+                } catch (IllegalArgumentException e) {
+                    fallidos++;
+                    errores.put(f.numero(), "Fila " + f.numero() + ": " + e.getMessage());
+                }
             }
         }
 
@@ -160,7 +199,7 @@ public class CargaMasivaServiceImpl implements CargaMasivaService {
                 .procesados(procesados)
                 .fallidos(fallidos)
                 .animalesExitosos(saveAnimals)
-                .errores(errores)
+                .errores(new ArrayList<>(errores.values()))
                 .build();
     }
 
@@ -195,8 +234,79 @@ public class CargaMasivaServiceImpl implements CargaMasivaService {
         animal.setAlias(valor(data, 1));
         animal.setFechaNacimiento(fecha);
         animal.setRaza(valor(data, 3));
+        animal.setSexo(sexo(valor(data, COLUMNA_SEXO)));
         animal.setEstadoActual(EstadoAnimal.ACTIVO);
+        animal.setIndividuo(new IndividuoGenealogia(establecimiento));
         return animal;
+    }
+
+    private static Sexo sexo(String valor) {
+        if (valor == null) {
+            return Sexo.HEMBRA;
+        }
+        return switch (valor.toUpperCase()) {
+            case "H", "HEMBRA" -> Sexo.HEMBRA;
+            case "M", "MACHO" -> Sexo.MACHO;
+            default -> throw new IllegalArgumentException("El sexo tiene que ser H o M.");
+        };
+    }
+
+    /**
+     * Los progenitores posibles por cómo los puede nombrar el archivo: IdCaravana o alias de una fila del archivo o
+     * de un animal del campo (en ese orden), o código NAAB (normalizado) o registro de un externo. No crea externos.
+     */
+    private Map<String, Candidato> candidatos(List<Fila> filas, Long establecimientoId) {
+        Map<String, Candidato> candidatos = new HashMap<>();
+        filas.forEach(f -> agregar(candidatos, f.animal()));
+        animalRepository.findByEstablecimientoIdOrderByIdCaravanaOficial(establecimientoId)
+                .forEach(a -> agregar(candidatos, a));
+        for (IndividuoGenealogia externo : individuoRepository.findExternos(establecimientoId, null)) {
+            Candidato candidato = new Candidato(externo, externo.getSexo(), externo.getFechaNacimiento());
+            if (externo.getCodigoNaabNormalizado() != null) {
+                candidatos.putIfAbsent(externo.getCodigoNaabNormalizado(), candidato);
+            }
+            if (externo.getRegistro() != null && !externo.getRegistro().isBlank()) {
+                candidatos.putIfAbsent(externo.getRegistro().trim(), candidato);
+            }
+        }
+        return candidatos;
+    }
+
+    private static void agregar(Map<String, Candidato> candidatos, Animal animal) {
+        Candidato candidato = new Candidato(animal.getIndividuo(), animal.getSexo(), animal.getFechaNacimiento());
+        candidatos.putIfAbsent(animal.getIdCaravanaOficial(), candidato);
+        if (animal.getAlias() != null) {
+            candidatos.putIfAbsent(animal.getAlias(), candidato);
+        }
+    }
+
+    /** Las reglas de {@code GenealogiaService.asignarProgenitores}, en memoria porque el hijo todavía no existe. */
+    private static IndividuoGenealogia progenitor(Fila fila, int columna, Sexo sexo, Map<String, Candidato> candidatos,
+            Set<String> enArchivo) {
+        String clave = valor(fila.data(), columna);
+        if (clave == null) {
+            return null;
+        }
+        boolean esMadre = sexo == Sexo.HEMBRA;
+        String rol = esMadre ? "La madre" : "El padre";
+        Candidato candidato = candidatos.get(clave);
+        if (candidato == null) {
+            candidato = candidatos.get(IndividuoGenealogia.normalizarNaab(clave));
+        }
+        if (candidato == null) {
+            if (enArchivo.contains(clave)) {
+                return null; // Es una fila del archivo que ya falló: el archivo no se carga y su error ya está.
+            }
+            throw new IllegalArgumentException(
+                    rol + " '" + clave + "' no existe en el establecimiento ni entre los externos.");
+        }
+        if (candidato.sexo() != sexo) {
+            throw new IllegalArgumentException(rol + " tiene que ser " + (esMadre ? "hembra." : "macho."));
+        }
+        if (candidato.nacimiento() != null && !candidato.nacimiento().isBefore(fila.animal().getFechaNacimiento())) {
+            throw new IllegalArgumentException(rol + " tiene que haber nacido antes que el animal.");
+        }
+        return candidato.individuo();
     }
 
     /**

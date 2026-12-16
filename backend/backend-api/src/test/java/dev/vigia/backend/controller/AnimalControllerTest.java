@@ -16,6 +16,7 @@ import dev.vigia.backend.model.EstadoSalud;
 import dev.vigia.backend.model.Intervencion;
 import dev.vigia.backend.model.PerfilReferencia;
 import dev.vigia.backend.model.RodeoLote;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.Rol;
 import dev.vigia.backend.model.Telemetria;
 import dev.vigia.backend.model.TipoEstadoSalud;
@@ -293,6 +294,101 @@ class AnimalControllerTest {
                                 .andExpect(jsonPath("$.estadoActual").value("ACTIVO"));
 
                 assertThat(animalRepository.findAll()).hasSize(1);
+        }
+
+        private AnimalRequest requestValido(String id) {
+                AnimalRequest req = new AnimalRequest();
+                req.setIdCaravanaOficial(id);
+                req.setEstablecimientoId(establecimientoId);
+                req.setRodeoLoteId(rodeoLoteId);
+                req.setFechaNacimiento(LocalDate.of(2021, 5, 10));
+                return req;
+        }
+
+        @Test
+        @DisplayName("POST /api/v1/animales - El alta crea su individuo de genealogía, del mismo establecimiento")
+        void cargarAnimal_creaIndividuoDeGenealogia() throws Exception {
+                MvcResult res = mockMvc.perform(post("/api/v1/animales")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(requestValido("GEN-1"))))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.individuoId").isNumber())
+                                .andReturn();
+                String json = res.getResponse().getContentAsString();
+                Long id = ((Number) JsonPath.read(json, "$.id")).longValue();
+                Long individuoId = ((Number) JsonPath.read(json, "$.individuoId")).longValue();
+
+                Animal animal = animalRepository.findById(id).orElseThrow();
+                assertThat(animal.getIndividuo().getId()).isEqualTo(individuoId);
+                assertThat(animal.getIndividuo().getEstablecimiento().getId()).isEqualTo(establecimientoId);
+                assertThat(animal.getIndividuo().getMadre()).isNull();
+                assertThat(animal.getIndividuo().getPadre()).isNull();
+        }
+
+        @Test
+        @DisplayName("POST /api/v1/animales - Sin sexo, el animal es HEMBRA")
+        void cargarAnimal_sinSexo_esHembra() throws Exception {
+                mockMvc.perform(post("/api/v1/animales")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(requestValido("SX-1"))))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.sexo").value("HEMBRA"));
+        }
+
+        @Test
+        @DisplayName("POST y PUT /api/v1/animales - MACHO se guarda y se devuelve")
+        void cargarYEditarAnimal_macho() throws Exception {
+                AnimalRequest req = requestValido("SX-2");
+                req.setSexo(Sexo.MACHO);
+                MvcResult res = mockMvc.perform(post("/api/v1/animales")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.sexo").value("MACHO"))
+                                .andReturn();
+                Long id = ((Number) JsonPath.read(res.getResponse().getContentAsString(), "$.id")).longValue();
+
+                req.setSexo(Sexo.HEMBRA);
+                mockMvc.perform(put("/api/v1/animales/" + id)
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.sexo").value("HEMBRA"));
+
+                req.setSexo(Sexo.MACHO);
+                mockMvc.perform(put("/api/v1/animales/" + id)
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.sexo").value("MACHO"));
+
+                // Un PUT sin sexo (cliente viejo) no lo cambia.
+                req.setSexo(null);
+                mockMvc.perform(put("/api/v1/animales/" + id)
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.sexo").value("MACHO"));
+                assertThat(animalRepository.findById(id).orElseThrow().getSexo()).isEqualTo(Sexo.MACHO);
+        }
+
+        @Test
+        @DisplayName("POST /api/v1/animales - Un sexo desconocido retorna 400")
+        void cargarAnimal_sexoDesconocido_badRequest() throws Exception {
+                String json = objectMapper.writeValueAsString(requestValido("SX-3"))
+                                .replaceFirst("\\{", "{\"sexo\":\"CASTRADO\",");
+                mockMvc.perform(post("/api/v1/animales")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isBadRequest());
+                assertThat(animalRepository.findAll()).isEmpty();
         }
 
         @Test
@@ -1073,6 +1169,71 @@ class AnimalControllerTest {
                                 .andExpect(jsonPath("$.estado").value("GESTANTE"));
         }
 
+        private static final String MSG_SOLO_HEMBRAS = "Los estados reproductivos son solo para hembras.";
+
+        @Test
+        @DisplayName("POST y PUT estado-reproductivo - Un macho retorna 400")
+        @SuppressWarnings("null")
+        void estadoReproductivo_macho_badRequest() throws Exception {
+                Long animalId = crearAnimal("Vaca a corregir", establecimientoId, rodeoLoteId);
+                EstadoReproductivoRequest request = new EstadoReproductivoRequest();
+                request.setEstado(TipoReproductivo.VACIA);
+                MvcResult creado = mockMvc.perform(post("/api/v1/animales/" + animalId + "/estado-reproductivo")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isCreated())
+                                .andReturn();
+                Long estadoId = objectMapper.readTree(creado.getResponse().getContentAsString()).get("id").asLong();
+
+                // Se cargó como hembra por error y ahora se corrige a macho.
+                Animal animal = animalRepository.findById(animalId).orElseThrow();
+                animal.setSexo(Sexo.MACHO);
+                animalRepository.saveAndFlush(animal);
+
+                mockMvc.perform(post("/api/v1/animales/" + animalId + "/estado-reproductivo")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                                                .string(org.hamcrest.Matchers.containsString(MSG_SOLO_HEMBRAS)));
+                mockMvc.perform(put("/api/v1/animales/" + animalId + "/estado-reproductivo/" + estadoId)
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                                                .string(org.hamcrest.Matchers.containsString(MSG_SOLO_HEMBRAS)));
+        }
+
+        @Test
+        @DisplayName("POST estado-reproductivo/csv - Un macho es error de fila y no se guarda nada")
+        @SuppressWarnings("null")
+        void cargarEstadosExcel_macho_errorDeFila() throws Exception {
+                crearAnimal("Vaca CSV", establecimientoId, rodeoLoteId);
+                Long toroId = crearAnimal("Toro CSV", establecimientoId, rodeoLoteId);
+                Animal toro = animalRepository.findById(toroId).orElseThrow();
+                toro.setSexo(Sexo.MACHO);
+                animalRepository.saveAndFlush(toro);
+
+                String csvContent = "IdCaravana,Alias,Estado,FechaUltimoParto,FechaUltimaInseminacion\n" +
+                                ",Vaca CSV,GESTANTE,,\n" +
+                                ",Toro CSV,VACIA,,\n";
+                MockMultipartFile file = new MockMultipartFile("file", "estados.csv", "text/csv",
+                                csvContent.getBytes());
+
+                mockMvc.perform(multipart("/api/v1/animales/estado-reproductivo/csv")
+                                .file(file)
+                                .param("establecimientoId", establecimientoId.toString())
+                                .header("Authorization", "Bearer " + productorToken))
+                                .andExpect(status().isUnprocessableEntity())
+                                .andExpect(jsonPath("$.exitosos").value(0))
+                                .andExpect(jsonPath("$.fallidos").value(1))
+                                .andExpect(jsonPath("$.errores[0].fila").value(3))
+                                .andExpect(jsonPath("$.errores[0].error").value("Toro CSV: " + MSG_SOLO_HEMBRAS));
+        }
+
         // =========================================================================
         // GET /api/v1/animales/{id}/estado-reproductivo (historial reproductivo
         // consolidado)
@@ -1332,7 +1493,9 @@ class AnimalControllerTest {
                                 .andExpect(jsonPath("$.exitosos").value(1))
                                 .andExpect(jsonPath("$.fallidos").value(0))
                                 .andExpect(jsonPath("$.animales[0].alias").value("Vaca Excel"))
-                                .andExpect(jsonPath("$.animales[0].rodeoLoteId").value(rodeoLoteId));
+                                .andExpect(jsonPath("$.animales[0].rodeoLoteId").value(rodeoLoteId))
+                                .andExpect(jsonPath("$.animales[0].individuoId").isNumber());
+                assertThat(animalRepository.findAll()).allSatisfy(a -> assertThat(a.getIndividuo()).isNotNull());
         }
 
         @Test

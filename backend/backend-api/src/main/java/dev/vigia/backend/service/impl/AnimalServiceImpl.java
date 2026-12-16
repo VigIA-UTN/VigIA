@@ -73,6 +73,7 @@ import dev.vigia.backend.model.TipoEstadoSalud;
 import dev.vigia.backend.model.TipoIntervencion;
 import dev.vigia.backend.model.RegistroPeso;
 import dev.vigia.backend.model.RodeoLote;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.Rol;
 import dev.vigia.backend.model.SeveridadAlerta;
 import dev.vigia.backend.model.Telemetria;
@@ -99,6 +100,7 @@ import dev.vigia.backend.service.AsignacionCaravanasExcelService;
 import dev.vigia.backend.service.CargaMasivaService;
 import dev.vigia.backend.service.CeloDatoDesactualizadoEvaluator;
 import dev.vigia.backend.service.EstadoReproductivoCsvService;
+import dev.vigia.backend.service.GenealogiaService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -133,6 +135,7 @@ public class AnimalServiceImpl implements AnimalService {
         private static final int DIAS_COHESION_POR_DEFECTO = 7;
 
         private final CargaMasivaService cargaMasivaService;
+        private final GenealogiaService genealogiaService;
         private final EstadoReproductivoCsvService estadoReproductivoCsvService;
         private final AsignacionCaravanasExcelService asignacionCaravanasExcelService;
 
@@ -183,9 +186,13 @@ public class AnimalServiceImpl implements AnimalService {
                 animal.setAlias(request.getAlias());
                 animal.setFechaNacimiento(request.getFechaNacimiento());
                 animal.setRaza(request.getRaza());
+                if (request.getSexo() != null) {
+                        animal.setSexo(request.getSexo());
+                }
                 // Sin estado, el alta es un animal activo: un estado null lo dejaría fuera del listado.
                 animal.setEstadoActual(request.getEstadoActual() != null ? request.getEstadoActual()
                                 : EstadoAnimal.ACTIVO);
+                genealogiaService.asignarProgenitores(animal, request.getMadreId(), request.getPadreId());
 
                 Animal savedAnimal = animalRepository.save(animal);
 
@@ -204,7 +211,7 @@ public class AnimalServiceImpl implements AnimalService {
                         savedAnimal = animalRepository.save(savedAnimal);
                 }
 
-                return mapToResponse(savedAnimal);
+                return genealogiaService.conProgenitores(mapToResponse(savedAnimal), savedAnimal);
         }
 
         @Override
@@ -283,6 +290,11 @@ public class AnimalServiceImpl implements AnimalService {
                 animal.setAlias(request.getAlias());
                 animal.setFechaNacimiento(request.getFechaNacimiento());
                 animal.setRaza(request.getRaza());
+                // Sin sexo en el pedido se conserva el actual: un cliente viejo no convierte un toro en vaca.
+                genealogiaService.validarCambioDeSexo(animal, request.getSexo());
+                if (request.getSexo() != null) {
+                        animal.setSexo(request.getSexo());
+                }
 
                 if (request.getCaravanaId() != null) {
                         if (animal.getCaravana() == null
@@ -292,7 +304,7 @@ public class AnimalServiceImpl implements AnimalService {
                 }
 
                 Animal savedAnimal = animalRepository.save(animal);
-                return mapToResponse(savedAnimal);
+                return genealogiaService.conProgenitores(mapToResponse(savedAnimal), savedAnimal);
         }
 
         @Override
@@ -350,7 +362,7 @@ public class AnimalServiceImpl implements AnimalService {
                                         "El productor no pertenece a este establecimiento o no está activo.");
                 }
 
-                return mapToResponse(animal);
+                return genealogiaService.conProgenitores(mapToResponse(animal), animal);
         }
 
         @Override
@@ -463,6 +475,8 @@ public class AnimalServiceImpl implements AnimalService {
                                 .alias(animal.getAlias())
                                 .fechaNacimiento(animal.getFechaNacimiento())
                                 .raza(animal.getRaza())
+                                .sexo(animal.getSexo())
+                                .individuoId(animal.getIndividuo() != null ? animal.getIndividuo().getId() : null)
                                 .estadoActual(animal.getEstadoActual())
                                 .rodeoLoteId(animal.getRodeoLote() != null ? animal.getRodeoLote().getId() : null)
                                 .rodeoLoteNombre(animal.getRodeoLote() != null ? animal.getRodeoLote().getNombre()
@@ -619,6 +633,16 @@ public class AnimalServiceImpl implements AnimalService {
                 }).collect(Collectors.toList());
         }
 
+        /** Mismas reglas en el alta manual, la edición y la carga masiva de estados reproductivos. */
+        private static void validarAptaParaEstadoReproductivo(Animal animal) {
+                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
+                        throw new IllegalArgumentException("El animal no está activo.");
+                }
+                if (animal.getSexo() == Sexo.MACHO) {
+                        throw new IllegalArgumentException("Los estados reproductivos son solo para hembras.");
+                }
+        }
+
         @Override
         @Transactional
         @SuppressWarnings("null")
@@ -640,9 +664,7 @@ public class AnimalServiceImpl implements AnimalService {
                                         "El productor no pertenece a este establecimiento o no está activo.");
                 }
 
-                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
-                        throw new IllegalArgumentException("El animal no está activo.");
-                }
+                validarAptaParaEstadoReproductivo(animal);
 
                 LocalDate hoy = LocalDate.now();
                 if (request.getFechaUltimoParto() != null && request.getFechaUltimoParto().isAfter(hoy)) {
@@ -719,9 +741,7 @@ public class AnimalServiceImpl implements AnimalService {
                                         "El productor no pertenece a este establecimiento o no está activo.");
                 }
 
-                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
-                        throw new IllegalArgumentException("El animal no está activo.");
-                }
+                validarAptaParaEstadoReproductivo(animal);
 
                 EstadoReproductivo estado = estadoReproductivoRepository.findById(estadoId)
                                 .orElseThrow(() -> new IllegalArgumentException("Estado reproductivo no encontrado."));
@@ -841,9 +861,7 @@ public class AnimalServiceImpl implements AnimalService {
                                                         "Animal no encontrado con los identificadores proporcionados en este establecimiento.");
                                 }
 
-                                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
-                                        throw new IllegalArgumentException("El animal no está activo.");
-                                }
+                                validarAptaParaEstadoReproductivo(animal);
 
                                 EstadoReproductivo estado = new EstadoReproductivo();
                                 estado.setAnimal(animal);
@@ -857,7 +875,9 @@ public class AnimalServiceImpl implements AnimalService {
                                 estadoReproductivoRepository.save(estado);
                                 exitosos++;
                         } catch (Exception e) {
-                                String animalIdentifier = fila.getIdCaravana() != null ? fila.getIdCaravana()
+                                // Una fila que identifica al animal por alias trae la caravana vacía, no null.
+                                String animalIdentifier = fila.getIdCaravana() != null && !fila.getIdCaravana().isBlank()
+                                                ? fila.getIdCaravana()
                                                 : fila.getAlias();
                                 errores.add(new FilaEstadoInvalida(fila.getFila(),
                                                 animalIdentifier + ": " + e.getMessage()));

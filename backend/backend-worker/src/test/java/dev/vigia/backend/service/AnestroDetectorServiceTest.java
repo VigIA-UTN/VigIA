@@ -34,6 +34,7 @@ import dev.vigia.backend.model.EstadoAlerta;
 import dev.vigia.backend.model.EstadoAnimal;
 import dev.vigia.backend.model.EstadoReproductivo;
 import dev.vigia.backend.model.SeveridadAlerta;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.TipoReproductivo;
 import dev.vigia.backend.repository.AlertaRepository;
 import dev.vigia.backend.repository.AnimalRepository;
@@ -139,6 +140,18 @@ class AnestroDetectorServiceTest {
         verify(publicadorDeAlertas).publicar(evento.capture());
         assertEquals(captor.getValue().getAccionRecomendada(), ((AlertaEventDTO) evento.getValue()).getAccionRecomendada());
         assertTrue(((AlertaEventDTO) evento.getValue()).getAccionRecomendada().contains("100 días"));
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void noDispara_SiEsMacho() {
+        // Sin ningún evento reproductivo, una hembra de 5 años dispararía: un toro no.
+        animal.setSexo(Sexo.MACHO);
+
+        service.detectarAnestro();
+
+        verify(alertaRepository, never()).save(any());
+        verify(publicadorDeAlertas, never()).publicar(any());
     }
 
     @Test

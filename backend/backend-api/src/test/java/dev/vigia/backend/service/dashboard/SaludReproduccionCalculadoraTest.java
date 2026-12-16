@@ -30,6 +30,7 @@ import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.ale
 import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.conCaravana;
 import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.conReproductivo;
 import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.conSalud;
+import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.macho;
 import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.nacida;
 import static dev.vigia.backend.service.dashboard.CentroMandoCalculadoraTest.vaca;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +49,7 @@ class SaludReproduccionCalculadoraTest {
     private static AnimalDashboard enRodeo(AnimalDashboard a, String rodeo) {
         return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), a.rodeoId(), rodeo, a.fechaNacimiento(),
                 a.fechaAlta(), a.tieneCaravana(), a.enCalibracion(), a.ultimaSenial(), a.bateria(),
-                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud());
+                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud(), a.sexo());
     }
 
     private static AlertaGenerada generada(long animalId, DisparadorAlerta disparador, String tipo, int diasAtras,
@@ -82,6 +83,32 @@ class SaludReproduccionCalculadoraTest {
         assertThat(ids(e.getAnestroSinIntervencion())).containsExactly(4L);
         assertThat(e.getCompletitudPorcentaje()).isEqualTo(80);
         assertThat(e.getDistribucion().get("VACIA")).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("Un macho no cambia el embudo, los partos ni el desempeño; la parte sanitaria sí lo cuenta")
+    void machosFueraDeLoReproductivo() {
+        List<AnimalDashboard> vacas = List.of(
+                conReproductivo(vaca(1), TipoReproductivo.VACIA, HOY.minusDays(100), null),
+                conReproductivo(vaca(2), TipoReproductivo.GESTANTE, null, HOY.minusDays(280)),
+                vaca(3));
+        // Toros adultos con datos reproductivos (cargados antes de que existiera el sexo) y un anestro pendiente.
+        List<AnimalDashboard> conToros = new java.util.ArrayList<>(vacas);
+        conToros.add(macho(conReproductivo(vaca(7), TipoReproductivo.VACIA, HOY.minusDays(100), null)));
+        conToros.add(macho(conReproductivo(vaca(8), TipoReproductivo.GESTANTE, null, HOY.minusDays(280))));
+        conToros.add(macho(conSalud(vaca(9), TipoEstadoSalud.EN_OBSERVACION)));
+
+        SaludReproduccionResponse sin = calcular(vacas, List.of(), Set.of(3L), List.of(), List.of());
+        SaludReproduccionResponse con = calcular(conToros, List.of(), Set.of(3L, 9L), List.of(), List.of());
+
+        assertThat(con.getEmbudo()).isEqualTo(sin.getEmbudo());
+        assertThat(con.getPartos()).isEqualTo(sin.getPartos());
+        assertThat(con.getDesempenyo()).isEqualTo(sin.getDesempenyo());
+        assertThat(con.getIndicadores().getDiasAbiertosPromedio())
+                .isEqualTo(sin.getIndicadores().getDiasAbiertosPromedio());
+        assertThat(con.getIndicadores().getVacasAbiertas()).isEqualTo(sin.getIndicadores().getVacasAbiertas());
+        assertThat(con.getEnObservacion()).extracting(AnimalEnObservacion::getAnimal)
+                .extracting(AnimalResumenResponse::getId).contains(9L);
     }
 
     @Test

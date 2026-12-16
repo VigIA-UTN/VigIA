@@ -38,7 +38,7 @@ class ResumenEjecutivoCalculadoraTest {
     private static AnimalDashboard enRodeo2(AnimalDashboard a) {
         return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), 2L, "Rodeo 2", a.fechaNacimiento(),
                 a.fechaAlta(), a.tieneCaravana(), a.enCalibracion(), a.ultimaSenial(), a.bateria(),
-                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud());
+                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud(), a.sexo());
     }
 
     private static AlertaGenerada generada(long animalId, DisparadorAlerta disparador, String tipo, int diasAtras,

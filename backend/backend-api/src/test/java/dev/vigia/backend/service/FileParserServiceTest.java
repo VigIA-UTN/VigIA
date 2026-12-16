@@ -32,8 +32,8 @@ class FileParserServiceTest {
         void csv_cincoColumnas_sensorNull() throws Exception {
                 List<String[]> filas = csvParser.parse(csv(
                                 "IdCaravana,Alias,FechaNacimiento,Raza,RodeoLote\n301,Valentina,2025-12-28,Holando,Lote Cuarentena\n"));
-                assertArrayEquals(new String[] { "301", "Valentina", "2025-12-28", "Holando", "Lote Cuarentena", null },
-                                filas.get(0));
+                assertArrayEquals(new String[] { "301", "Valentina", "2025-12-28", "Holando", "Lote Cuarentena", null,
+                                null, null, null }, filas.get(0));
         }
 
         @Test
@@ -48,7 +48,17 @@ class FileParserServiceTest {
         }
 
         @Test
-        @DisplayName("Las plantillas que se descargan desde el frontend se leen con el sensor en la sexta columna")
+        @DisplayName("CSV de 9 columnas: lee Sexo, Madre y Padre")
+        void csv_nueveColumnas_leeSexoYProgenitores() throws Exception {
+                List<String[]> filas = csvParser.parse(csv(
+                                "IdCaravana,Alias,FechaNacimiento,Raza,RodeoLote,Sensor,Sexo,Madre,Padre\n"
+                                                + "1,A,2020-01-01,Angus,Lote,,M,104,7HO11010\n"));
+                assertArrayEquals(new String[] { "1", "A", "2020-01-01", "Angus", "Lote", "", "M", "104", "7HO11010" },
+                                filas.get(0));
+        }
+
+        @Test
+        @DisplayName("Las plantillas que se descargan desde el frontend se leen con el sensor, el sexo y los progenitores")
         void plantillasDelFrontend_seLeen() throws Exception {
                 Path publico = Path.of("..", "..", "frontend", "public");
                 assumeTrue(Files.isDirectory(publico), "Sin el frontend al lado (por ejemplo, en el build de Docker)");
@@ -60,8 +70,11 @@ class FileParserServiceTest {
 
                 assertEquals(3, desdeExcel.size());
                 assertEquals("A84041C2F1B3D001", desdeExcel.get(0)[5]);
+                assertEquals("M", desdeExcel.get(1)[6]);
+                assertEquals("123", desdeExcel.get(2)[7]);
+                assertEquals("456", desdeExcel.get(2)[8]);
                 for (int i = 0; i < desdeExcel.size(); i++) {
-                        for (int c = 0; c < 6; c++) {
+                        for (int c = 0; c < FileParserService.COLUMNAS_LEIDAS; c++) {
                                 String excel = desdeExcel.get(i)[c] == null ? "" : desdeExcel.get(i)[c];
                                 assertEquals(desdeCsv.get(i)[c], excel, "fila " + i + ", columna " + c);
                         }

@@ -25,6 +25,7 @@ import dev.vigia.backend.model.Establecimiento;
 import dev.vigia.backend.model.EstadoAlerta;
 import dev.vigia.backend.model.EstadoAnimal;
 import dev.vigia.backend.model.EstadoReproductivo;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.TipoReproductivo;
 import dev.vigia.backend.repository.AlertaRepository;
 import dev.vigia.backend.repository.AnimalRepository;
@@ -86,6 +87,9 @@ public class AnestroDetectorService {
         }
 
         for (Animal animal : animales) {
+            if (animal.getSexo() == Sexo.MACHO) {
+                continue; // El anestro es de hembras
+            }
             if (animal.getFechaNacimiento() != null && ChronoUnit.DAYS.between(animal.getFechaNacimiento(), LocalDate.now()) < 365) {
                 continue; // No evaluar anestro en animales menores a 1 año
             }

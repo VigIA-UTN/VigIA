@@ -8,6 +8,7 @@ import dev.vigia.backend.dto.VentanaAlertaResponse;
 import dev.vigia.backend.dto.VentanaInseminacionResponse;
 import dev.vigia.backend.model.DisparadorAlerta;
 import dev.vigia.backend.model.EstadoAlerta;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.TipoEstadoSalud;
 import dev.vigia.backend.model.TipoIntervencion;
 import dev.vigia.backend.model.TipoReproductivo;
@@ -46,7 +47,8 @@ public final class DashboardDatos {
     public record AnimalDashboard(Long id, String idCaravanaOficial, String alias, Long rodeoId, String rodeoNombre,
             LocalDate fechaNacimiento, LocalDate fechaAlta, boolean tieneCaravana, boolean enCalibracion,
             LocalDateTime ultimaSenial, Double bateria, TipoReproductivo estadoReproductivo,
-            LocalDate fechaUltimoParto, LocalDate fechaUltimaInseminacion, TipoEstadoSalud estadoSalud) {
+            LocalDate fechaUltimoParto, LocalDate fechaUltimaInseminacion, TipoEstadoSalud estadoSalud,
+            Sexo sexo) {
     }
 
     /** Una alerta generada en el período que se analiza, en cualquier estado; tsConfirmacion si se resolvió. */
@@ -61,9 +63,9 @@ public final class DashboardDatos {
 
     // ── Criterios compartidos ────────────────────────────────────────────────
 
-    /** De 1 año o más: entra en el embudo y en el desempeño reproductivo. */
+    /** Hembra de 1 año o más: entra en el embudo y en el desempeño reproductivo. */
     static boolean esReproductiva(AnimalDashboard animal, LocalDateTime ahora) {
-        return animal.fechaNacimiento() != null
+        return animal.sexo() != Sexo.MACHO && animal.fechaNacimiento() != null
                 && !animal.fechaNacimiento().plusYears(1).isAfter(ahora.toLocalDate());
     }
 

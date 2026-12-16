@@ -7,6 +7,7 @@ import dev.vigia.backend.dto.UmbralesDashboardResponse;
 import dev.vigia.backend.dto.VentanaInseminacionResponse;
 import dev.vigia.backend.model.DisparadorAlerta;
 import dev.vigia.backend.model.EstadoAlerta;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.TipoEstadoSalud;
 import dev.vigia.backend.model.TipoReproductivo;
 import dev.vigia.backend.service.dashboard.DashboardDatos.AlertaGenerada;
@@ -45,33 +46,39 @@ class CentroMandoCalculadoraTest {
     /** Vaca adulta monitoreada: caravana con señal hace 10 min, batería 80 %, sin estados. */
     static AnimalDashboard vaca(long id) {
         return new AnimalDashboard(id, "A-" + id, "Vaca " + id, 1L, "Rodeo 1", HOY.minusYears(3), HOY.minusYears(1),
-                true, false, AHORA.minusMinutes(10), 80.0, null, null, null, null);
+                true, false, AHORA.minusMinutes(10), 80.0, null, null, null, null, Sexo.HEMBRA);
     }
 
     static AnimalDashboard conCaravana(AnimalDashboard a, boolean tiene, boolean calibrando,
             LocalDateTime ultimaSenial, Double bateria) {
         return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), a.rodeoId(), a.rodeoNombre(),
                 a.fechaNacimiento(), a.fechaAlta(), tiene, calibrando, ultimaSenial, bateria,
-                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud());
+                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud(), a.sexo());
     }
 
     static AnimalDashboard conReproductivo(AnimalDashboard a, TipoReproductivo estado, LocalDate parto,
             LocalDate inseminacion) {
         return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), a.rodeoId(), a.rodeoNombre(),
                 a.fechaNacimiento(), a.fechaAlta(), a.tieneCaravana(), a.enCalibracion(), a.ultimaSenial(),
-                a.bateria(), estado, parto, inseminacion, a.estadoSalud());
+                a.bateria(), estado, parto, inseminacion, a.estadoSalud(), a.sexo());
     }
 
     static AnimalDashboard conSalud(AnimalDashboard a, TipoEstadoSalud salud) {
         return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), a.rodeoId(), a.rodeoNombre(),
                 a.fechaNacimiento(), a.fechaAlta(), a.tieneCaravana(), a.enCalibracion(), a.ultimaSenial(),
-                a.bateria(), a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), salud);
+                a.bateria(), a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), salud, a.sexo());
+    }
+
+    static AnimalDashboard macho(AnimalDashboard a) {
+        return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), a.rodeoId(), a.rodeoNombre(),
+                a.fechaNacimiento(), a.fechaAlta(), a.tieneCaravana(), a.enCalibracion(), a.ultimaSenial(), a.bateria(),
+                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud(), Sexo.MACHO);
     }
 
     static AnimalDashboard nacida(AnimalDashboard a, LocalDate nacimiento) {
         return new AnimalDashboard(a.id(), a.idCaravanaOficial(), a.alias(), a.rodeoId(), a.rodeoNombre(),
                 nacimiento, a.fechaAlta(), a.tieneCaravana(), a.enCalibracion(), a.ultimaSenial(), a.bateria(),
-                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud());
+                a.estadoReproductivo(), a.fechaUltimoParto(), a.fechaUltimaInseminacion(), a.estadoSalud(), a.sexo());
     }
 
     static AlertaResponse alerta(long id, long animalId, DisparadorAlerta tipo, String severidad,

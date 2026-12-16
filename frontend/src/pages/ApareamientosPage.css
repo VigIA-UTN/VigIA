@@ -1,0 +1,832 @@
+/* ── Apareamientos (canvas "VigIA · Apareamientos") ─────
+   Fondo y pesos como Animales: fondo blanco, títulos 600. Navy #1E3A5F, texto #263238, radio 12px. */
+.apa-page {
+    color: #263238;
+}
+
+/* Sobre fondo blanco, las tarjetas llevan la sombra de .vigia-table-wrapper. */
+.apa-estado,
+.apa-detalle {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.apa-header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+/* Pestañas: colores, pesos y animación de .animal-tabs-bar (como en la ficha del animal);
+   acá solo se pisa el ancho: cada una mide lo que su texto, sin flex: 1 ni la grilla mobile. */
+.apa-tabs {
+    display: flex;
+}
+
+.apa-tabs .animal-tab-btn {
+    flex: 0 0 auto;
+    padding: 0.65rem 1rem;
+}
+
+/* ── Vaca + filtro ── */
+.apa-controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+    margin-bottom: 24px;
+}
+
+.apa-vaca {
+    flex: 0 1 343px;
+    min-width: 260px;
+}
+
+.apa-vaca .form-label {
+    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1E3A5F;
+}
+
+.apa-vaca .form-select {
+    height: 56px;
+    border: 1px solid #BFBFBF;
+    border-radius: 12px;
+    font-size: 16px;
+    color: #263238;
+}
+
+.apa-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 6px;
+}
+
+.apa-filtro {
+    height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 2px #1E3A5F;
+    background: transparent;
+    color: #1E3A5F;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.apa-filtro.active {
+    background: #1E3A5F;
+    color: #FFFFFF;
+}
+
+.apa-filtro-n {
+    margin-left: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.apa-filtro:focus-visible,
+.apa-toro-btn:focus-visible,
+.apa-cerrar:focus-visible {
+    outline: 2px solid #66C6EB;
+    outline-offset: 2px;
+}
+
+/* ── Estados: sin vaca, error, sin candidatos ── */
+.apa-estado {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 56px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+}
+
+.apa-estado strong {
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #1E3A5F;
+}
+
+.apa-estado span {
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 1.45;
+    color: #3F3F3F;
+}
+
+.apa-estado-error {
+    box-shadow: inset 0 0 0 2px #FB5151, 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* El error del detalle es más chico. */
+.apa-detalle .apa-estado-error {
+    padding: 24px;
+    font-size: 16px;
+}
+
+.apa-boton {
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+/* Skeleton de los ancestros: pulso suave, quieto con "reducir movimiento". */
+.apa-skel {
+    background: #E8E7E7;
+    animation: apa-pulso 1.2s ease-in-out infinite alternate;
+}
+
+.apa-skel-bloque {
+    display: inline-block;
+    max-width: 100%;
+    border-radius: 6px;
+    vertical-align: middle;
+}
+
+/* Sobre navy (bloque del F, filtro activo), el skeleton es claro. */
+.apa-filtro.active .apa-skel,
+.apa-detalle-f .apa-skel {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.apa-skel-linea {
+    display: block;
+    max-width: 100%;
+    height: 14px;
+    border-radius: 999px;
+}
+
+@keyframes apa-pulso {
+    from { opacity: 1; }
+    to { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .apa-skel {
+        animation: none;
+    }
+}
+
+.apa-texto-error {
+    color: #B00020;
+}
+
+/* ── Tabla ── */
+.apa-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #263238;
+}
+
+.apa-table th {
+    padding: 16px;
+    text-align: left;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    border-bottom: 1px solid #000000;
+}
+
+.apa-table th:nth-child(1),
+.apa-table th:nth-child(3) {
+    width: 38%;
+}
+
+.apa-table td {
+    padding: 14px 16px;
+    vertical-align: top;
+    border-bottom: 1px solid #000000;
+}
+
+.apa-table tbody tr {
+    cursor: pointer;
+}
+
+.apa-table tbody tr.apa-elegida {
+    background: rgba(30, 58, 95, 0.06);
+    box-shadow: inset 3px 0 0 #1E3A5F;
+}
+
+/* Cada celda apila sus piezas. */
+.apa-table td > * {
+    display: block;
+    width: fit-content;
+}
+
+.apa-table td > * + * {
+    margin-top: 6px;
+}
+
+.apa-table td > .apa-veredicto {
+    display: flex;
+}
+
+.apa-table td > .apa-barra {
+    display: flex;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.apa-toro-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1E3A5F;
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 600;
+    text-align: left;
+}
+
+.apa-toro-btn:hover {
+    text-decoration: underline;
+}
+
+.apa-origen {
+    font-size: 14px;
+    line-height: 1.2;
+    color: #5A5A5A;
+}
+
+.apa-incompleto {
+    padding: 6px 8px;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px #263238;
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 600;
+    color: #263238;
+}
+
+.apa-f-numero {
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.apa-barra {
+    display: flex;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #D9D9D9;
+}
+
+.apa-barra > span {
+    border-radius: 999px;
+    /* Al cambiar de toro la barra se desliza al valor nuevo. */
+    transition: width 0.3s ease;
+}
+
+/* Veredicto: punto de estado + texto en mayúsculas. */
+.apa-veredicto {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.apa-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.apa-dot-apto { background: #00BA4A; }
+.apa-dot-precaucion { background: #FFC700; }
+.apa-dot-evitar { background: #D50000; }
+.apa-barra-navy { background: #1E3A5F; }
+
+.apa-relacion {
+    font-size: 14px;
+    line-height: 1.3;
+    color: #3F3F3F;
+}
+
+.apa-sin-resultados {
+    margin: 20px 0 0;
+    font-size: 16px;
+    color: #3F3F3F;
+    text-align: center;
+}
+
+/* ── Detalle ── */
+.apa-detalle {
+    padding: 20px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    /* Si el navegador ancla el scroll en el panel (sticky), al cambiar su alto mueve toda la página. */
+    overflow-anchor: none;
+}
+
+.apa-detalle-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Alto animado (AltoAnimado). clip-margin: que no se corte el foco del botón cerrar. */
+.apa-alto {
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    transition: height 0.22s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .apa-alto {
+        transition: none;
+    }
+
+    .apa-barra > span {
+        transition: none;
+    }
+}
+
+@media (min-width: 992px) {
+    .apa-detalle {
+        position: sticky;
+        top: 16px;
+    }
+}
+
+.apa-hint {
+    margin: 0;
+    padding: 12px 4px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.45;
+    color: #3F3F3F;
+}
+
+.apa-detalle-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.apa-detalle-vaca {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1;
+    color: #5A5A5A;
+}
+
+.apa-detalle-titulo {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #1E3A5F;
+}
+
+.apa-cerrar {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 12px;
+    background: #F3F3F3;
+    color: #1E3A5F;
+}
+
+.apa-detalle-f {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 12px;
+    background: #1E3A5F;
+    color: #FFFFFF;
+}
+
+.apa-detalle-label {
+    font-size: 14px;
+    line-height: 1;
+    color: #A8C8E8;
+}
+
+.apa-detalle-f-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.apa-detalle-numero {
+    font-size: 48px;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.apa-detalle-relacion {
+    font-size: 16px;
+    line-height: 1.45;
+    color: #C5D8EE;
+}
+
+.apa-aviso {
+    padding: 14px;
+    border-radius: 12px;
+    background: #F3F3F3;
+    box-shadow: inset 0 0 0 2px #FFC700;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.apa-aviso strong {
+    font-weight: 600;
+}
+
+.apa-bloque {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.apa-subtitulo {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 600;
+    color: #1E3A5F;
+}
+
+.apa-completitud {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.apa-completitud .apa-barra {
+    background: #E8E7E7;
+}
+
+.apa-completitud-fila {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    line-height: 1;
+    color: #3F3F3F;
+}
+
+.apa-completitud-fila strong {
+    font-weight: 600;
+    color: #1E3A5F;
+    font-variant-numeric: tabular-nums;
+}
+
+.apa-texto {
+    font-size: 14px;
+    color: #3F3F3F;
+}
+
+.apa-ancestros li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #D9D9D9;
+}
+
+.apa-ancestros li:first-child {
+    padding-top: 0;
+}
+
+.apa-inicial {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #F3F3F3;
+    color: #1E3A5F;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.apa-ancestro {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.apa-ancestro a,
+.apa-ancestro .fw-semibold {
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    color: #1E3A5F;
+}
+
+.apa-ancestro small {
+    font-size: 14px;
+    line-height: 1.2;
+    color: #5A5A5A;
+}
+
+/* Bottom sheet (< 768px). */
+.apa-sheet.offcanvas-bottom {
+    height: auto;
+    max-height: 86vh;
+    border-radius: 20px 20px 0 0;
+}
+
+.apa-sheet .offcanvas-body {
+    padding: 0;
+}
+
+/* ── Toros externos ── */
+.apa-toros-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-bottom: 20px;
+}
+
+/* La lista usa .vigia-table tal cual, como Animales. */
+.apa-toros-naab {
+    font-variant-numeric: tabular-nums;
+}
+
+.apa-toros-acciones {
+    text-align: right;
+}
+
+/* Escritorio: Disponible y el lápiz miden lo que su contenido y quedan pegados a la derecha;
+   el espacio sobrante va a Toro, NAAB y Padre. */
+@media (min-width: 768px) {
+    .apa-toros-table .apa-toros-disponible,
+    .apa-toros-table .apa-toros-acciones {
+        width: 1%;
+        white-space: nowrap;
+    }
+
+    .apa-toros-table .apa-toros-disponible {
+        padding-right: 0.5rem;
+    }
+
+    .apa-toros-table .apa-toros-acciones {
+        padding-left: 0.5rem;
+    }
+}
+
+/* Lápiz: blanco de 40px para el dedo, sin subrayado de link. */
+.apa-toros-editar {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.apa-toros-editar:hover {
+    background: rgba(30, 58, 95, 0.08);
+}
+
+/* Switch "Disponible": lima prendido, gris apagado. El punto se mueve con left/right por separado:
+   primero el borde de adelante, después el de atrás, así se estira en el camino y se junta al llegar. */
+.apa-switch {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.apa-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    /* Encima del track: si no, el track (posicionado y posterior en el DOM) se queda con los clics. */
+    z-index: 1;
+}
+
+.apa-switch-track {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: #8A929C;
+    transition: background-color 0.2s ease;
+}
+
+.apa-switch-dot {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    right: 23px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    /* Hacia la izquierda: adelante va `left`, `right` lo sigue. */
+    transition: left 0.22s cubic-bezier(0.3, 0.7, 0.4, 1), right 0.22s cubic-bezier(0.3, 0.7, 0.4, 1) 0.09s;
+}
+
+.apa-switch input:checked + .apa-switch-track {
+    background: #8CC63F;
+}
+
+.apa-switch input:checked + .apa-switch-track .apa-switch-dot {
+    left: 23px;
+    right: 3px;
+    /* Hacia la derecha: adelante va `right`, `left` lo sigue. */
+    transition: right 0.22s cubic-bezier(0.3, 0.7, 0.4, 1), left 0.22s cubic-bezier(0.3, 0.7, 0.4, 1) 0.09s;
+}
+
+.apa-switch input:focus-visible + .apa-switch-track {
+    outline: 2px solid #66C6EB;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .apa-switch-track,
+    .apa-switch-dot,
+    .apa-switch input:checked + .apa-switch-track .apa-switch-dot {
+        transition: none;
+    }
+}
+
+/* ── Mobile: la tabla pasa a tarjetas ──────────────────
+   [TORO                 ● VEREDICTO]
+   [F de la cría                    ]
+   [Equivale a ...                  ]
+   [Origen / Pedigrí incompleto     ] */
+@media (max-width: 767.98px) {
+    .apa-table thead {
+        display: none;
+    }
+
+    .apa-table,
+    .apa-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .apa-table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px 12px;
+        padding: 14px;
+        border-radius: 12px;
+        background: #FFFFFF;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .apa-table tbody tr.apa-elegida {
+        box-shadow: inset 3px 0 0 #1E3A5F, 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .apa-table td {
+        padding: 0;
+        border: 0;
+    }
+
+    .apa-table td > * + * {
+        margin-top: 0;
+    }
+
+    .apa-table td.apa-toro {
+        display: contents;
+    }
+
+    .apa-toro-btn {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .apa-origen {
+        grid-column: 1 / -1;
+        grid-row: 4;
+    }
+
+    .apa-incompleto {
+        grid-column: 1 / -1;
+        grid-row: 5;
+        width: fit-content;
+    }
+
+    .apa-table td.apa-badge {
+        display: contents;
+    }
+
+    .apa-table td.apa-badge .apa-veredicto {
+        grid-column: 2;
+        grid-row: 1;
+        font-size: 14px;
+    }
+
+    .apa-table td.apa-f {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .apa-table td.apa-f .apa-f-numero {
+        font-size: 24px;
+    }
+
+    /* En la tarjeta, sin barra. */
+    .apa-table td.apa-f .apa-barra {
+        display: none;
+    }
+
+    .apa-table td.apa-badge .apa-relacion {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+
+    /* Toros externos:
+       [TORO               ] [Editar]
+       NAAB  ·  PADRE        [switch] */
+    .apa-toros-header .btn {
+        width: 100%;
+        height: 36px;
+    }
+
+    .apa-toros-table thead {
+        display: none;
+    }
+
+    .apa-toros-table,
+    .apa-toros-table tbody {
+        display: block;
+    }
+
+    .apa-toros-table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 0.35rem 0.75rem;
+        padding: 0.9rem 1rem;
+    }
+
+    .apa-toros-table tbody td {
+        padding: 0 !important;
+    }
+
+    .apa-toros-table td.apa-toros-nombre {
+        grid-column: 1 / 3;
+    }
+
+    .apa-toros-table td.apa-toros-acciones {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    .apa-toros-table td.apa-toros-disponible {
+        grid-column: 3;
+        grid-row: 2;
+        justify-self: end;
+    }
+
+    .apa-toros-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72rem;
+        color: #718096;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .apa-toros-table td[colspan] {
+        grid-column: 1 / -1;
+        padding: 1rem 0 !important;
+    }
+}

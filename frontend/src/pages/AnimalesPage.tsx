@@ -20,6 +20,9 @@ import { getAlertaParaAnimal } from '../api/alertaApi';
 import type { AlertaResponse } from '../api/alertaApi';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
+import SexoIcono from '../components/SexoIcono';
+import ProgenitorSelect from '../components/ProgenitorSelect';
+import { mensajeDeError } from '../utils/errores';
 
 function formatFecha(iso: string | null) {
     if (!iso) return '—';
@@ -61,7 +64,7 @@ export default function AnimalesPage() {
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
     const [formSuccess, setFormSuccess] = useState<string | null>(null);
-    const [form, setForm] = useState<Partial<AnimalRequest>>({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null });
+    const [form, setForm] = useState<Partial<AnimalRequest>>({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', sexo: 'HEMBRA', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null });
     const [rodeoLotes, setRodeoLotes] = useState<RodeoLoteResponse[]>([]);
 
     const [createRodeoModal, setCreateRodeoModal] = useState(false);
@@ -359,8 +362,7 @@ export default function AnimalesPage() {
                 setFormSuccess(null);
             }, 1200);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormError(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al crear el animal.');
+            setFormError(mensajeDeError(err, 'Error al crear el animal.'));
         } finally {
             setSubmitting(false);
         }
@@ -479,6 +481,7 @@ export default function AnimalesPage() {
         // Filter by selected establecimiento
         if (selectedId && a.establecimientoId !== selectedId) return false;
         if (activeTab === 'salud' && a.estadoSalud !== 'EN_OBSERVACION' && a.estadoSalud !== 'ENFERMO') return false;
+        if (activeTab === 'celo' && a.sexo === 'MACHO') return false;
         if (rodeoFiltro && a.rodeoLoteId !== rodeoFiltro) return false;
         if (idsFiltro && !idsFiltro.has(a.id)) return false;
         if (!searchTerm) return true;
@@ -524,7 +527,7 @@ export default function AnimalesPage() {
     });
 
     const openModal = async () => {
-        setForm({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null, caravanaId: null });
+        setForm({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', sexo: 'HEMBRA', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null, caravanaId: null });
         setFormError(null);
         setFormSuccess(null);
         const [lotes, disponibles] = await Promise.all([
@@ -733,7 +736,7 @@ export default function AnimalesPage() {
                                         ) : (
                                             sortedAnimales.map(a => (
                                                 <tr key={a.id} className="animal-row">
-                                                    <td className="fw-medium">{a.idCaravanaOficial || '—'}</td>
+                                                    <td className="fw-medium">{a.idCaravanaOficial || '—'} <SexoIcono sexo={a.sexo} /></td>
                                                     <td>{a.alias || '—'}</td>
                                                     <td className="col-mobile-hide">
                                                         {a.caravanaId ? (
@@ -876,6 +879,17 @@ export default function AnimalesPage() {
                                 <Form.Label>Fecha de Nacimiento*</Form.Label>
                                 <Form.Control name="fechaNacimiento" type="date" max={hoyIso()} value={form.fechaNacimiento ?? ''} onChange={handleChange} required />
                             </Form.Group>
+                            <Form.Group className="mb-3" controlId="nuevo-animal-sexo">
+                                <Form.Label>Sexo*</Form.Label>
+                                <Form.Select name="sexo" value={form.sexo ?? 'HEMBRA'} onChange={handleChange} required>
+                                    <option value="HEMBRA">Hembra</option>
+                                    <option value="MACHO">Macho</option>
+                                </Form.Select>
+                            </Form.Group>
+                            <ProgenitorSelect establecimientoId={selectedId} rol="MADRE" value={form.madreId ?? null}
+                                onChange={madreId => setForm(prev => ({ ...prev, madreId }))} />
+                            <ProgenitorSelect establecimientoId={selectedId} rol="PADRE" value={form.padreId ?? null}
+                                onChange={padreId => setForm(prev => ({ ...prev, padreId }))} />
                             <Form.Group className="mb-3">
                                 <Form.Label>Raza</Form.Label>
                                 <Form.Control name="raza" type="text" placeholder="Ej: Holstein" value={form.raza ?? ''} onChange={handleChange} />
@@ -996,6 +1010,8 @@ export default function AnimalesPage() {
                                         <li><strong>Raza</strong> (opcional)</li>
                                         <li><strong>RodeoLote</strong> (obligatorio, nombre de un lote existente y activo del establecimiento)</li>
                                         <li><strong>Sensor</strong> (opcional, DevEUI, código o alias de una caravana libre del establecimiento; no puede repetirse)</li>
+                                        <li><strong>Sexo</strong> (opcional, H o M; si falta, H)</li>
+                                        <li><strong>Madre</strong> y <strong>Padre</strong> (opcionales, IdCaravana o alias de un animal del establecimiento o de otra fila del archivo, o código NAAB o registro de un externo ya cargado)</li>
                                     </ul>
                                     <Alert variant={rodeoLotes.length > 0 ? 'info' : 'warning'} className="py-2 mb-2">
                                         <i className="bi bi-info-circle me-1" />

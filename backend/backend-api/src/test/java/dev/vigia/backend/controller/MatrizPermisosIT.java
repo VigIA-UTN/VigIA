@@ -174,6 +174,24 @@ class MatrizPermisosIT extends SeguridadItBase {
         m.add(ep("PUT", "/api/v1/animales/{id}/estado-reproductivo/{estadoId}",
                 "/api/v1/animales/{animalA}/estado-reproductivo/999999999", Set.of(P, V), "{\"estado\":\"VACIA\"}"));
         m.add(ep("GET", "/api/v1/animales/{id}/intervenciones", "/api/v1/animales/{animalA}/intervenciones", apvc));
+
+        // GenealogiaController
+        m.add(ep("GET", "/api/v1/animales/{id}/apareamientos", "/api/v1/animales/{animalA}/apareamientos",
+                Set.of(P, V, C)));
+        m.add(ep("GET", "/api/v1/animales/{id}/apareamientos/{individuoId}",
+                "/api/v1/animales/{animalA}/apareamientos/999999999", Set.of(P, V, C)));
+        m.add(ep("GET", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalA}/genealogia",
+                Set.of(P, V, C)));
+        m.add(ep("PUT", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalA}/genealogia", Set.of(P, V),
+                "{}"));
+        m.add(ep("GET", "/api/v1/establecimientos/{id}/genealogia/individuos",
+                "/api/v1/establecimientos/{estA}/genealogia/individuos", Set.of(P, V, C)));
+        m.add(ep("GET", "/api/v1/establecimientos/{id}/externos", "/api/v1/establecimientos/{estA}/externos",
+                Set.of(P, V, C)));
+        m.add(ep("POST", "/api/v1/establecimientos/{id}/externos", "/api/v1/establecimientos/{estA}/externos",
+                Set.of(P, V), "{\"nombre\":\"Toro IT\",\"sexo\":\"MACHO\"}"));
+        m.add(ep("PUT", "/api/v1/externos/{id}", "/api/v1/externos/999999999", Set.of(P, V),
+                "{\"nombre\":\"Toro IT\",\"sexo\":\"MACHO\"}"));
         m.add(ep("POST", "/api/v1/animales/{id}/intervenciones", "/api/v1/animales/{animalA}/intervenciones",
                 Set.of(V)));
         m.add(new Endpoint("POST", "/api/v1/animales/csv", "/api/v1/animales/csv", Set.of(P), null, true));

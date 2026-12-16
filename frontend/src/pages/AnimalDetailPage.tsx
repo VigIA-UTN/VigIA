@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Container, Button, Spinner, Alert, Card, Row, Col, Form, Badge } from 'react-bootstrap';
 import {
     getAnimalById,
@@ -16,15 +16,20 @@ import './AnimalesPage.css';
 import ActividadTab from './ActividadTab';
 import ReproduccionTab from './ReproduccionTab';
 import HistorialClinicoTab from './HistorialClinicoTab';
+import GenealogiaTab from './GenealogiaTab';
 import AnimalAlertasSanitarias from '../components/AnimalAlertasSanitarias';
 import AnimalIndicadoresSalud from '../components/AnimalIndicadoresSalud';
 import CohesionIndiceCard from '../components/CohesionIndiceCard';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
 import type { AlertaResponse } from '../api/alertaApi';
+import SexoIcono from '../components/SexoIcono';
+import ProgenitoresModal from '../components/ProgenitoresModal';
+import type { IndividuoResumen } from '../api/genealogiaApi';
+import { mensajeDeError } from '../utils/errores';
 import { formatFechaLocal, hoyIso } from '../utils/fechas';
 
-type Tab = 'actividad' | 'ficha' | 'reproduccion' | 'historial';
-const TABS: Tab[] = ['actividad', 'ficha', 'reproduccion', 'historial'];
+type Tab = 'actividad' | 'ficha' | 'reproduccion' | 'historial' | 'genealogia';
+const TABS: Tab[] = ['actividad', 'ficha', 'reproduccion', 'historial', 'genealogia'];
 
 function estadoSaludBadge(estado: string | null | undefined) {
     if (!estado) return <span className="badge bg-secondary">—</span>;
@@ -34,6 +39,13 @@ function estadoSaludBadge(estado: string | null | undefined) {
         ENFERMO: 'bg-danger',
     };
     return <Badge bg="" className={`${map[estado] || 'bg-secondary'}`}>{ESTADO_SALUD_LABEL[estado] ?? estado}</Badge>;
+}
+
+/** Un progenitor de la ficha: link a su página si es del campo, el nombre si es externo. */
+function Progenitor({ individuo, desconocido }: { individuo?: IndividuoResumen | null; desconocido: string }) {
+    if (!individuo) return <span className="text-muted">{desconocido}</span>;
+    const nombre = individuo.activo === false ? `${individuo.nombre} (baja)` : individuo.nombre;
+    return individuo.animalId ? <Link to={`/animales/${individuo.animalId}`}>{nombre}</Link> : <>{nombre}</>;
 }
 
 function CaravanaVinculadaInfo({ animal }: { animal: AnimalResponse }) {
@@ -113,6 +125,7 @@ export default function AnimalDetailPage() {
 
     // NUEVO: para manejar el modal de intervención desde la pestaña actividad
     const [isIntervencionOpen, setIsIntervencionOpen] = useState(false);
+    const [showProgenitores, setShowProgenitores] = useState(false);
     const [intervencionAlerta, setIntervencionAlerta] = useState<AlertaResponse | null>(null);
 
     useEffect(() => {
@@ -126,6 +139,7 @@ export default function AnimalDetailPage() {
                     alias: data.alias,
                     fechaNacimiento: data.fechaNacimiento,
                     raza: data.raza,
+                    sexo: data.sexo,
                     rodeoLoteId: data.rodeoLoteId,
                     estadoActual: data.estadoActual,
                     establecimientoId: data.establecimientoId
@@ -176,8 +190,8 @@ export default function AnimalDetailPage() {
             setAnimal(updated);
             setIsEditing(false);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } } };
-            setFormError(e.response?.data?.message || 'Error al actualizar animal');
+            // PUT /animales responde los 400 en texto plano (p. ej. el sexo de un animal que ya es progenitor).
+            setFormError(mensajeDeError(err, 'Error al actualizar animal'));
         } finally {
             setSubmitting(false);
         }
@@ -204,6 +218,11 @@ export default function AnimalDetailPage() {
 
     if (!animal) return null;
 
+    // Un macho no tiene pestaña Reproducción: un ?tab=reproduccion (o el tab elegido antes de corregir el sexo) cae
+    // en la pestaña por defecto.
+    const esMacho = animal.sexo === 'MACHO';
+    const tab: Tab = esMacho && activeTab === 'reproduccion' ? 'actividad' : activeTab;
+
     return (
         <div className="vigia-page-container animal-detail-container">
             <Container>
@@ -223,7 +242,7 @@ export default function AnimalDetailPage() {
                     </h2>
                     </div>
                     <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                        {rol === 'PRODUCTOR' && !isEditing && activeTab === 'ficha' && (
+                        {rol === 'PRODUCTOR' && !isEditing && tab === 'ficha' && (
                             <Button
                                 className="btn-vigia-primary px-4"
                                 onClick={() => setIsEditing(true)}
@@ -241,6 +260,7 @@ export default function AnimalDetailPage() {
                                         alias: animal.alias,
                                         fechaNacimiento: animal.fechaNacimiento,
                                         raza: animal.raza,
+                                        sexo: animal.sexo,
                                         rodeoLoteId: animal.rodeoLoteId,
                                         estadoActual: animal.estadoActual,
                                         establecimientoId: animal.establecimientoId
@@ -262,28 +282,36 @@ export default function AnimalDetailPage() {
                 {/* ── Tab bar ── */}
                 <div className="animal-tabs-bar">
                     <button
-                        className={`animal-tab-btn${activeTab === 'actividad' ? ' active' : ''}`}
+                        className={`animal-tab-btn${tab === 'actividad' ? ' active' : ''}`}
                         onClick={() => { setActiveTab('actividad'); setIsEditing(false); }}
                     >
                         Actividad
                     </button>
                     <button
-                        className={`animal-tab-btn${activeTab === 'ficha' ? ' active' : ''}`}
+                        className={`animal-tab-btn${tab === 'ficha' ? ' active' : ''}`}
                         onClick={() => setActiveTab('ficha')}
                     >
                         Ficha
                     </button>
+                    {!esMacho && (
+                        <button
+                            className={`animal-tab-btn${tab === 'reproduccion' ? ' active' : ''}`}
+                            onClick={() => { setActiveTab('reproduccion'); setIsEditing(false); }}
+                        >
+                            Reproducción
+                        </button>
+                    )}
                     <button
-                        className={`animal-tab-btn${activeTab === 'reproduccion' ? ' active' : ''}`}
-                        onClick={() => { setActiveTab('reproduccion'); setIsEditing(false); }}
-                    >
-                        Reproducción
-                    </button>
-                    <button
-                        className={`animal-tab-btn${activeTab === 'historial' ? ' active' : ''}`}
+                        className={`animal-tab-btn${tab === 'historial' ? ' active' : ''}`}
                         onClick={() => { setActiveTab('historial'); setIsEditing(false); }}
                     >
                         Historial clínico
+                    </button>
+                    <button
+                        className={`animal-tab-btn${tab === 'genealogia' ? ' active' : ''}`}
+                        onClick={() => { setActiveTab('genealogia'); setIsEditing(false); }}
+                    >
+                        Genealogía
                     </button>
                 </div>
 
@@ -305,7 +333,7 @@ export default function AnimalDetailPage() {
                 )}
 
                 {/* ── Tab: Actividad ── */}
-                {activeTab === 'actividad' && (
+                {tab === 'actividad' && (
                     <div key="actividad" className="tab-content-animated">
                         <ActividadTab animalId={animal.id} establecimientoId={animal.establecimientoId} />
                         <CohesionIndiceCard animalId={animal.id} enCalibracion={animal.enCalibracion} />
@@ -325,21 +353,28 @@ export default function AnimalDetailPage() {
                 )}
 
                 {/* ── Tab: Reproducción ── */}
-                {activeTab === 'reproduccion' && (
+                {tab === 'reproduccion' && (
                     <div key="reproduccion" className="tab-content-animated">
                         <ReproduccionTab key={animal.id} animal={animal} rol={rol} onAnimalUpdated={setAnimal} />
                     </div>
                 )}
 
                 {/* ── Tab: Historial clínico ── */}
-                {activeTab === 'historial' && (
+                {tab === 'historial' && (
                     <div key="historial" className="tab-content-animated">
                         <HistorialClinicoTab key={animal.id} animalId={animal.id} rol={rol} onAnimalUpdated={setAnimal} />
                     </div>
                 )}
 
+                {/* ── Tab: Genealogía ── */}
+                {tab === 'genealogia' && (
+                    <div key="genealogia" className="tab-content-animated">
+                        <GenealogiaTab key={animal.id} animal={animal} rol={rol} onAnimalUpdated={setAnimal} />
+                    </div>
+                )}
+
                 {/* ── Tab: Ficha ── */}
-                {activeTab === 'ficha' && (<div key="ficha" className="tab-content-animated">
+                {tab === 'ficha' && (<div key="ficha" className="tab-content-animated">
 
                     <Card className="shadow-sm border-0 animal-card mb-4">
                         <Card.Body className="p-4 p-md-5">
@@ -359,6 +394,13 @@ export default function AnimalDetailPage() {
                                             <Form.Group className="mb-3">
                                                 <Form.Label className="fw-bold">Fecha de Nacimiento*</Form.Label>
                                                 <Form.Control type="date" name="fechaNacimiento" max={hoyIso()} value={form.fechaNacimiento ?? ''} onChange={handleChange} required />
+                                            </Form.Group>
+                                            <Form.Group className="mb-3" controlId="ficha-sexo">
+                                                <Form.Label className="fw-bold">Sexo*</Form.Label>
+                                                <Form.Select name="sexo" value={form.sexo ?? 'HEMBRA'} onChange={handleChange} required>
+                                                    <option value="HEMBRA">Hembra</option>
+                                                    <option value="MACHO">Macho</option>
+                                                </Form.Select>
                                             </Form.Group>
                                             <Form.Group className="mb-3">
                                                 <Form.Label className="fw-bold">Raza</Form.Label>
@@ -406,8 +448,16 @@ export default function AnimalDetailPage() {
                                                 <li><strong>Identificador Oficial:</strong> {animal.idCaravanaOficial || '—'}</li>
                                                 <li><strong>Nombre/Alias:</strong> {animal.alias || '—'}</li>
                                                 <li><strong>Fecha de Nacimiento:</strong> {formatFechaLocal(animal.fechaNacimiento)}</li>
+                                                <li><strong>Sexo:</strong> {animal.sexo === 'MACHO' ? 'Macho' : 'Hembra'} <SexoIcono sexo={animal.sexo} /></li>
                                                 <li><strong>Raza:</strong> {animal.raza || '—'}</li>
+                                                <li><strong>Madre:</strong> <Progenitor individuo={animal.madre} desconocido="Desconocida" /></li>
+                                                <li><strong>Padre:</strong> <Progenitor individuo={animal.padre} desconocido="Desconocido" /></li>
                                             </ul>
+                                            {(rol === 'PRODUCTOR' || rol === 'VETERINARIO') && (
+                                                <Button variant="outline-secondary" size="sm" className="mt-2" onClick={() => setShowProgenitores(true)}>
+                                                    <i className="bi bi-diagram-3 me-2" />Editar progenitores
+                                                </Button>
+                                            )}
                                         </Col>
                                         <Col md={6}>
                                             <ul className="list-unstyled detail-list">
@@ -432,6 +482,8 @@ export default function AnimalDetailPage() {
                     <AnimalIndicadoresSalud animalId={animal.id} />
 
                 </div>)}
+            <ProgenitoresModal show={showProgenitores} animal={animal} onHide={() => setShowProgenitores(false)}
+                onSaved={actualizado => { setAnimal(actualizado); setShowProgenitores(false); }} />
             </Container>
         </div>
     );

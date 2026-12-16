@@ -35,6 +35,7 @@ import dev.vigia.backend.model.Usuario;
 import dev.vigia.backend.repository.AnimalRepository;
 import dev.vigia.backend.repository.CaravanaRepository;
 import dev.vigia.backend.repository.EstablecimientoRepository;
+import dev.vigia.backend.repository.IndividuoGenealogiaRepository;
 import dev.vigia.backend.repository.RodeoLoteRepository;
 import dev.vigia.backend.service.impl.CargaMasivaServiceImpl;
 
@@ -53,6 +54,8 @@ class CargaMasivaServiceTest {
 
         @Mock
         private FileParserService fileParserService;
+        @Mock
+        private IndividuoGenealogiaRepository individuoRepository;
 
         private CargaMasivaServiceImpl excelReaderService;
 
@@ -62,7 +65,7 @@ class CargaMasivaServiceTest {
         @BeforeEach
         void setUp() {
                 excelReaderService = new CargaMasivaServiceImpl(animalRepository, establecimientoRepository,
-                                rodeoLoteRepository, caravanaRepository, List.of(fileParserService));
+                                rodeoLoteRepository, caravanaRepository, List.of(fileParserService), individuoRepository);
 
                 establecimiento = new Establecimiento();
                 establecimiento.setId(1L);

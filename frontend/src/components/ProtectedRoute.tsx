@@ -26,7 +26,8 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
   return (
     <>
       <NavScroll />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      {/* Las páginas scrollean acá, debajo de la navbar, no el documento (ver .app-scroll en index.css). */}
+      <div className="app-scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
         {children}
       </div>
     </>

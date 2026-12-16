@@ -183,6 +183,30 @@ class EstadoReproductivoIT extends GestionRodeoItBase {
         assertThat(historial("productorA", a102).get(0).get("estado").asText()).isEqualTo("GESTANTE");
     }
 
+    @Test
+    @DisplayName("Estado reproductivo - Un macho se rechaza a mano y por CSV, y el CSV no guarda nada")
+    void machoRechazado() throws Exception {
+        Long a102 = idAnimal(EST_A, "A-102");
+        Long toro = idAnimal(EST_A, "A-103");
+        jdbcTemplate.update("UPDATE animales SET sexo = 'MACHO' WHERE id = ?", toro);
+        int estadosToro = cantidadEstados(toro);
+        String soloHembras = "Los estados reproductivos son solo para hembras.";
+
+        MvcResult resultado = registrar("productorA", toro, estado("VACIA"));
+        assertThat(resultado.getResponse().getStatus()).isEqualTo(400);
+        assertThat(texto(resultado)).isEqualTo(soloHembras);
+
+        resultado = cargarCsv(ENCABEZADO_CSV
+                + "A-102,,GESTANTE,,\n"
+                + "A-103,,VACIA,,\n");
+        assertThat(resultado.getResponse().getStatus()).isEqualTo(422);
+        JsonNode respuesta = leer(resultado);
+        assertThat(respuesta.get("fallidos").asInt()).isEqualTo(1);
+        assertThat(respuesta.get("errores").get(0).get("error").asText()).isEqualTo("A-103: " + soloHembras);
+        assertThat(cantidadEstados(a102)).isEqualTo(2);
+        assertThat(cantidadEstados(toro)).isEqualTo(estadosToro);
+    }
+
     private static Map<String, Object> estado(String estado) {
         Map<String, Object> cuerpo = new HashMap<>();
         cuerpo.put("estado", estado);

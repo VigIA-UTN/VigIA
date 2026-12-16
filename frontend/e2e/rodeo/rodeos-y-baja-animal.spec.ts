@@ -98,7 +98,8 @@ test.describe('H0038 y H0039 - Gestión de rodeos y animales (UI)', () => {
 
     // La edición vive en la pestaña Ficha (la pestaña por defecto es Actividad)
     await page.locator('.animal-tab-btn', { hasText: 'Ficha' }).click();
-    await page.getByRole('button', { name: /Editar/i }).click();
+    // Termina en "Editar": la Ficha también tiene "Editar progenitores" (y el nombre empieza con el glifo del ícono).
+    await page.getByRole('button', { name: /Editar$/ }).click();
 
     const inputAlias = page.locator('input[name="alias"]');
     await expect(inputAlias).toBeVisible({ timeout: 10000 });
