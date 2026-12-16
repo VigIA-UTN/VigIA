@@ -73,6 +73,7 @@ import dev.vigia.backend.model.TipoEstadoSalud;
 import dev.vigia.backend.model.TipoIntervencion;
 import dev.vigia.backend.model.RegistroPeso;
 import dev.vigia.backend.model.RodeoLote;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.Rol;
 import dev.vigia.backend.model.SeveridadAlerta;
 import dev.vigia.backend.model.Telemetria;
@@ -627,6 +628,16 @@ public class AnimalServiceImpl implements AnimalService {
                 }).collect(Collectors.toList());
         }
 
+        /** Mismas reglas en el alta manual, la edición y la carga masiva de estados reproductivos. */
+        private static void validarAptaParaEstadoReproductivo(Animal animal) {
+                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
+                        throw new IllegalArgumentException("El animal no está activo.");
+                }
+                if (animal.getSexo() == Sexo.MACHO) {
+                        throw new IllegalArgumentException("Los estados reproductivos son solo para hembras.");
+                }
+        }
+
         @Override
         @Transactional
         @SuppressWarnings("null")
@@ -648,9 +659,7 @@ public class AnimalServiceImpl implements AnimalService {
                                         "El productor no pertenece a este establecimiento o no está activo.");
                 }
 
-                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
-                        throw new IllegalArgumentException("El animal no está activo.");
-                }
+                validarAptaParaEstadoReproductivo(animal);
 
                 LocalDate hoy = LocalDate.now();
                 if (request.getFechaUltimoParto() != null && request.getFechaUltimoParto().isAfter(hoy)) {
@@ -727,9 +736,7 @@ public class AnimalServiceImpl implements AnimalService {
                                         "El productor no pertenece a este establecimiento o no está activo.");
                 }
 
-                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
-                        throw new IllegalArgumentException("El animal no está activo.");
-                }
+                validarAptaParaEstadoReproductivo(animal);
 
                 EstadoReproductivo estado = estadoReproductivoRepository.findById(estadoId)
                                 .orElseThrow(() -> new IllegalArgumentException("Estado reproductivo no encontrado."));
@@ -849,9 +856,7 @@ public class AnimalServiceImpl implements AnimalService {
                                                         "Animal no encontrado con los identificadores proporcionados en este establecimiento.");
                                 }
 
-                                if (animal.getEstadoActual().equals(EstadoAnimal.INACTIVO)) {
-                                        throw new IllegalArgumentException("El animal no está activo.");
-                                }
+                                validarAptaParaEstadoReproductivo(animal);
 
                                 EstadoReproductivo estado = new EstadoReproductivo();
                                 estado.setAnimal(animal);
@@ -865,7 +870,9 @@ public class AnimalServiceImpl implements AnimalService {
                                 estadoReproductivoRepository.save(estado);
                                 exitosos++;
                         } catch (Exception e) {
-                                String animalIdentifier = fila.getIdCaravana() != null ? fila.getIdCaravana()
+                                // Una fila que identifica al animal por alias trae la caravana vacía, no null.
+                                String animalIdentifier = fila.getIdCaravana() != null && !fila.getIdCaravana().isBlank()
+                                                ? fila.getIdCaravana()
                                                 : fila.getAlias();
                                 errores.add(new FilaEstadoInvalida(fila.getFila(),
                                                 animalIdentifier + ": " + e.getMessage()));

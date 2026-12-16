@@ -11,6 +11,7 @@ import dev.vigia.backend.model.TipoReproductivo;
 import dev.vigia.backend.model.OrigenEstado;
 import dev.vigia.backend.model.Alerta;
 import dev.vigia.backend.model.Animal;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.DisparadorAlerta;
 import dev.vigia.backend.model.EstadoAlerta;
 import dev.vigia.backend.model.EstadoInferencia;
@@ -75,6 +76,11 @@ public class CeloDetectorStrategyImpl implements DetectorStrategy {
         @SuppressWarnings("null")
         private void procesar(List<Telemetria> telemetriaList, String correlationId) {
                 Animal animal = telemetriaList.get(0).getCaravana().getAnimal();
+                if (animal != null && animal.getSexo() == Sexo.MACHO) {
+                        // Un toro no entra en celo: sus lecturas se dan por evaluadas para que no queden PENDIENTE.
+                        marcarCompletados(telemetriaList);
+                        return;
+                }
                 if (animal != null && alertaRepository.existsByAnimalAndTipoAndTsGeneracionAfter(animal,
                                 Alerta.TIPO_CELO, java.time.LocalDateTime.now().minusHours(24))) {
                         log.info("Omitiendo inferencia de celo para animal {} porque ya tiene una alerta reciente de celo (últimas 24hs).",

@@ -23,6 +23,7 @@ import dev.vigia.backend.dto.VentanaInseminacionResponse;
 import dev.vigia.backend.model.DisparadorAlerta;
 import dev.vigia.backend.model.EstadoAlerta;
 import dev.vigia.backend.model.TipoEstadoSalud;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.TipoReproductivo;
 import dev.vigia.backend.service.dashboard.DashboardDatos.AlertaGenerada;
 import dev.vigia.backend.service.dashboard.DashboardDatos.AnimalDashboard;
@@ -165,7 +166,7 @@ public final class SaludReproduccionCalculadora {
     static Partos partos(List<AnimalDashboard> animales, UmbralesDashboardResponse umbrales, LocalDateTime ahora) {
         LocalDate hoy = ahora.toLocalDate();
         List<AnimalDashboard> gestantes = animales.stream()
-                .filter(a -> a.estadoReproductivo() == TipoReproductivo.GESTANTE)
+                .filter(a -> a.sexo() != Sexo.MACHO && a.estadoReproductivo() == TipoReproductivo.GESTANTE)
                 .toList();
         List<AnimalDashboard> conFecha = gestantes.stream().filter(a -> a.fechaUltimaInseminacion() != null).toList();
 

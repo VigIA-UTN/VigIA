@@ -12,12 +12,15 @@ export const ESTADO_SALUD_LABEL: Record<string, string> = {
   ENFERMO: 'Enfermo',
 };
 
+export type Sexo = 'HEMBRA' | 'MACHO';
+
 export interface AnimalResponse {
   id: number;
   idCaravanaOficial: string | null;
   alias: string | null;
   fechaNacimiento: string;
   raza: string | null;
+  sexo: Sexo;
   estadoActual: EstadoAnimal;
   rodeoLoteId: number | null;
   rodeoLoteNombre: string | null;
@@ -63,6 +66,8 @@ export interface AnimalRequest {
   alias: string | null;
   fechaNacimiento: string;
   raza: string | null;
+  /** Opcional: sin sexo, el backend da de alta HEMBRA y en la edición conserva el actual. */
+  sexo?: Sexo;
   rodeoLoteId: number | null;
   estadoActual: EstadoAnimal;
   establecimientoId: number;

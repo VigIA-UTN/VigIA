@@ -20,6 +20,7 @@ import { getAlertaParaAnimal } from '../api/alertaApi';
 import type { AlertaResponse } from '../api/alertaApi';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
+import SexoIcono from '../components/SexoIcono';
 
 function formatFecha(iso: string | null) {
     if (!iso) return '—';
@@ -61,7 +62,7 @@ export default function AnimalesPage() {
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
     const [formSuccess, setFormSuccess] = useState<string | null>(null);
-    const [form, setForm] = useState<Partial<AnimalRequest>>({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null });
+    const [form, setForm] = useState<Partial<AnimalRequest>>({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', sexo: 'HEMBRA', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null });
     const [rodeoLotes, setRodeoLotes] = useState<RodeoLoteResponse[]>([]);
 
     const [createRodeoModal, setCreateRodeoModal] = useState(false);
@@ -524,7 +525,7 @@ export default function AnimalesPage() {
     });
 
     const openModal = async () => {
-        setForm({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null, caravanaId: null });
+        setForm({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', sexo: 'HEMBRA', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null, caravanaId: null });
         setFormError(null);
         setFormSuccess(null);
         const [lotes, disponibles] = await Promise.all([
@@ -733,7 +734,7 @@ export default function AnimalesPage() {
                                         ) : (
                                             sortedAnimales.map(a => (
                                                 <tr key={a.id} className="animal-row">
-                                                    <td className="fw-medium">{a.idCaravanaOficial || '—'}</td>
+                                                    <td className="fw-medium">{a.idCaravanaOficial || '—'} <SexoIcono sexo={a.sexo} /></td>
                                                     <td>{a.alias || '—'}</td>
                                                     <td className="col-mobile-hide">
                                                         {a.caravanaId ? (
@@ -875,6 +876,13 @@ export default function AnimalesPage() {
                             <Form.Group className="mb-3">
                                 <Form.Label>Fecha de Nacimiento*</Form.Label>
                                 <Form.Control name="fechaNacimiento" type="date" max={hoyIso()} value={form.fechaNacimiento ?? ''} onChange={handleChange} required />
+                            </Form.Group>
+                            <Form.Group className="mb-3" controlId="nuevo-animal-sexo">
+                                <Form.Label>Sexo*</Form.Label>
+                                <Form.Select name="sexo" value={form.sexo ?? 'HEMBRA'} onChange={handleChange} required>
+                                    <option value="HEMBRA">Hembra</option>
+                                    <option value="MACHO">Macho</option>
+                                </Form.Select>
                             </Form.Group>
                             <Form.Group className="mb-3">
                                 <Form.Label>Raza</Form.Label>

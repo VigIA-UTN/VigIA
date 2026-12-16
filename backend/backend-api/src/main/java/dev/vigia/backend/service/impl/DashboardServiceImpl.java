@@ -225,7 +225,8 @@ public class DashboardServiceImpl implements DashboardService {
                     reproductivo != null ? reproductivo.getEstado() : null,
                     ultimoParto,
                     ultimaInseminacion,
-                    salud.get(a.getId()));
+                    salud.get(a.getId()),
+                    a.getSexo());
         }).toList();
     }
 

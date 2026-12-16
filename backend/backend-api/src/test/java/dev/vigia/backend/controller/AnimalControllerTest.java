@@ -1148,6 +1148,71 @@ class AnimalControllerTest {
                                 .andExpect(jsonPath("$.estado").value("GESTANTE"));
         }
 
+        private static final String MSG_SOLO_HEMBRAS = "Los estados reproductivos son solo para hembras.";
+
+        @Test
+        @DisplayName("POST y PUT estado-reproductivo - Un macho retorna 400")
+        @SuppressWarnings("null")
+        void estadoReproductivo_macho_badRequest() throws Exception {
+                Long animalId = crearAnimal("Vaca a corregir", establecimientoId, rodeoLoteId);
+                EstadoReproductivoRequest request = new EstadoReproductivoRequest();
+                request.setEstado(TipoReproductivo.VACIA);
+                MvcResult creado = mockMvc.perform(post("/api/v1/animales/" + animalId + "/estado-reproductivo")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isCreated())
+                                .andReturn();
+                Long estadoId = objectMapper.readTree(creado.getResponse().getContentAsString()).get("id").asLong();
+
+                // Se cargó como hembra por error y ahora se corrige a macho.
+                Animal animal = animalRepository.findById(animalId).orElseThrow();
+                animal.setSexo(Sexo.MACHO);
+                animalRepository.saveAndFlush(animal);
+
+                mockMvc.perform(post("/api/v1/animales/" + animalId + "/estado-reproductivo")
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                                                .string(org.hamcrest.Matchers.containsString(MSG_SOLO_HEMBRAS)));
+                mockMvc.perform(put("/api/v1/animales/" + animalId + "/estado-reproductivo/" + estadoId)
+                                .header("Authorization", "Bearer " + productorToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                                                .string(org.hamcrest.Matchers.containsString(MSG_SOLO_HEMBRAS)));
+        }
+
+        @Test
+        @DisplayName("POST estado-reproductivo/csv - Un macho es error de fila y no se guarda nada")
+        @SuppressWarnings("null")
+        void cargarEstadosExcel_macho_errorDeFila() throws Exception {
+                crearAnimal("Vaca CSV", establecimientoId, rodeoLoteId);
+                Long toroId = crearAnimal("Toro CSV", establecimientoId, rodeoLoteId);
+                Animal toro = animalRepository.findById(toroId).orElseThrow();
+                toro.setSexo(Sexo.MACHO);
+                animalRepository.saveAndFlush(toro);
+
+                String csvContent = "IdCaravana,Alias,Estado,FechaUltimoParto,FechaUltimaInseminacion\n" +
+                                ",Vaca CSV,GESTANTE,,\n" +
+                                ",Toro CSV,VACIA,,\n";
+                MockMultipartFile file = new MockMultipartFile("file", "estados.csv", "text/csv",
+                                csvContent.getBytes());
+
+                mockMvc.perform(multipart("/api/v1/animales/estado-reproductivo/csv")
+                                .file(file)
+                                .param("establecimientoId", establecimientoId.toString())
+                                .header("Authorization", "Bearer " + productorToken))
+                                .andExpect(status().isUnprocessableEntity())
+                                .andExpect(jsonPath("$.exitosos").value(0))
+                                .andExpect(jsonPath("$.fallidos").value(1))
+                                .andExpect(jsonPath("$.errores[0].fila").value(3))
+                                .andExpect(jsonPath("$.errores[0].error").value("Toro CSV: " + MSG_SOLO_HEMBRAS));
+        }
+
         // =========================================================================
         // GET /api/v1/animales/{id}/estado-reproductivo (historial reproductivo
         // consolidado)

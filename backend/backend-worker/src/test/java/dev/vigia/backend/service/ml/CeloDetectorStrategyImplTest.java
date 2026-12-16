@@ -14,6 +14,7 @@ import dev.vigia.backend.model.EstadoInferencia;
 import dev.vigia.backend.model.EstadoReproductivo;
 import dev.vigia.backend.model.OrigenEstado;
 import dev.vigia.backend.model.SeveridadAlerta;
+import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.model.Telemetria;
 import dev.vigia.backend.model.TipoReproductivo;
 import dev.vigia.backend.repository.AlertaRepository;
@@ -126,6 +127,24 @@ class CeloDetectorStrategyImplTest {
 
         mockServer.verify();
         verifyNoInteractions(telemetriaRepository, alertaRepository, estadoReproductivoRepository, publicadorDeAlertas);
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void testProcess_macho_noLlamaAMlCeloNiAlertaYNoQuedaPendiente() {
+        Animal toro = new Animal();
+        toro.setId(11L);
+        toro.setSexo(Sexo.MACHO);
+        List<Telemetria> ventana = ventana24h(toro, 288);
+
+        celoDetectorStrategy.process(ventana, "corr-macho");
+
+        mockServer.verify(); // ninguna llamada a ml-celo
+        assertTrue(ventana.stream().allMatch(t -> t.getEstadoInferenciaCelo() == EstadoInferencia.COMPLETADO));
+        verify(telemetriaRepository).saveAll(anyList());
+        verify(alertaRepository, never()).save(any());
+        verify(estadoReproductivoRepository, never()).save(any());
+        verify(publicadorDeAlertas, never()).publicar(any());
     }
 
     @Test

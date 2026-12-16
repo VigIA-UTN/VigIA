@@ -21,6 +21,7 @@ import AnimalIndicadoresSalud from '../components/AnimalIndicadoresSalud';
 import CohesionIndiceCard from '../components/CohesionIndiceCard';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
 import type { AlertaResponse } from '../api/alertaApi';
+import SexoIcono from '../components/SexoIcono';
 import { formatFechaLocal, hoyIso } from '../utils/fechas';
 
 type Tab = 'actividad' | 'ficha' | 'reproduccion' | 'historial';
@@ -126,6 +127,7 @@ export default function AnimalDetailPage() {
                     alias: data.alias,
                     fechaNacimiento: data.fechaNacimiento,
                     raza: data.raza,
+                    sexo: data.sexo,
                     rodeoLoteId: data.rodeoLoteId,
                     estadoActual: data.estadoActual,
                     establecimientoId: data.establecimientoId
@@ -241,6 +243,7 @@ export default function AnimalDetailPage() {
                                         alias: animal.alias,
                                         fechaNacimiento: animal.fechaNacimiento,
                                         raza: animal.raza,
+                                        sexo: animal.sexo,
                                         rodeoLoteId: animal.rodeoLoteId,
                                         estadoActual: animal.estadoActual,
                                         establecimientoId: animal.establecimientoId
@@ -360,6 +363,13 @@ export default function AnimalDetailPage() {
                                                 <Form.Label className="fw-bold">Fecha de Nacimiento*</Form.Label>
                                                 <Form.Control type="date" name="fechaNacimiento" max={hoyIso()} value={form.fechaNacimiento ?? ''} onChange={handleChange} required />
                                             </Form.Group>
+                                            <Form.Group className="mb-3" controlId="ficha-sexo">
+                                                <Form.Label className="fw-bold">Sexo*</Form.Label>
+                                                <Form.Select name="sexo" value={form.sexo ?? 'HEMBRA'} onChange={handleChange} required>
+                                                    <option value="HEMBRA">Hembra</option>
+                                                    <option value="MACHO">Macho</option>
+                                                </Form.Select>
+                                            </Form.Group>
                                             <Form.Group className="mb-3">
                                                 <Form.Label className="fw-bold">Raza</Form.Label>
                                                 <Form.Control name="raza" value={form.raza ?? ''} onChange={handleChange} />
@@ -406,6 +416,7 @@ export default function AnimalDetailPage() {
                                                 <li><strong>Identificador Oficial:</strong> {animal.idCaravanaOficial || '—'}</li>
                                                 <li><strong>Nombre/Alias:</strong> {animal.alias || '—'}</li>
                                                 <li><strong>Fecha de Nacimiento:</strong> {formatFechaLocal(animal.fechaNacimiento)}</li>
+                                                <li><strong>Sexo:</strong> {animal.sexo === 'MACHO' ? 'Macho' : 'Hembra'} <SexoIcono sexo={animal.sexo} /></li>
                                                 <li><strong>Raza:</strong> {animal.raza || '—'}</li>
                                             </ul>
                                         </Col>
