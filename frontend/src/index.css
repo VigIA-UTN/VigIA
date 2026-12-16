@@ -382,3 +382,8 @@ body {
   --bs-btn-border-radius: 8px;
   --bs-btn-font-weight: 500;
 }
+
+/* Modal abierto encima de otro (ExternoFormModal sobre "Nuevo animal" / "Editar progenitores"):
+   Bootstrap pone todos los modales en 1055 y los fondos en 1050, así que el de abajo quedaba sin oscurecer. */
+.modal-apilado { z-index: 1065; }
+.modal-apilado-backdrop { z-index: 1060; }

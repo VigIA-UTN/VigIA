@@ -26,3 +26,46 @@ export async function editarProgenitores(
   const response = await axiosClient.put<AnimalResponse>(`/animales/${animalId}/genealogia`, data);
   return response.data;
 }
+
+/** Un registro externo del pedigrí. Su id es un individuoId: va como madreId/padreId. */
+export interface Externo {
+  id: number;
+  nombre: string;
+  codigoNaab: string | null;
+  registro: string | null;
+  sexo: Sexo;
+  raza: string | null;
+  fechaNacimiento: string | null;
+  disponibleServicio: boolean;
+  madre: IndividuoResumen | null;
+  padre: IndividuoResumen | null;
+}
+
+export interface ExternoRequest {
+  nombre: string;
+  codigoNaab: string | null;
+  registro: string | null;
+  sexo: Sexo;
+  raza: string | null;
+  fechaNacimiento: string | null;
+  madreId: number | null;
+  padreId: number | null;
+  /** Solo machos: el campo tiene su semen. */
+  disponibleServicio: boolean;
+}
+
+export async function getExternos(establecimientoId: number): Promise<Externo[]> {
+  const response = await axiosClient.get<Externo[]>(`/establecimientos/${establecimientoId}/externos`);
+  return response.data;
+}
+
+/** Alta y edición: productor y veterinario. Las reglas (NAAB único, progenitores) las valida el servidor. */
+export async function crearExterno(establecimientoId: number, data: ExternoRequest): Promise<Externo> {
+  const response = await axiosClient.post<Externo>(`/establecimientos/${establecimientoId}/externos`, data);
+  return response.data;
+}
+
+export async function editarExterno(id: number, data: ExternoRequest): Promise<Externo> {
+  const response = await axiosClient.put<Externo>(`/externos/${id}`, data);
+  return response.data;
+}

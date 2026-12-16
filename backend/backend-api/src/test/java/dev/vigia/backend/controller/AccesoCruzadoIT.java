@@ -55,6 +55,7 @@ class AccesoCruzadoIT extends SeguridadItBase {
             "GET /api/v1/usuarios/me", "PUT /api/v1/usuarios/me", "PUT /api/v1/usuarios/me/password",
             "GET /api/v1/invitaciones/mis-invitaciones", "GET /api/v1/establecimientos");
 
+    private static final String EXTERNO = "{\"nombre\":\"Toro IT\",\"sexo\":\"MACHO\"}";
     private static final String PESO = "{\"valorKg\":400,\"unidad\":\"KG\",\"fecha\":\"2026-01-01\"}";
     private static final String INTERVENCION = "{\"descripcion\":\"Revisión\",\"tipo\":\"REVISION_VETERINARIA\"}";
 
@@ -174,6 +175,10 @@ class AccesoCruzadoIT extends SeguridadItBase {
         t.add(a("PUT", "/api/v1/animales/{id}/genealogia", "/api/v1/animales/{animalB}/genealogia"));
         t.add(a("GET", "/api/v1/establecimientos/{id}/genealogia/individuos",
                 "/api/v1/establecimientos/{estB}/genealogia/individuos"));
+        t.add(a("GET", "/api/v1/establecimientos/{id}/externos", "/api/v1/establecimientos/{estB}/externos"));
+        t.add(a("POST", "/api/v1/establecimientos/{id}/externos", "/api/v1/establecimientos/{estB}/externos",
+                EXTERNO));
+        t.add(a("PUT", "/api/v1/externos/{id}", "/api/v1/externos/{externoB}", EXTERNO));
         t.add(a("POST", "/api/v1/animales/{id}/intervenciones", "/api/v1/animales/{animalB}/intervenciones",
                 INTERVENCION));
         t.add(new Acceso("POST", "/api/v1/animales/csv", "/api/v1/animales/csv?establecimientoId={estB}", null, true));
@@ -318,6 +323,10 @@ class AccesoCruzadoIT extends SeguridadItBase {
         ids.put("perimetroB", idPerimetro(EST_B));
         ids.put("caravanaB", idCaravanaLibre(EST_B));
         ids.put("camperoB", idUsuario(email("camperoB")));
+        // El escenario no trae registros externos: se agrega un toro de IA en B.
+        ids.put("externoB", jdbcTemplate.queryForObject("INSERT INTO individuos_genealogia "
+                + "(establecimiento_id, nombre, sexo) VALUES (?, 'Toro externo B', 'MACHO') RETURNING id",
+                Long.class, idEstablecimiento(EST_B)));
         ids.put("estadoB", jdbcTemplate.queryForObject(
                 "SELECT min(id) FROM estados_reproductivos WHERE animal_id = ?", Long.class, animalB));
         // El escenario no trae pesadas: se agrega una en un animal de B.

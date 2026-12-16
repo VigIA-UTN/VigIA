@@ -2,6 +2,7 @@ package dev.vigia.backend.service;
 
 import java.time.LocalDate;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -14,9 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.vigia.backend.dto.AnimalResponse;
+import dev.vigia.backend.dto.ExternoRequest;
+import dev.vigia.backend.dto.ExternoResponse;
 import dev.vigia.backend.dto.GenealogiaRequest;
 import dev.vigia.backend.dto.IndividuoResumenResponse;
 import dev.vigia.backend.model.Animal;
+import dev.vigia.backend.model.Establecimiento;
 import dev.vigia.backend.model.EstadoAnimal;
 import dev.vigia.backend.model.IndividuoGenealogia;
 import dev.vigia.backend.model.Sexo;
@@ -52,12 +56,18 @@ public class GenealogiaService {
         if (hijo.getIndividuo() == null) {
             hijo.setIndividuo(new IndividuoGenealogia(hijo.getEstablecimiento()));
         }
-        IndividuoGenealogia individuo = hijo.getIndividuo();
-        individuo.setMadre(progenitor(hijo, madreId, Sexo.HEMBRA));
-        individuo.setPadre(progenitor(hijo, padreId, Sexo.MACHO));
+        asignar(hijo.getIndividuo(), hijo.getEstablecimiento().getId(), hijo.getFechaNacimiento(), madreId, padreId);
     }
 
-    private IndividuoGenealogia progenitor(Animal hijo, Long individuoId, Sexo sexo) {
+    /** Las reglas valen igual para un animal del campo y para un externo. */
+    private void asignar(IndividuoGenealogia hijo, Long establecimientoId, LocalDate nacimiento, Long madreId,
+            Long padreId) {
+        hijo.setMadre(progenitor(hijo, establecimientoId, nacimiento, madreId, Sexo.HEMBRA));
+        hijo.setPadre(progenitor(hijo, establecimientoId, nacimiento, padreId, Sexo.MACHO));
+    }
+
+    private IndividuoGenealogia progenitor(IndividuoGenealogia individuoHijo, Long establecimientoId,
+            LocalDate nacimientoHijo, Long individuoId, Sexo sexo) {
         if (individuoId == null) {
             return null;
         }
@@ -65,7 +75,6 @@ public class GenealogiaService {
         String rol = esMadre ? "La madre" : "El padre";
         IndividuoGenealogia progenitor = individuoRepository.findById(individuoId)
                 .orElseThrow(() -> new IllegalArgumentException(rol + " no existe."));
-        IndividuoGenealogia individuoHijo = hijo.getIndividuo();
         // Un animal que se está dando de alta todavía no tiene id: no puede ser su progenitor ni su ancestro.
         boolean esNuevo = individuoHijo.getId() == null;
 
@@ -73,16 +82,17 @@ public class GenealogiaService {
             throw new IllegalArgumentException(
                     "Un animal no puede ser su propi" + (esMadre ? "a madre." : "o padre."));
         }
-        if (!Objects.equals(idEstablecimiento(progenitor), hijo.getEstablecimiento().getId())) {
+        if (!Objects.equals(idEstablecimiento(progenitor), establecimientoId)) {
             throw new IllegalArgumentException(rol + " es de otro establecimiento.");
         }
         Optional<Animal> animalProgenitor = animalRepository.findByIndividuoId(progenitor.getId());
-        if (animalProgenitor.map(Animal::getSexo).orElse(null) != sexo) {
+        Sexo sexoProgenitor = animalProgenitor.map(Animal::getSexo).orElse(progenitor.getSexo());
+        if (sexoProgenitor != sexo) {
             throw new IllegalArgumentException(rol + " tiene que ser " + (esMadre ? "hembra." : "macho."));
         }
-        LocalDate nacimientoProgenitor = animalProgenitor.map(Animal::getFechaNacimiento).orElse(null);
-        if (nacimientoProgenitor != null && hijo.getFechaNacimiento() != null
-                && !nacimientoProgenitor.isBefore(hijo.getFechaNacimiento())) {
+        LocalDate nacimientoProgenitor = animalProgenitor.map(Animal::getFechaNacimiento)
+                .orElse(progenitor.getFechaNacimiento());
+        if (nacimientoProgenitor != null && nacimientoHijo != null && !nacimientoProgenitor.isBefore(nacimientoHijo)) {
             throw new IllegalArgumentException(rol + " tiene que haber nacido antes que el animal.");
         }
         if (!esNuevo && esAncestro(individuoHijo, progenitor)) {
@@ -118,10 +128,79 @@ public class GenealogiaService {
 
     /** Un animal que ya es madre o padre no cambia de sexo: dejaría inválidos a sus hijos. */
     public void validarCambioDeSexo(Animal animal, Sexo nuevo) {
-        if (nuevo != null && nuevo != animal.getSexo()
-                && individuoRepository.existsByMadreOrPadre(animal.getIndividuo(), animal.getIndividuo())) {
+        validarCambioDeSexo(animal.getIndividuo(), animal.getSexo(), nuevo);
+    }
+
+    private void validarCambioDeSexo(IndividuoGenealogia individuo, Sexo actual, Sexo nuevo) {
+        if (nuevo != null && actual != null && nuevo != actual
+                && individuoRepository.existsByMadreOrPadre(individuo, individuo)) {
             throw new IllegalArgumentException("No se puede cambiar el sexo de un animal que ya es madre o padre.");
         }
+    }
+
+    // ── Registros externos ───────────────────────────────────────────────────
+
+    /** GET /establecimientos/{id}/externos: los del establecimiento, de los dos sexos. */
+    @Transactional(readOnly = true)
+    public List<ExternoResponse> listarExternos(String email, Long establecimientoId) {
+        verificarAcceso(email, establecimientoId);
+        return individuoRepository.findExternos(establecimientoId, null).stream().map(this::externo).toList();
+    }
+
+    /** POST /establecimientos/{id}/externos: productor o veterinario. */
+    @Transactional
+    public ExternoResponse crearExterno(String email, Long establecimientoId, ExternoRequest request) {
+        verificarAcceso(email, establecimientoId);
+        Establecimiento establecimiento = establecimientoRepository.findById(establecimientoId)
+                .orElseThrow(() -> new IllegalArgumentException("Establecimiento no encontrado."));
+        return guardarExterno(new IndividuoGenealogia(establecimiento), request);
+    }
+
+    /** PUT /externos/{id}: productor o veterinario del establecimiento del externo. */
+    @Transactional
+    public ExternoResponse editarExterno(String email, Long externoId, ExternoRequest request) {
+        IndividuoGenealogia externo = individuoRepository.findById(externoId)
+                .orElseThrow(() -> new IllegalArgumentException("Registro externo no encontrado."));
+        verificarAcceso(email, idEstablecimiento(externo));
+        if (animalRepository.findByIndividuoId(externoId).isPresent()) {
+            throw new IllegalArgumentException("No es un registro externo: es un animal del establecimiento.");
+        }
+        validarCambioDeSexo(externo, externo.getSexo(), request.getSexo());
+        return guardarExterno(externo, request);
+    }
+
+    private ExternoResponse guardarExterno(IndividuoGenealogia externo, ExternoRequest request) {
+        Long establecimientoId = idEstablecimiento(externo);
+        String naab = IndividuoGenealogia.normalizarNaab(request.getCodigoNaab());
+        // Un externo nuevo todavía no tiene id; los ids empiezan en 1.
+        if (naab != null && individuoRepository.existsByEstablecimientoIdAndCodigoNaabNormalizadoAndIdNot(
+                establecimientoId, naab, externo.getId() != null ? externo.getId() : 0L)) {
+            throw new IllegalArgumentException("Ya hay un individuo con el código NAAB " + naab + ".");
+        }
+        externo.setNombre(request.getNombre().trim());
+        externo.setCodigoNaab(request.getCodigoNaab());
+        externo.setRegistro(request.getRegistro());
+        externo.setSexo(request.getSexo());
+        externo.setRaza(request.getRaza());
+        externo.setFechaNacimiento(request.getFechaNacimiento());
+        externo.setDisponibleServicio(request.isDisponibleServicio() && request.getSexo() == Sexo.MACHO);
+        asignar(externo, establecimientoId, request.getFechaNacimiento(), request.getMadreId(), request.getPadreId());
+        return externo(individuoRepository.save(externo));
+    }
+
+    private ExternoResponse externo(IndividuoGenealogia i) {
+        return ExternoResponse.builder()
+                .id(i.getId())
+                .nombre(i.getNombre())
+                .codigoNaab(i.getCodigoNaab())
+                .registro(i.getRegistro())
+                .sexo(i.getSexo())
+                .raza(i.getRaza())
+                .fechaNacimiento(i.getFechaNacimiento())
+                .disponibleServicio(i.isDisponibleServicio())
+                .madre(i.getMadre() != null ? resumen(i.getMadre()) : null)
+                .padre(i.getPadre() != null ? resumen(i.getPadre()) : null)
+                .build();
     }
 
     /** Completa madre y padre en la respuesta del detalle (los listados no los traen). */
@@ -139,17 +218,28 @@ public class GenealogiaService {
         List<Animal> animales = sexo != null
                 ? animalRepository.findByEstablecimientoIdAndSexoOrderByIdCaravanaOficial(establecimientoId, sexo)
                 : animalRepository.findByEstablecimientoIdOrderByIdCaravanaOficial(establecimientoId);
-        return animales.stream().map(GenealogiaService::resumen).toList();
+        List<IndividuoResumenResponse> opciones = new ArrayList<>(
+                animales.stream().map(GenealogiaService::resumen).toList());
+        individuoRepository.findExternos(establecimientoId, sexo).forEach(e -> opciones.add(resumenExterno(e)));
+        return opciones;
     }
 
     private IndividuoResumenResponse resumen(IndividuoGenealogia individuo) {
         return animalRepository.findByIndividuoId(individuo.getId())
                 .map(GenealogiaService::resumen)
-                // ponytail: los externos llegan con T9; hasta entonces todo individuo es de un animal.
-                .orElseGet(() -> IndividuoResumenResponse.builder()
-                        .individuoId(individuo.getId())
-                        .nombre("Individuo #" + individuo.getId())
-                        .build());
+                .orElseGet(() -> resumenExterno(individuo));
+    }
+
+    /** "Nombre (NAAB)" si tiene código: es como aparece en la pajuela. */
+    private static IndividuoResumenResponse resumenExterno(IndividuoGenealogia externo) {
+        String nombre = externo.getCodigoNaab() != null
+                ? externo.getNombre() + " (" + externo.getCodigoNaab() + ")"
+                : externo.getNombre();
+        return IndividuoResumenResponse.builder()
+                .individuoId(externo.getId())
+                .nombre(nombre)
+                .sexo(externo.getSexo())
+                .build();
     }
 
     private static IndividuoResumenResponse resumen(Animal animal) {

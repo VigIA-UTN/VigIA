@@ -2,22 +2,28 @@ package dev.vigia.backend.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.vigia.backend.dto.AnimalResponse;
+import dev.vigia.backend.dto.ExternoRequest;
+import dev.vigia.backend.dto.ExternoResponse;
 import dev.vigia.backend.dto.GenealogiaRequest;
 import dev.vigia.backend.dto.IndividuoResumenResponse;
 import dev.vigia.backend.model.Sexo;
 import dev.vigia.backend.service.AnimalService;
 import dev.vigia.backend.service.GenealogiaService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -47,6 +53,36 @@ public class GenealogiaController {
             @RequestBody GenealogiaRequest request, Authentication authentication) {
         genealogiaService.editarProgenitores(animalId, authentication.getName(), request);
         return animalService.getAnimalById(animalId, authentication.getName());
+    }
+
+    /** GET /api/v1/establecimientos/{id}/externos: toros de IA y ancestros de afuera del establecimiento. */
+    @GetMapping("/establecimientos/{id}/externos")
+    @PreAuthorize("hasRole('PRODUCTOR') or hasRole('VETERINARIO') or hasRole('CAMPERO')")
+    public List<ExternoResponse> listarExternos(@PathVariable("id") Long establecimientoId,
+            Authentication authentication) {
+        return genealogiaService.listarExternos(authentication.getName(), establecimientoId);
+    }
+
+    /**
+     * POST /api/v1/establecimientos/{id}/externos
+     *
+     * @return 201 con el externo, 400 si se viola una regla (NAAB repetido, progenitores inválidos), 403 si el
+     *         establecimiento es ajeno
+     */
+    @PostMapping("/establecimientos/{id}/externos")
+    @PreAuthorize("hasRole('PRODUCTOR') or hasRole('VETERINARIO')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ExternoResponse crearExterno(@PathVariable("id") Long establecimientoId,
+            @Valid @RequestBody ExternoRequest request, Authentication authentication) {
+        return genealogiaService.crearExterno(authentication.getName(), establecimientoId, request);
+    }
+
+    /** PUT /api/v1/externos/{id}: el id es el individuoId del externo. */
+    @PutMapping("/externos/{id}")
+    @PreAuthorize("hasRole('PRODUCTOR') or hasRole('VETERINARIO')")
+    public ExternoResponse editarExterno(@PathVariable("id") Long externoId,
+            @Valid @RequestBody ExternoRequest request, Authentication authentication) {
+        return genealogiaService.editarExterno(authentication.getName(), externoId, request);
     }
 
     /**

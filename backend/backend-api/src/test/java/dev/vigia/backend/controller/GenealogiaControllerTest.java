@@ -381,4 +381,154 @@ class GenealogiaControllerTest {
                         .header("Authorization", "Bearer " + productorToken))
                 .andExpect(status().isForbidden());
     }
+
+    // ── Registros externos ───────────────────────────────────────────────────
+
+    private ResultActions crearExterno(String token, Long estId, Map<String, Object> cuerpo) throws Exception {
+        return mockMvc.perform(post("/api/v1/establecimientos/" + estId + "/externos")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cuerpo)));
+    }
+
+    private static Map<String, Object> externo(String nombre, String sexo) {
+        Map<String, Object> cuerpo = new HashMap<>();
+        cuerpo.put("nombre", nombre);
+        cuerpo.put("sexo", sexo);
+        return cuerpo;
+    }
+
+    private Long idDe(ResultActions r) throws Exception {
+        return objectMapper.readTree(r.andReturn().getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    @Test
+    @DisplayName("Externos: productor y veterinario crean, listan y editan; el campero solo lista; otro establecimiento 403")
+    void externos_permisos() throws Exception {
+        Map<String, Object> toroIa = externo("Toro IA Uno", "MACHO");
+        toroIa.put("codigoNaab", "7HO12345");
+        toroIa.put("disponibleServicio", true);
+        Long id = idDe(crearExterno(productorToken, est.getId(), toroIa)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre").value("Toro IA Uno"))
+                .andExpect(jsonPath("$.codigoNaab").value("7HO12345"))
+                .andExpect(jsonPath("$.disponibleServicio").value(true)));
+
+        crearExterno(veterinarioToken, est.getId(), externo("Abuela HBA", "HEMBRA")).andExpect(status().isCreated());
+        crearExterno(camperoToken, est.getId(), externo("No", "HEMBRA")).andExpect(status().isForbidden());
+        crearExterno(productorToken, otroEst.getId(), externo("No", "HEMBRA")).andExpect(status().isForbidden());
+
+        toroIa.put("nombre", "Toro IA Uno (sexado)");
+        toroIa.put("disponibleServicio", false);
+        mockMvc.perform(put("/api/v1/externos/" + id)
+                        .header("Authorization", "Bearer " + veterinarioToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(toroIa)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Toro IA Uno (sexado)"))
+                .andExpect(jsonPath("$.disponibleServicio").value(false));
+
+        mockMvc.perform(get("/api/v1/establecimientos/" + est.getId() + "/externos")
+                        .header("Authorization", "Bearer " + camperoToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].nombre", containsInAnyOrder("Toro IA Uno (sexado)", "Abuela HBA")));
+        mockMvc.perform(get("/api/v1/establecimientos/" + otroEst.getId() + "/externos")
+                        .header("Authorization", "Bearer " + camperoToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Externos: tienen progenitores y son progenitores, del campo o externos, con las mismas reglas")
+    void externos_comoProgenitores() throws Exception {
+        Long abuelo = idDe(crearExterno(productorToken, est.getId(), externo("Abuelo IA", "MACHO"))
+                .andExpect(status().isCreated()));
+        Map<String, Object> toro = externo("Toro IA Hijo", "MACHO");
+        toro.put("padreId", abuelo);
+        toro.put("madreId", vaca("M-EXT").getIndividuo().getId());
+        Long toroIa = idDe(crearExterno(productorToken, est.getId(), toro)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.padre.nombre").value("Abuelo IA"))
+                .andExpect(jsonPath("$.madre.nombre").value("M-EXT")));
+
+        // Un ternero del campo hijo del toro de IA.
+        Animal cria = ternero("CRIA-EXT");
+        mockMvc.perform(put("/api/v1/animales/" + cria.getId() + "/genealogia")
+                        .header("Authorization", "Bearer " + productorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"padreId\":" + toroIa + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.padre.nombre").value("Toro IA Hijo"))
+                .andExpect(jsonPath("$.padre.animalId").doesNotExist());
+
+        // Las reglas valen igual: un macho externo no es madre, y un externo no es su propio ancestro.
+        Map<String, Object> mal = externo("Mal", "HEMBRA");
+        mal.put("madreId", abuelo);
+        crearExterno(productorToken, est.getId(), mal)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("La madre tiene que ser hembra."));
+        Map<String, Object> ciclo = externo("Abuelo IA", "MACHO");
+        ciclo.put("padreId", toroIa);
+        mockMvc.perform(put("/api/v1/externos/" + abuelo)
+                        .header("Authorization", "Bearer " + productorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ciclo)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El padre no puede ser descendiente del animal."));
+
+        // Ya es padre: no cambia de sexo.
+        mockMvc.perform(put("/api/v1/externos/" + abuelo)
+                        .header("Authorization", "Bearer " + productorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(externo("Abuelo IA", "HEMBRA"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("No se puede cambiar el sexo de un animal que ya es madre o padre."));
+    }
+
+    @Test
+    @DisplayName("Externos: el código NAAB es único por establecimiento, sin importar espacios, mayúsculas ni ceros")
+    void externos_naabUnico() throws Exception {
+        Map<String, Object> toro = externo("Toro A", "MACHO");
+        toro.put("codigoNaab", "7HO12345");
+        crearExterno(productorToken, est.getId(), toro).andExpect(status().isCreated());
+
+        for (String repetido : new String[] { "007HO12345", " 7ho 12345 " }) {
+            Map<String, Object> otro = externo("Toro B", "MACHO");
+            otro.put("codigoNaab", repetido);
+            crearExterno(productorToken, est.getId(), otro)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Ya hay un individuo con el código NAAB 7HO12345."));
+        }
+
+        // En otro establecimiento sí se puede.
+        crearExterno(token("gen-otro@vigia.dev"), otroEst.getId(), toro).andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("Externos: no aparecen en GET /animales, sí en el selector; un animal del campo no se edita como externo")
+    void externos_noSonStock() throws Exception {
+        Animal vaca = vaca("V-STOCK");
+        crearExterno(productorToken, est.getId(), externo("Vaca HBA", "HEMBRA")).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/animales").param("establecimientoId", est.getId().toString())
+                        .header("Authorization", "Bearer " + productorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(vaca.getId()));
+
+        mockMvc.perform(get("/api/v1/establecimientos/" + est.getId() + "/genealogia/individuos")
+                        .param("sexo", "HEMBRA")
+                        .header("Authorization", "Bearer " + productorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].nombre", containsInAnyOrder("V-STOCK", "Vaca HBA")))
+                .andExpect(jsonPath("$[?(@.nombre == 'Vaca HBA')].animalId").value(org.hamcrest.Matchers.contains(
+                        (Object) null)));
+
+        mockMvc.perform(put("/api/v1/externos/" + vaca.getIndividuo().getId())
+                        .header("Authorization", "Bearer " + productorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(externo("V-STOCK", "HEMBRA"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("No es un registro externo: es un animal del establecimiento."));
+    }
 }
