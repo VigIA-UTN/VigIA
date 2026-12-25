@@ -10,7 +10,8 @@ import dev.vigia.backend.dto.ml.PerfilCalibracionRequestDTO;
 import dev.vigia.backend.dto.ml.PerfilCalibracionResponseDTO;
 import dev.vigia.backend.dto.ml.PuntoTelemetriaDTO;
 import dev.vigia.backend.dto.SerieComparativaSnapshot;
-import dev.vigia.backend.dto.ml.SaludPredictRequestDTO;
+import dev.vigia.backend.dto.ml.SaludPredictLoteRequestDTO;
+import dev.vigia.backend.dto.ml.SaludPredictLoteResponseDTO;
 import dev.vigia.backend.dto.ml.SaludPredictResponseDTO;
 import dev.vigia.backend.util.SerieComparativaBuilder;
 import dev.vigia.backend.model.Alerta;
@@ -31,10 +32,12 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.UUID;
 
 import static dev.vigia.backend.service.ml.VentanaTelemetria.SAMPLES_PER_DAY;
 import static dev.vigia.backend.service.ml.VentanaTelemetria.conDatos;
@@ -78,20 +81,102 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
         this.huecoMaximoMinutos = huecoMaximoMinutos;
     }
 
+    /**
+     * Lo que queda por evaluar de un animal: lo arma {@link #preparar} (por animal) y lo consume {@link #evaluarLote}
+     * (por chunk, con una sola llamada a ml-salud).
+     */
+    public record EvaluacionSalud(Animal animal, List<Telemetria> telemetria, List<PuntoTelemetriaDTO> serie,
+            List<Telemetria> ventanaEvaluar, Map<String, Object> perfil, LocalDateTime perfilCalculadoEn,
+            String correlationId) {
+    }
+
+    /** Un animal solo: un lote de uno. El job de salud usa {@link #preparar} y {@link #evaluarLote} por chunk. */
     @Override
     public void process(List<Telemetria> telemetriaList, String correlationId) {
+        preparar(telemetriaList, correlationId).ifPresent(evaluacion -> evaluarLote(List.of(evaluacion)));
+    }
+
+    /**
+     * Todo lo de un animal salvo la predicción: consultas, calibración del perfil y armado de la ventana. Vacío si no
+     * hay nada que predecir; en ese caso la telemetría ya quedó marcada (o pendiente, si ml-salud está degradado).
+     */
+    public Optional<EvaluacionSalud> preparar(List<Telemetria> telemetriaList, String correlationId) {
         if (telemetriaList == null || telemetriaList.isEmpty()) {
-            return;
+            return Optional.empty();
         }
         try {
-            procesar(telemetriaList, correlationId);
+            return armarEvaluacion(telemetriaList, correlationId);
         } catch (RuntimeException e) {
             registrarFalla(telemetriaList, correlationId, e);
+            return Optional.empty();
         }
     }
 
+    /**
+     * Una llamada a ml-salud por todo el lote: el bosque cuesta ~19 ms por llamada con 1 ventana o con 50 (ver
+     * tasks/plan-rendimiento-salud.md). Después, por animal, lo mismo que antes con /predict: marcar y, si hay desvío,
+     * alertar. Con ml-salud degradado todo el lote queda pendiente; un ítem que ml-salud rechaza pasa a ERROR solo.
+     */
+    public void evaluarLote(List<EvaluacionSalud> evaluaciones) {
+        if (evaluaciones.isEmpty()) {
+            return;
+        }
+        String correlationId = UUID.randomUUID().toString();
+        log.info("Lote de salud {}: {} animales ({}).", correlationId, evaluaciones.size(),
+                evaluaciones.stream().map(e -> e.animal().getId() + "/" + e.correlationId()).toList());
+
+        SaludPredictLoteResponseDTO response;
+        try {
+            response = mlSaludClient.predictLote(SaludPredictLoteRequestDTO.builder()
+                    .items(evaluaciones.stream().map(e -> SaludPredictLoteRequestDTO.Item.builder()
+                            .id(e.animal().getId()).serie(e.serie()).perfil(e.perfil()).build()).toList())
+                    .build(), correlationId);
+        } catch (RuntimeException e) {
+            evaluaciones.forEach(ev -> registrarFalla(ev.telemetria(), correlationId, e));
+            return;
+        }
+
+        Map<Long, SaludPredictLoteResponseDTO.Resultado> porAnimal = new HashMap<>();
+        if (response != null && response.getResultados() != null) {
+            response.getResultados().forEach(r -> porAnimal.put(r.getId(), r));
+        }
+        for (EvaluacionSalud evaluacion : evaluaciones) {
+            try {
+                aplicarResultado(evaluacion, porAnimal.get(evaluacion.animal().getId()));
+            } catch (RuntimeException e) {
+                registrarFalla(evaluacion.telemetria(), evaluacion.correlationId(), e);
+            }
+        }
+    }
+
+    private void aplicarResultado(EvaluacionSalud evaluacion, SaludPredictLoteResponseDTO.Resultado resultado) {
+        if (resultado == null) {
+            throw new IllegalStateException("ml-salud no devolvió resultado para el animal " + evaluacion.animal().getId());
+        }
+        if (resultado.getError() != null) {
+            // Lo que /predict habría rechazado con 422: repetirlo daría lo mismo.
+            log.warn("ml-salud rechazó la ventana del animal {} (correlationId: {}): {}", evaluacion.animal().getId(),
+                    evaluacion.correlationId(), resultado.getError());
+            marcar(evaluacion.telemetria(), EstadoInferencia.ERROR);
+            return;
+        }
+        SaludPredictResponseDTO prediccion = resultado.getPrediccion();
+        log.info("Respuesta de microservicio de salud recibida para el animal {}: {}", evaluacion.animal().getId(),
+                prediccion);
+        marcarCompletados(evaluacion.telemetria());
+        if (prediccion != null && prediccion.isDesvioDetectado()) {
+            generarAlerta(evaluacion.animal(), prediccion, evaluacion.ventanaEvaluar(), evaluacion.perfil(),
+                    evaluacion.perfilCalculadoEn());
+        }
+    }
+
+    private Optional<EvaluacionSalud> sinEvaluar(List<Telemetria> telemetriaList) {
+        marcarCompletados(telemetriaList);
+        return Optional.empty();
+    }
+
     @SuppressWarnings("null")
-    private void procesar(List<Telemetria> telemetriaList, String correlationId) {
+    private Optional<EvaluacionSalud> armarEvaluacion(List<Telemetria> telemetriaList, String correlationId) {
 
         Caravana caravana = telemetriaList.get(0).getCaravana();
         Animal animal = caravana != null ? caravana.getAnimal() : null;
@@ -99,16 +184,14 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
 
         if (animal == null) {
             log.warn("Caravana sin animal asociado, no se puede evaluar salud (correlationId: {}).", correlationId);
-            marcarCompletados(telemetriaList);
-            return;
+            return sinEvaluar(telemetriaList);
         }
 
         if (alertaRepository.existsByAnimalAndDisparadorAndTsGeneracionAfter(animal,
                 DisparadorAlerta.SALUD, ahora.minusHours(24))) {
             log.info("Omitiendo inferencia de salud para animal {} porque ya tiene una alerta reciente (últimas 24hs).",
                     animal.getId());
-            marcarCompletados(telemetriaList);
-            return;
+            return sinEvaluar(telemetriaList);
         }
 
         Optional<PerfilReferencia> perfilExistente = perfilReferenciaRepository.findByAnimal(animal);
@@ -126,16 +209,14 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
             if (primerDato.isEmpty()) {
                 log.info("Animal {} en calibración: su caravana no tiene datos desde {}.", animal.getId(),
                         desdeAsignacion);
-                marcarCompletados(telemetriaList);
-                return;
+                return sinEvaluar(telemetriaList);
             }
             LocalDateTime inicio = primerDato.get().getFechaHora();
             LocalDateTime fin = inicio.plusDays(calibracionDias);
             if (ahora.isBefore(fin)) {
                 log.info("Animal {} en calibración: primer dato {}, termina {}. No se generan predicciones.",
                         animal.getId(), inicio, fin);
-                marcarCompletados(telemetriaList);
-                return;
+                return sinEvaluar(telemetriaList);
             }
             perfilReferencia = calcularYPersistirPerfil(animal, perfilExistente, caravana, inicio, fin, ahora,
                     correlationId);
@@ -165,8 +246,7 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
             // ventana de calibración completa (ej. el dispositivo
             // tuvo caídas). Se reintenta en el próximo ciclo del
             // batch, no es un error.
-            marcarCompletados(telemetriaList);
-            return;
+            return sinEvaluar(telemetriaList);
         }
 
         Map<String, Object> perfil = deserializarPerfil(perfilReferencia.getPerfilJson());
@@ -182,8 +262,7 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
             log.info(
                     "Animal {} todavia no tiene una ventana completa de 24hs para evaluar ({} lecturas; se exige el {} % de los slots de 5 min y ningun hueco de mas de {} min); se reintenta en el proximo ciclo.",
                     animal.getId(), telemetriaList.size(), Math.round(coberturaMinima * 100), huecoMaximoMinutos);
-            marcarCompletados(telemetriaList);
-            return;
+            return sinEvaluar(telemetriaList);
         }
         if (serie.size() > SAMPLES_PER_DAY) {
             serie = serie.subList(serie.size() - SAMPLES_PER_DAY, serie.size());
@@ -194,15 +273,8 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
             ventanaEvaluar = ventanaEvaluar.subList(ventanaEvaluar.size() - SAMPLES_PER_DAY, ventanaEvaluar.size());
         }
 
-        SaludPredictResponseDTO response = mlSaludClient.predict(
-                SaludPredictRequestDTO.builder().serie(serie).perfil(perfil).build(), correlationId);
-
-        log.info("Respuesta de microservicio de salud recibida: {}", response);
-        marcarCompletados(telemetriaList);
-
-        if (response != null && response.isDesvioDetectado()) {
-            generarAlerta(animal, response, ventanaEvaluar, perfil, perfilReferencia.getFechaCalculo());
-        }
+        return Optional.of(new EvaluacionSalud(animal, telemetriaList, serie, ventanaEvaluar, perfil,
+                perfilReferencia.getFechaCalculo(), correlationId));
     }
 
     @SuppressWarnings("null")
@@ -336,14 +408,27 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
     }
 
     private void marcarCompletados(List<Telemetria> telemetriaList) {
-        // Toca estadoInferenciaSalud (propio de este pipeline), no
-        // estadoInferenciaCelo (propio de celo) -- ver comentario en
-        // Telemetria.java sobre por que estan separados.
+        marcar(telemetriaList, EstadoInferencia.COMPLETADO);
+    }
+
+    /**
+     * Toca estadoInferenciaSalud (propio de este pipeline), no estadoInferenciaCelo -- ver Telemetria.java sobre por
+     * que estan separados. Un UPDATE por animal en vez de uno por fila. Las entidades no se tocan: si se les cambiara
+     * el estado, Hibernate volveria a mandar un UPDATE por fila al commitear.
+     */
+    private void marcar(List<Telemetria> telemetriaList, EstadoInferencia estado) {
         List<Telemetria> pendientes = telemetriaList.stream()
                 .filter(t -> t.getEstadoInferenciaSalud() == EstadoInferencia.PENDIENTE)
-                .collect(Collectors.toList());
-        pendientes.forEach(t -> t.setEstadoInferenciaSalud(EstadoInferencia.COMPLETADO));
-        telemetriaRepository.saveAll(pendientes);
+                .toList();
+        if (pendientes.isEmpty()) {
+            return;
+        }
+        LocalDateTime desde = pendientes.stream().map(Telemetria::getFechaHora).min(Comparator.naturalOrder())
+                .orElseThrow();
+        LocalDateTime hasta = pendientes.stream().map(Telemetria::getFechaHora).max(Comparator.naturalOrder())
+                .orElseThrow();
+        telemetriaRepository.marcarEstadoInferenciaSalud(pendientes.get(0).getCaravana(), desde, hasta,
+                pendientes.stream().map(Telemetria::getId).toList(), estado);
     }
 
     /**
@@ -360,11 +445,7 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
         }
         log.error("No se pudo evaluar salud (Correlation-ID: {}): la telemetría pendiente pasa a ERROR. Motivo: {}",
                 correlationId, e.getMessage(), e);
-        List<Telemetria> pendientes = telemetriaList.stream()
-                .filter(t -> t.getEstadoInferenciaSalud() == EstadoInferencia.PENDIENTE)
-                .collect(Collectors.toList());
-        pendientes.forEach(t -> t.setEstadoInferenciaSalud(EstadoInferencia.ERROR));
-        telemetriaRepository.saveAll(pendientes);
+        marcar(telemetriaList, EstadoInferencia.ERROR);
     }
 
     String buildAccionRecomendada(String posibleCausa, SeveridadAlerta severidad) {

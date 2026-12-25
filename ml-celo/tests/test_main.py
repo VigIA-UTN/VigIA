@@ -108,3 +108,79 @@ def test_predict_empty_payload(mock_dependencies):
     assert data["error"] == "Payload Invalido"
     assert "serie: debe tener exactamente 288 puntos" in data["mensaje"]
     assert "trace_id" in data
+
+
+# ---------------------------------------------------------------------------
+# /predict/lote
+# ---------------------------------------------------------------------------
+
+LOTE = "/api/internal/ml/celo/predict/lote"
+
+
+def por_fila(X):
+    """Como predict_mock, pero una probabilidad por ventana del lote."""
+    return np.array([[0.85] if ventana[0][0] > 5.0 else [0.20] for ventana in X])
+
+
+def test_lote_una_sola_pasada_y_un_resultado_por_item(mock_dependencies):
+    mock_dependencies.predict_on_batch.side_effect = por_fila
+    items = [{"id": 7, "serie": serie_24h(9, paso=0.001)}, {"id": 3, "serie": serie_24h(1)}]
+
+    response = client.post(LOTE, json={"items": items})
+
+    assert response.status_code == 200
+    assert response.json() == {"resultados": [
+        {"id": 7, "evento_celo": True, "confianza_modelo": 0.85, "ventana_optima_horas": 12, "error": None},
+        {"id": 3, "evento_celo": False, "confianza_modelo": 0.20, "ventana_optima_horas": 0, "error": None},
+    ]}
+    assert mock_dependencies.predict_on_batch.call_count == 1
+    assert mock_dependencies.predict_on_batch.call_args[0][0].shape == (2, 288, 2)
+
+
+def test_lote_mixto_el_item_malo_vuelve_con_error_y_el_resto_se_evalua(mock_dependencies):
+    mock_dependencies.predict_on_batch.side_effect = por_fila
+    corta = serie_24h(1)[:100]
+    fuera_de_rango = serie_24h(1)
+    fuera_de_rango[5] = {"moveState": 12, "latitud": -34.0, "longitud": -59.0}
+    items = [{"id": 1, "serie": corta}, {"id": 2, "serie": serie_24h(9)}, {"id": 3, "serie": fuera_de_rango}]
+
+    response = client.post(LOTE, json={"items": items})
+
+    assert response.status_code == 200
+    resultados = response.json()["resultados"]
+    assert [r["id"] for r in resultados] == [1, 2, 3]
+    assert "288 puntos" in resultados[0]["error"] and resultados[0]["evento_celo"] is None
+    assert resultados[1]["error"] is None and resultados[1]["evento_celo"] is True
+    assert resultados[2]["error"].startswith("serie.5.moveState")
+    assert mock_dependencies.predict_on_batch.call_args[0][0].shape == (1, 288, 2)
+
+
+def test_lote_todos_invalidos_no_llama_al_modelo(mock_dependencies):
+    response = client.post(LOTE, json={"items": [{"id": 1, "serie": []}]})
+
+    assert response.status_code == 200
+    assert "288 puntos" in response.json()["resultados"][0]["error"]
+    mock_dependencies.predict_on_batch.assert_not_called()
+
+
+@pytest.mark.parametrize("body", [
+    {"items": []},
+    {"items": [{"id": i, "serie": []} for i in range(201)]},
+    {"items": [{"serie": []}]},
+    [],
+])
+def test_lote_vacio_excedido_o_sin_id_responde_422(body):
+    assert client.post(LOTE, json=body).status_code == 422
+
+
+def test_lote_sin_modelo_responde_503():
+    with patch("app.main.model", None):
+        response = client.post(LOTE, json={"items": [{"id": 1, "serie": serie_24h(1)}]})
+    assert response.status_code == 503
+
+
+def test_lote_falla_del_modelo_responde_503(mock_dependencies):
+    mock_dependencies.predict_on_batch.side_effect = RuntimeError("fallo de inferencia")
+    response = client.post(LOTE, json={"items": [{"id": 1, "serie": serie_24h(1)}]})
+    assert response.status_code == 503
+    assert "fallo de inferencia" in response.json()["mensaje"]

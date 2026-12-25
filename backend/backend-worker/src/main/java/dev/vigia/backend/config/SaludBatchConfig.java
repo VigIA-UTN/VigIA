@@ -5,7 +5,8 @@ import dev.vigia.backend.model.EstadoInferencia;
 import dev.vigia.backend.model.Telemetria;
 import dev.vigia.backend.repository.CaravanaRepository;
 import dev.vigia.backend.repository.TelemetriaRepository;
-import dev.vigia.backend.service.ml.DetectorStrategy;
+import dev.vigia.backend.service.ml.SaludDetectorStrategyImpl;
+import dev.vigia.backend.service.ml.SaludDetectorStrategyImpl.EvaluacionSalud;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.FlushModeType;
 import jakarta.persistence.PersistenceContext;
@@ -18,7 +19,7 @@ import org.springframework.batch.item.ItemProcessor;
 import org.springframework.batch.item.ItemWriter;
 import org.springframework.batch.item.data.RepositoryItemReader;
 import org.springframework.batch.item.data.builder.RepositoryItemReaderBuilder;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Sort;
@@ -32,18 +33,26 @@ import java.util.UUID;
 @Configuration
 public class SaludBatchConfig {
 
+    /**
+     * Caravanas por chunk: es también el tamaño del lote que va a ml-salud. Más grande abarata la predicción (el
+     * bosque cuesta lo mismo con 1 ventana que con 50), pero el chunk retiene en memoria la telemetría de 24 h de
+     * todas sus caravanas (~290 entidades cada una) y el worker corre con -Xmx128m (ver plan-rendimiento-salud.md).
+     */
+    @Value("${vigia.salud.tamano-chunk:25}")
+    private int tamanoChunk;
+
     private final JobRepository jobRepository;
     private final PlatformTransactionManager transactionManager;
     private final CaravanaRepository caravanaRepository;
     private final TelemetriaRepository telemetriaRepository;
-    private final DetectorStrategy saludDetectorStrategy;
+    private final SaludDetectorStrategyImpl saludDetectorStrategy;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public SaludBatchConfig(JobRepository jobRepository, PlatformTransactionManager transactionManager,
             CaravanaRepository caravanaRepository, TelemetriaRepository telemetriaRepository,
-            @Qualifier("saludDetectorStrategyImpl") DetectorStrategy saludDetectorStrategy) {
+            SaludDetectorStrategyImpl saludDetectorStrategy) {
         this.jobRepository = jobRepository;
         this.transactionManager = transactionManager;
         this.caravanaRepository = caravanaRepository;
@@ -63,7 +72,7 @@ public class SaludBatchConfig {
     }
 
     @Bean
-    public ItemProcessor<Caravana, Caravana> saludProcessor() {
+    public ItemProcessor<Caravana, EvaluacionSalud> saludProcessor() {
         return caravana -> {
             // Un flush por chunk, al commitear: con el automático, cada consulta revisaba la telemetría de 24 h de
             // las caravanas anteriores del chunk (~2.900 entidades) y mandaba sus UPDATE. Ninguna consulta de una
@@ -78,29 +87,28 @@ public class SaludBatchConfig {
                     .findByCaravanaAndEstadoInferenciaSaludAndFechaHoraAfter(
                             caravana, EstadoInferencia.PENDIENTE, hace24h);
 
-            if (!telemetriaPendiente.isEmpty()) {
-                String correlationId = UUID.randomUUID().toString();
-                List<Telemetria> todaLaTelemetria = telemetriaRepository
-                        .findByCaravanaAndFechaHoraAfterOrderByFechaHoraAsc(caravana, hace24h);
-                saludDetectorStrategy.process(todaLaTelemetria, correlationId);
+            if (telemetriaPendiente.isEmpty()) {
+                return null; // nada que evaluar: Spring Batch no la pasa al writer
             }
-            return caravana;
+            String correlationId = UUID.randomUUID().toString();
+            List<Telemetria> todaLaTelemetria = telemetriaRepository
+                    .findByCaravanaAndFechaHoraAfterOrderByFechaHoraAsc(caravana, hace24h);
+            // Vacío si no hay que predecir (en calibración, con alerta reciente, etc.): ya quedó marcada.
+            return saludDetectorStrategy.preparar(todaLaTelemetria, correlationId).orElse(null);
         };
     }
 
+    /** Las predicciones de todo el chunk, en una sola llamada a ml-salud (ver tasks/plan-rendimiento-salud.md). */
     @Bean
-    public ItemWriter<Caravana> saludWriter() {
-        return items -> {
-            // El guardado del estado de telemetría y del perfil lo maneja
-            // SaludDetectorStrategyImpl.
-        };
+    public ItemWriter<EvaluacionSalud> saludWriter() {
+        return chunk -> saludDetectorStrategy.evaluarLote(List.copyOf(chunk.getItems()));
     }
 
     @Bean
     @SuppressWarnings("null")
     public Step saludStep() {
         return new StepBuilder("saludStep", jobRepository)
-                .<Caravana, Caravana>chunk(10, transactionManager)
+                .<Caravana, EvaluacionSalud>chunk(tamanoChunk, transactionManager)
                 .reader(caravanaItemReaderSalud())
                 .processor(saludProcessor())
                 .writer(saludWriter())

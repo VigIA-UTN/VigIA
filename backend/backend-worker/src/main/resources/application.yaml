@@ -67,7 +67,14 @@ vigia:
     # Mismo criterio que salud para las ventanas con uplinks perdidos (ver VentanaTelemetria.puntosParaMl).
     cobertura-minima: ${VIGIA_CELO_COBERTURA_MINIMA:0.9}
     hueco-maximo-minutos: ${VIGIA_CELO_HUECO_MAXIMO_MINUTOS:60}
+    # Caravanas por chunk del job de celo, que es también el tamaño de cada lote que va a ml-celo /predict/lote
+    # (ver CeloBatchConfig y tasks/plan-rendimiento-salud.md).
+    tamano-chunk: ${VIGIA_CELO_TAMANO_CHUNK:25}
   salud:
+    # Caravanas por chunk del job de salud, que es también el tamaño de cada lote que va a ml-salud /predict/lote.
+    # Más grande abarata la predicción, pero el chunk retiene la telemetría de 24 h de todas sus caravanas en el heap
+    # (ver SaludBatchConfig y tasks/plan-rendimiento-salud.md).
+    tamano-chunk: ${VIGIA_SALUD_TAMANO_CHUNK:25}
     calibracion-dias: ${VIGIA_SALUD_CALIBRACION_DIAS:7}
     recalibracion-dias: ${VIGIA_SALUD_RECALIBRACION_DIAS:30}
     # Ventanas con uplinks perdidos: fracción mínima de los slots de 5 min con una lectura real, y el hueco

@@ -1,5 +1,9 @@
 package dev.vigia.backend.deteccion;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -30,11 +34,21 @@ import java.util.function.UnaryOperator;
 public final class MlSimulado {
 
     public static final String CELO_PREDICT = "/api/internal/ml/celo/predict";
+    /** Como {@link #SALUD_PREDICT_LOTE}, con {@link #CELO_PREDICT}: cada ítem se registra ahí con su serie. */
+    public static final String CELO_PREDICT_LOTE = "/api/internal/ml/celo/predict/lote";
     public static final String SALUD_PREDICT = "/api/internal/ml/salud/predict";
+    /**
+     * Sin respuesta cargada para esta ruta, contesta con la de {@link #SALUD_PREDICT}: cada ítem se registra en
+     * {@code SALUD_PREDICT} como una llamada a /predict (su serie y su perfil) y se responde con lo cargado ahí, con su
+     * id. Así los tests de salud siguen hablando de lo que se evalúa por animal. Un status distinto de 200 vale para
+     * todo el lote, como ml-salud ante una falla del servicio.
+     */
+    public static final String SALUD_PREDICT_LOTE = "/api/internal/ml/salud/predict/lote";
     public static final String SALUD_PERFIL = "/api/internal/ml/salud/perfil";
     public static final String GEO_ANALYZE = "/api/internal/ml/geo/analyze";
 
     private static final String CORRELATION_ID = "X-Correlation-ID";
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private record Respuesta(int status, UnaryOperator<String> cuerpo, long demoraMs) {
     }
@@ -108,18 +122,74 @@ public final class MlSimulado {
         String ruta = intercambio.getRequestURI().getPath();
         String cuerpo = new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         String correlationId = intercambio.getRequestHeaders().getFirst(CORRELATION_ID);
+        registrar(ruta, cuerpo, correlationId);
+        String individual = ruta.equals(SALUD_PREDICT_LOTE) ? SALUD_PREDICT
+                : ruta.equals(CELO_PREDICT_LOTE) ? CELO_PREDICT : null;
+        if (individual != null && !respuestas.containsKey(ruta)
+                && unaVez.getOrDefault(ruta, new ConcurrentLinkedDeque<>()).isEmpty()) {
+            atenderLoteConPredict(intercambio, cuerpo, correlationId, individual);
+            return;
+        }
+        Respuesta respuesta = siguienteRespuesta(ruta);
+        enviar(intercambio, respuesta != null ? respuesta.status() : 501,
+                respuesta != null ? respuesta.cuerpo().apply(cuerpo) : sinRespuesta(ruta),
+                respuesta != null ? respuesta.demoraMs() : 0, correlationId);
+    }
+
+    /** Ver {@link #SALUD_PREDICT_LOTE} y {@link #CELO_PREDICT_LOTE}. */
+    private void atenderLoteConPredict(HttpExchange intercambio, String cuerpo, String correlationId,
+            String rutaIndividual) throws IOException {
+        Respuesta respuesta = siguienteRespuesta(rutaIndividual);
+        ArrayNode resultados = JSON.createArrayNode();
+        for (JsonNode item : JSON.readTree(cuerpo).path("items")) {
+            // El cuerpo que habría recibido /predict: {serie, perfil} en salud, la serie sola en celo.
+            JsonNode individual = item.get("serie");
+            if (rutaIndividual.equals(SALUD_PREDICT)) {
+                ObjectNode conPerfil = JSON.createObjectNode();
+                conPerfil.set("serie", item.get("serie"));
+                conPerfil.set("perfil", item.get("perfil"));
+                individual = conPerfil;
+            }
+            String cuerpoIndividual = JSON.writeValueAsString(individual);
+            registrar(rutaIndividual, cuerpoIndividual, correlationId);
+            if (respuesta != null && respuesta.status() == 200) {
+                ObjectNode resultado = (ObjectNode) JSON.readTree(respuesta.cuerpo().apply(cuerpoIndividual));
+                resultado.set("id", item.get("id"));
+                resultado.putNull("error");
+                resultados.add(resultado);
+            }
+        }
+        if (respuesta == null) {
+            enviar(intercambio, 501, sinRespuesta(rutaIndividual), 0, correlationId);
+        } else if (respuesta.status() != 200) {
+            enviar(intercambio, respuesta.status(), respuesta.cuerpo().apply(cuerpo), respuesta.demoraMs(),
+                    correlationId);
+        } else {
+            ObjectNode lote = JSON.createObjectNode();
+            lote.set("resultados", resultados);
+            enviar(intercambio, 200, JSON.writeValueAsString(lote), respuesta.demoraMs(), correlationId);
+        }
+    }
+
+    private void registrar(String ruta, String cuerpo, String correlationId) {
         recibidos.computeIfAbsent(ruta, r -> new CopyOnWriteArrayList<>()).add(cuerpo);
         correlationIds.computeIfAbsent(ruta, r -> new CopyOnWriteArrayList<>()).add(correlationId);
+    }
 
+    private Respuesta siguienteRespuesta(String ruta) {
         Deque<Respuesta> pendientes = unaVez.get(ruta);
-        Respuesta respuesta = pendientes != null && !pendientes.isEmpty() ? pendientes.poll() : respuestas.get(ruta);
-        int estado = respuesta != null ? respuesta.status() : 501;
-        byte[] salida = (respuesta != null ? respuesta.cuerpo().apply(cuerpo)
-                : "{\"detail\":\"Sin respuesta simulada para " + ruta + "\"}").getBytes(StandardCharsets.UTF_8);
+        return pendientes != null && !pendientes.isEmpty() ? pendientes.poll() : respuestas.get(ruta);
+    }
 
+    private static String sinRespuesta(String ruta) {
+        return "{\"detail\":\"Sin respuesta simulada para " + ruta + "\"}";
+    }
+
+    private void enviar(HttpExchange intercambio, int estado, String cuerpo, long demoraMs, String correlationId) {
+        byte[] salida = cuerpo.getBytes(StandardCharsets.UTF_8);
         try {
-            if (respuesta != null && respuesta.demoraMs() > 0) {
-                Thread.sleep(respuesta.demoraMs());
+            if (demoraMs > 0) {
+                Thread.sleep(demoraMs);
             }
             intercambio.getResponseHeaders().add("Content-Type", "application/json");
             if (correlationId != null) {

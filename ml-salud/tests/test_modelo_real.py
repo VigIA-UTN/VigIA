@@ -41,3 +41,20 @@ def test_mismas_probabilidades(modelo_real, move_state, esperado):
     perfil = compute_baseline(*_ventana(7 * 288, lambda i: 3 + (i % 3)))
     X = np.array([compute_features(*_ventana(288, move_state), perfil)])
     np.testing.assert_allclose(modelo_real.predict_proba(X)[0], esperado, rtol=1e-12)
+
+
+def test_lote_igual_a_predict_de_a_uno(modelo_real):
+    """Mismas respuestas con el modelo real: el lote junta las filas en un predict_proba, nada más."""
+    from fastapi.testclient import TestClient
+    client = TestClient(main_app.app)
+    perfil = compute_baseline(*_ventana(7 * 288, lambda i: 3 + (i % 3)))
+    series = [_ventana(288, ms) for ms in (lambda i: 3 + (i % 3), lambda i: 0, lambda i: 1 + (i % 2))]
+    items = [{"id": n, "perfil": perfil,
+              "serie": [{"moveState": m, "latitud": la, "longitud": lo} for m, la, lo in zip(*serie)]}
+             for n, serie in enumerate(series)]
+
+    de_a_uno = [client.post("/api/internal/ml/salud/predict", json={"serie": it["serie"], "perfil": perfil}).json()
+                for it in items]
+    lote = client.post("/api/internal/ml/salud/predict/lote", json={"items": items}).json()["resultados"]
+
+    assert [{k: v for k, v in r.items() if k not in ("id", "error")} for r in lote] == de_a_uno

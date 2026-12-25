@@ -1,6 +1,8 @@
 package dev.vigia.backend.service.ml;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.vigia.backend.client.MlSaludClient;
 import dev.vigia.backend.client.MlServicioDegradadoException;
 import dev.vigia.backend.dto.SerieComparativaSnapshot;
@@ -24,7 +26,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import dev.vigia.backend.mensajeria.PublicadorDeAlertas;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpRequest;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
@@ -46,6 +51,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -84,6 +90,21 @@ class SaludDetectorStrategyImplTest {
                 60);
     }
 
+    private static final String PREDICT_LOTE = "http://localhost:8000/api/internal/ml/salud/predict/lote";
+
+    /** La respuesta de /predict, como único resultado de /predict/lote con el id del ítem que mandó el worker. */
+    private ResponseCreator enLote(String prediccionJson) {
+        return request -> {
+            JsonNode item = objectMapper.readTree(((MockClientHttpRequest) request).getBodyAsString())
+                    .path("items").get(0);
+            ObjectNode resultado = (ObjectNode) objectMapper.readTree(prediccionJson);
+            resultado.set("id", item.get("id"));
+            resultado.putNull("error");
+            return withSuccess("{\"resultados\": [" + resultado + "]}", MediaType.APPLICATION_JSON)
+                    .createResponse(request);
+        };
+    }
+
     private Telemetria telemetriaDeAnimal(Animal animal) {
         Caravana caravana = new Caravana();
         caravana.setAnimal(animal);
@@ -106,6 +127,7 @@ class SaludDetectorStrategyImplTest {
 
         for (int i = 0; i < size; i++) {
             Telemetria t = new Telemetria();
+            t.setId(i + 1L);
             t.setCaravana(caravana);
             t.setEstadoInferenciaSalud(EstadoInferencia.PENDIENTE);
             // primer bloque de 6hs (i<72) con actividad baja, resto alta
@@ -116,6 +138,18 @@ class SaludDetectorStrategyImplTest {
             lista.add(t);
         }
         return lista;
+    }
+
+    /** Las lecturas pendientes del animal pasaron a {@code estado} en un solo UPDATE, sin tocar las entidades. */
+    private void verificarMarcadas(List<Telemetria> lista, EstadoInferencia estado) {
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(any(), any(), any(), anyCollection(), eq(estado));
+        verify(telemetriaRepository, never()).saveAll(anyList());
+        assertTrue(lista.stream().allMatch(t -> t.getEstadoInferenciaSalud() == EstadoInferencia.PENDIENTE));
+    }
+
+    private void verificarSinMarcar() {
+        verify(telemetriaRepository, never()).marcarEstadoInferenciaSalud(any(), any(), any(), anyCollection(), any());
+        verify(telemetriaRepository, never()).saveAll(anyList());
     }
 
     @SuppressWarnings("null")
@@ -130,7 +164,17 @@ class SaludDetectorStrategyImplTest {
                 new MlServicioDegradadoException("ml-salud degradado", new RuntimeException("Timeout")));
 
         assertEquals(EstadoInferencia.PENDIENTE, t1.getEstadoInferenciaSalud());
-        verify(telemetriaRepository, never()).saveAll(anyList());
+        verificarSinMarcar();
+    }
+
+    @SuppressWarnings("null")
+    @Test
+    void testRegistrarFalla_noDegradado_pasaAErrorEnUnSoloUpdate() {
+        List<Telemetria> lista = crearVentana(new Animal(), 3);
+
+        saludDetectorStrategy.registrarFalla(lista, "12345", new IllegalStateException("perfil corrupto"));
+
+        verificarMarcadas(lista, EstadoInferencia.ERROR);
     }
 
     private Telemetria datoDel(LocalDateTime fechaHora) {
@@ -146,8 +190,8 @@ class SaludDetectorStrategyImplTest {
                         MediaType.APPLICATION_JSON));
         SaludPredictResponseDTO sinDesvio = new SaludPredictResponseDTO();
         sinDesvio.setDesvioDetectado(false);
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(sinDesvio), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andRespond(enLote(objectMapper.writeValueAsString(sinDesvio)));
     }
 
     @SuppressWarnings("null")
@@ -164,8 +208,7 @@ class SaludDetectorStrategyImplTest {
 
         saludDetectorStrategy.process(lista, "corr-calib-1");
 
-        assertEquals(EstadoInferencia.COMPLETADO, t.getEstadoInferenciaSalud());
-        verify(telemetriaRepository).saveAll(anyList());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
         verify(telemetriaRepository, never()).findByCaravanaAndFechaHoraBetweenOrderByFechaHoraAsc(any(), any(), any());
         verify(alertaRepository, never()).save(any());
         verify(perfilReferenciaRepository, never()).save(any());
@@ -186,7 +229,7 @@ class SaludDetectorStrategyImplTest {
 
         saludDetectorStrategy.process(List.of(t), "corr-sin-datos");
 
-        assertEquals(EstadoInferencia.COMPLETADO, t.getEstadoInferenciaSalud());
+        verificarMarcadas(List.of(t), EstadoInferencia.COMPLETADO);
         verify(telemetriaRepository).findFirstByCaravanaAndFechaHoraGreaterThanEqualOrderByFechaHoraAsc(
                 t.getCaravana(), LocalDate.now().atStartOfDay());
         verify(telemetriaRepository, never()).findByCaravanaAndFechaHoraBetweenOrderByFechaHoraAsc(any(), any(), any());
@@ -218,7 +261,7 @@ class SaludDetectorStrategyImplTest {
         verify(telemetriaRepository).findByCaravanaAndFechaHoraBetweenOrderByFechaHoraAsc(
                 caravana, primerDato, primerDato.plusDays(7));
         verify(perfilReferenciaRepository).save(any());
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -325,8 +368,8 @@ class SaludDetectorStrategyImplTest {
                 .andRespond(withSuccess(objectMapper.writeValueAsString(
                         PerfilCalibracionResponseDTO.builder().perfil(Map.of("feature1", 1.0)).build()),
                         MediaType.APPLICATION_JSON));
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
-                .andRespond(withSuccess(sinDesvio(), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andRespond(enLote(sinDesvio()));
 
         saludDetectorStrategy.process(lista, "corr-calib-perdida");
 
@@ -352,7 +395,7 @@ class SaludDetectorStrategyImplTest {
 
         mockServer.verify(); // ningún request a ml-salud
         verify(perfilReferenciaRepository, never()).save(any());
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -370,9 +413,9 @@ class SaludDetectorStrategyImplTest {
         when(telemetriaRepository.findByCaravanaAndFechaHoraBetweenOrderByFechaHoraAsc(any(), any(), any()))
                 .thenReturn(calibracion7Dias(LocalDateTime.now().minusDays(7).plusMinutes(1), i -> i % 5 == 0));
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
-                .andExpect(jsonPath("$.perfil.feature1").value(1.0))
-                .andRespond(withSuccess(sinDesvio(), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items[0].perfil.feature1").value(1.0))
+                .andRespond(enLote(sinDesvio()));
 
         saludDetectorStrategy.process(lista, "corr-recalib-poca");
 
@@ -447,9 +490,9 @@ class SaludDetectorStrategyImplTest {
         predictResponse.setConfianzaModelo(0.95f);
         predictResponse.setPosibleCausa("Actividad reducida y aislamiento");
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         saludDetectorStrategy.process(lista, "corr-1");
 
@@ -457,9 +500,11 @@ class SaludDetectorStrategyImplTest {
         verify(alertaRepository).save(any());
         verify(publicadorDeAlertas).publicar(any(dev.vigia.backend.dto.ml.AlertaEventDTO.class));
 
-        // La telemetría procesada se marca como COMPLETADA
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
-        verify(telemetriaRepository).saveAll(anyList());
+        // La telemetría procesada se marca como COMPLETADA: las 288 lecturas leídas, en un UPDATE, con su rango
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(lista.get(0).getCaravana(),
+                lista.get(0).getFechaHora(), lista.get(287).getFechaHora(),
+                lista.stream().map(Telemetria::getId).toList(), EstadoInferencia.COMPLETADO);
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -499,9 +544,9 @@ class SaludDetectorStrategyImplTest {
         predictResponse.setConfianzaModelo(0.80f);
         predictResponse.setPosibleCausa("Enfermedad moderada / Cojera clínica");
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         saludDetectorStrategy.process(lista, "corr-sanitario");
 
@@ -565,9 +610,9 @@ class SaludDetectorStrategyImplTest {
         SaludPredictResponseDTO predictResponse = new SaludPredictResponseDTO();
         predictResponse.setDesvioDetectado(false);
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         saludDetectorStrategy.process(lista, "corr-2");
 
@@ -575,8 +620,7 @@ class SaludDetectorStrategyImplTest {
         verify(alertaRepository, never()).save(any());
         verify(publicadorDeAlertas, never()).publicar(any());
 
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
-        verify(telemetriaRepository).saveAll(anyList());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -601,13 +645,13 @@ class SaludDetectorStrategyImplTest {
         when(alertaRepository.existsByAnimalAndDisparadorAndTsGeneracionAfter(eq(animal), any(), any()))
                 .thenReturn(false);
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andRespond(withServerError());
 
         saludDetectorStrategy.process(lista, "corr-caido");
 
         mockServer.verify();
-        assertEquals(EstadoInferencia.PENDIENTE, lista.get(0).getEstadoInferenciaSalud());
+        verificarSinMarcar();
         verify(alertaRepository, never()).save(any());
     }
 
@@ -657,17 +701,17 @@ class SaludDetectorStrategyImplTest {
         conPerfilVigente(animal);
 
         // El slot 143 repite el moveState del 142 y queda a mitad de camino entre el 142 y el 144.
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
-                .andExpect(jsonPath("$.serie.length()").value(288))
-                .andExpect(jsonPath("$.serie[143].moveState").value(142 % 8))
-                .andExpect(jsonPath("$.serie[143].latitud").value(closeTo(-34.0 + 0.0001 * 143, 1e-9), Double.class))
-                .andExpect(jsonPath("$.serie[144].latitud").value(closeTo(-34.0 + 0.0001 * 144, 1e-9), Double.class))
-                .andRespond(withSuccess(sinDesvio(), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items[0].serie.length()").value(288))
+                .andExpect(jsonPath("$.items[0].serie[143].moveState").value(142 % 8))
+                .andExpect(jsonPath("$.items[0].serie[143].latitud").value(closeTo(-34.0 + 0.0001 * 143, 1e-9), Double.class))
+                .andExpect(jsonPath("$.items[0].serie[144].latitud").value(closeTo(-34.0 + 0.0001 * 144, 1e-9), Double.class))
+                .andRespond(enLote(sinDesvio()));
 
         saludDetectorStrategy.process(lista, "corr-un-perdido");
 
         mockServer.verify();
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -681,7 +725,7 @@ class SaludDetectorStrategyImplTest {
         saludDetectorStrategy.process(lista, "corr-poca-cobertura");
 
         mockServer.verify(); // ningún request a ml-salud
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -695,7 +739,7 @@ class SaludDetectorStrategyImplTest {
         saludDetectorStrategy.process(lista, "corr-hueco-largo");
 
         mockServer.verify();
-        assertEquals(EstadoInferencia.COMPLETADO, lista.get(0).getEstadoInferenciaSalud());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
     }
 
     @SuppressWarnings("null")
@@ -706,9 +750,9 @@ class SaludDetectorStrategyImplTest {
         List<Telemetria> lista = ventana24hs(animal, i -> i >= 100 && i < 112); // 12 slots: 60 min
         conPerfilVigente(animal);
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
-                .andExpect(jsonPath("$.serie.length()").value(288))
-                .andRespond(withSuccess(sinDesvio(), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items[0].serie.length()").value(288))
+                .andRespond(enLote(sinDesvio()));
 
         saludDetectorStrategy.process(lista, "corr-hueco-1h");
 
@@ -737,10 +781,10 @@ class SaludDetectorStrategyImplTest {
         }
         conPerfilVigente(animal);
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/salud/predict"))
-                .andExpect(jsonPath("$.serie.length()").value(288))
-                .andExpect(jsonPath("$.serie[0].latitud").value(closeTo(-34.0 + 0.0001 * 12, 1e-9), Double.class))
-                .andRespond(withSuccess(sinDesvio(), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items[0].serie.length()").value(288))
+                .andExpect(jsonPath("$.items[0].serie[0].latitud").value(closeTo(-34.0 + 0.0001 * 12, 1e-9), Double.class))
+                .andRespond(enLote(sinDesvio()));
 
         saludDetectorStrategy.process(lista, "corr-demo");
 
@@ -799,4 +843,81 @@ class SaludDetectorStrategyImplTest {
         assertEquals("Revisar al animal y realizar seguimiento clínico. Causa sospechada: no determinada.",
                 saludDetectorStrategy.buildAccionRecomendada(null, null));
     }
+
+    private SaludDetectorStrategyImpl.EvaluacionSalud evaluacion(long animalId) {
+        Animal animal = new Animal();
+        animal.setId(animalId);
+        List<Telemetria> ventana = crearVentana(animal, 3);
+        return new SaludDetectorStrategyImpl.EvaluacionSalud(animal, ventana, List.of(), ventana,
+                Map.of("feature1", 1.0), LocalDateTime.now().minusDays(1), "corr-" + animalId);
+    }
+
+    private Caravana caravanaDe(SaludDetectorStrategyImpl.EvaluacionSalud evaluacion) {
+        return evaluacion.telemetria().get(0).getCaravana();
+    }
+
+    @SuppressWarnings("null")
+    @Test
+    void testEvaluarLote_unaSolaLlamada_yCadaAnimalConSuResultado() {
+        var sano = evaluacion(10L);
+        var enfermo = evaluacion(11L);
+        var rechazado = evaluacion(12L);
+        var sinResultado = evaluacion(13L);
+        mockServer.expect(ExpectedCount.once(), requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items.length()").value(4))
+                .andExpect(jsonPath("$.items[1].id").value(11))
+                .andRespond(withSuccess("{\"resultados\": ["
+                        + "{\"id\": 10, \"desvio_detectado\": false, \"severidad\": 0, \"posible_causa\": null, \"confianza_modelo\": 0.9, \"error\": null},"
+                        + "{\"id\": 11, \"desvio_detectado\": true, \"severidad\": 3, \"posible_causa\": \"Cojera\", \"confianza_modelo\": 0.8, \"error\": null},"
+                        + "{\"id\": 12, \"error\": \"serie: debe tener exactamente 288 puntos\"}]}",
+                        MediaType.APPLICATION_JSON));
+        when(alertaRepository.save(any())).thenAnswer(inv -> {
+            dev.vigia.backend.model.Alerta a = inv.getArgument(0);
+            a.setId(99L);
+            return a;
+        });
+
+        saludDetectorStrategy.evaluarLote(List.of(sano, enfermo, rechazado, sinResultado));
+
+        mockServer.verify();
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(eq(caravanaDe(sano)), any(), any(), anyCollection(),
+                eq(EstadoInferencia.COMPLETADO));
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(eq(caravanaDe(enfermo)), any(), any(), anyCollection(),
+                eq(EstadoInferencia.COMPLETADO));
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(eq(caravanaDe(rechazado)), any(), any(),
+                anyCollection(), eq(EstadoInferencia.ERROR));
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(eq(caravanaDe(sinResultado)), any(), any(),
+                anyCollection(), eq(EstadoInferencia.ERROR));
+        verify(alertaRepository, times(1)).save(argThat(a -> a.getAnimal() == enfermo.animal()));
+        verify(publicadorDeAlertas, times(1)).publicar(any(dev.vigia.backend.dto.ml.AlertaEventDTO.class));
+    }
+
+    @SuppressWarnings("null")
+    @Test
+    void testEvaluarLote_mlSaludDegradado_todoElLoteQuedaPendiente() {
+        mockServer.expect(ExpectedCount.manyTimes(), requestTo(PREDICT_LOTE)).andRespond(withServerError());
+
+        saludDetectorStrategy.evaluarLote(List.of(evaluacion(20L), evaluacion(21L)));
+
+        verificarSinMarcar();
+        verify(alertaRepository, never()).save(any());
+    }
+
+
+    @SuppressWarnings("null")
+    @Test
+    void testEvaluarLote_rechazoDelLoteEntero_todosPasanAError() {
+        var a = evaluacion(30L);
+        var b = evaluacion(31L);
+        mockServer.expect(requestTo(PREDICT_LOTE)).andRespond(withBadRequest());
+
+        saludDetectorStrategy.evaluarLote(List.of(a, b));
+
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(eq(caravanaDe(a)), any(), any(), anyCollection(),
+                eq(EstadoInferencia.ERROR));
+        verify(telemetriaRepository).marcarEstadoInferenciaSalud(eq(caravanaDe(b)), any(), any(), anyCollection(),
+                eq(EstadoInferencia.ERROR));
+        verify(alertaRepository, never()).save(any());
+    }
+
 }

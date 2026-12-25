@@ -23,6 +23,18 @@ El modelo es **híbrido**: se calculan features estadísticas de desvío (z-scor
 
 Si `perfil_calibracion` no cubre los 7 días mínimos exigidos por RF03, el endpoint responde `422` (`Calibracion Insuficiente`) en vez de intentar predecir sobre un perfil inválido — es responsabilidad del backend no invocar este endpoint para un animal que todavía no completó su calibración.
 
+### Endpoint por lotes
+`POST /api/internal/ml/salud/predict/lote`: lo mismo que `/predict` para varias ventanas en una sola llamada. Es el que usa el job de salud del worker, un chunk por request. El bosque cuesta ~19 ms por llamada tanto con 1 ventana como con 50 (ver `tasks/plan-rendimiento-salud.md`).
+
+```json
+{ "items": [ { "id": 123, "serie": [ /* 288 puntos */ ], "perfil": { /* el de /perfil */ } } ] }
+```
+
+**Respuesta:** `{"resultados": [...]}`, en el orden de los ítems. Cada resultado trae su `id`, los campos de `/predict` y `error`.
+- **Ítem inválido:** si un ítem tiene datos que `/predict` rechazaría con 422 (serie de otro largo, perfil incompleto, puntos fuera de rango), vuelve con `error` y sin predicción, y los demás se evalúan igual.
+- **Sobre mal formado:** sin `items`, vacío, más de 200 ítems o un ítem sin `id` da `422`.
+- **Falla del servicio:** sin modelo o con un error al calcular, todo el lote da `503`.
+
 ## Desarrollo y Pruebas Locales
 
 1. Instalar dependencias:

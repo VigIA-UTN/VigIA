@@ -190,3 +190,92 @@ def test_internal_error():
     assert "Model failed" in data["mensaje"]
     assert data["trace_id"] == "err-123"
     assert response.headers["X-Correlation-ID"] == "err-123"
+
+
+# ---------------------------------------------------------------------
+# /api/internal/ml/salud/predict/lote
+# ---------------------------------------------------------------------
+
+LOTE = "/api/internal/ml/salud/predict/lote"
+
+
+def _item(id_, moveState=3):
+    return {"id": id_, **generate_payload(moveState)}
+
+
+def _filas_por_item(probas):
+    """predict_proba simulado: una fila distinta por ítem, en orden."""
+    main_app.model.predict_proba.side_effect = lambda X: np.array(probas[:len(X)])
+
+
+def test_lote_ok_un_solo_predict_en_orden():
+    _filas_por_item([[0.9, 0.05, 0.03, 0.02], [0.1, 0.1, 0.7, 0.1], [0.1, 0.1, 0.1, 0.7]])
+
+    response = client.post(LOTE, json={"items": [_item(11), _item(22), _item(33)]})
+
+    assert response.status_code == 200
+    resultados = response.json()["resultados"]
+    assert [r["id"] for r in resultados] == [11, 22, 33]
+    assert [r["severidad"] for r in resultados] == [0, 2, 3]
+    assert [r["desvio_detectado"] for r in resultados] == [False, True, True]
+    assert resultados[1]["posible_causa"] == "Enfermedad moderada / Cojera clínica"
+    assert resultados[2]["confianza_modelo"] == pytest.approx(0.7)
+    assert all(r["error"] is None for r in resultados)
+    assert main_app.model.predict_proba.call_count == 1
+    assert main_app.model.predict_proba.call_args[0][0].shape[0] == 3
+
+
+def test_lote_items_invalidos_no_frenan_a_los_demas():
+    _filas_por_item([[0.1, 0.1, 0.7, 0.1], [0.9, 0.05, 0.03, 0.02]])
+    corta = _item(2)
+    corta["serie"] = corta["serie"][:100]
+    sin_perfil = _item(3)
+    sin_perfil["perfil"] = {}
+    fuera_de_rango = _item(4)
+    fuera_de_rango["serie"][0]["moveState"] = 12
+
+    response = client.post(LOTE, json={"items": [_item(1), corta, sin_perfil, fuera_de_rango, _item(5)]})
+
+    assert response.status_code == 200
+    resultados = {r["id"]: r for r in response.json()["resultados"]}
+    assert resultados[1]["severidad"] == 2 and resultados[1]["error"] is None
+    assert resultados[5]["severidad"] == 0 and resultados[5]["error"] is None
+    assert "exactamente 288" in resultados[2]["error"] and resultados[2]["severidad"] is None
+    assert "perfil" in resultados[3]["error"]
+    assert "moveState" in resultados[4]["error"]
+    assert main_app.model.predict_proba.call_args[0][0].shape[0] == 2
+
+
+def test_lote_todos_invalidos_no_llama_al_modelo():
+    corta = _item(1)
+    corta["serie"] = corta["serie"][:10]
+
+    response = client.post(LOTE, json={"items": [corta]})
+
+    assert response.status_code == 200
+    assert response.json()["resultados"][0]["error"]
+    main_app.model.predict_proba.assert_not_called()
+
+
+@pytest.mark.parametrize("payload", [
+    {"items": []},
+    {"items": [{"id": i, "serie": [], "perfil": {}} for i in range(201)]},
+    {"items": [{"serie": [], "perfil": {}}]},  # sin id: no se puede devolver su resultado
+    {"serie": []},
+], ids=["vacio", "mas-del-tope", "sin-id", "sin-items"])
+def test_lote_sobre_mal_formado_es_422(payload):
+    response = client.post(LOTE, json=payload)
+    assert response.status_code == 422
+
+
+def test_lote_sin_modelo_es_503():
+    main_app.model = None
+    response = client.post(LOTE, json={"items": [_item(1)]})
+    assert response.status_code == 503
+
+
+def test_lote_falla_del_modelo_es_503():
+    main_app.model.predict_proba.side_effect = Exception("Model failed")
+    response = client.post(LOTE, json={"items": [_item(1), _item(2)]})
+    assert response.status_code == 503
+    assert "Model failed" in response.json()["mensaje"]

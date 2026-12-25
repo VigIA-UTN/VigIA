@@ -1,7 +1,7 @@
 package dev.vigia.backend.client;
 
-import dev.vigia.backend.dto.ml.CeloPredictResponseDTO;
-import dev.vigia.backend.dto.ml.PuntoTelemetriaDTO;
+import dev.vigia.backend.dto.ml.CeloPredictLoteRequestDTO;
+import dev.vigia.backend.dto.ml.CeloPredictLoteResponseDTO;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.extern.slf4j.Slf4j;
@@ -9,8 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
-import java.util.List;
 
 /**
  * Cliente de ml-celo. Circuit breaker y reintentos envuelven solo la llamada
@@ -33,20 +31,23 @@ public class MlCeloClient {
         this.restClient = restClient;
     }
 
+    /** Varias ventanas en una llamada (ver CeloDetectorStrategyImpl.evaluarLote). */
     @CircuitBreaker(name = "celoML")
-    @Retry(name = "celoML", fallbackMethod = "fallbackPredict")
+    @Retry(name = "celoML", fallbackMethod = "fallbackPredictLote")
     @SuppressWarnings("null")
-    public CeloPredictResponseDTO predict(List<PuntoTelemetriaDTO> serie, String correlationId) {
-        log.info("Llamando a microservicio de celo con correlationId: {}", correlationId);
+    public CeloPredictLoteResponseDTO predictLote(CeloPredictLoteRequestDTO request, String correlationId) {
+        log.info("Llamando a microservicio de celo (predict/lote, {} ítems) con correlationId: {}",
+                request.getItems().size(), correlationId);
         return restClient.post()
-                .uri("/api/internal/ml/celo/predict")
+                .uri("/api/internal/ml/celo/predict/lote")
                 .header("X-Correlation-ID", correlationId)
-                .body(serie)
+                .body(request)
                 .retrieve()
-                .body(CeloPredictResponseDTO.class);
+                .body(CeloPredictLoteResponseDTO.class);
     }
 
-    public CeloPredictResponseDTO fallbackPredict(List<PuntoTelemetriaDTO> serie, String correlationId, Throwable t) {
+    public CeloPredictLoteResponseDTO fallbackPredictLote(CeloPredictLoteRequestDTO request, String correlationId,
+            Throwable t) {
         throw MlClientes.errorDeServicio("ml-celo", correlationId, t);
     }
 }
