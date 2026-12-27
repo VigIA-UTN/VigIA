@@ -305,7 +305,7 @@ class SaludDetectorStrategyImplTest {
         perfil.setFechaCalculo(LocalDateTime.now().minusDays(31));
         perfil.setPerfilJson("{\"feature1\": 1.0}");
 
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
         when(telemetriaRepository.findByCaravanaAndFechaHoraBetweenOrderByFechaHoraAsc(any(), any(), any()))
                 .thenReturn(calibracion7Dias(LocalDateTime.now().minusDays(7), i -> false));
         when(perfilReferenciaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -409,7 +409,7 @@ class SaludDetectorStrategyImplTest {
         perfil.setAnimal(animal);
         perfil.setFechaCalculo(LocalDateTime.now().minusDays(31));
         perfil.setPerfilJson("{\"feature1\": 1.0}");
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
         when(telemetriaRepository.findByCaravanaAndFechaHoraBetweenOrderByFechaHoraAsc(any(), any(), any()))
                 .thenReturn(calibracion7Dias(LocalDateTime.now().minusDays(7).plusMinutes(1), i -> i % 5 == 0));
 
@@ -475,7 +475,7 @@ class SaludDetectorStrategyImplTest {
         perfil.setFechaCalculo(LocalDateTime.now().minusDays(1));
         perfil.setPerfilJson("{\"feature1\": 1.0}");
 
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
         when(alertaRepository.existsByAnimalAndDisparadorAndTsGeneracionAfter(eq(animal), any(), any()))
                 .thenReturn(false);
         when(alertaRepository.save(any())).thenAnswer(inv -> {
@@ -529,7 +529,7 @@ class SaludDetectorStrategyImplTest {
                 + "\"quarter_distancia_mean\":[10.0,10.0,10.0,10.0],"
                 + "\"quarter_distancia_std\":[2.0,2.0,2.0,2.0]}");
 
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
         when(alertaRepository.existsByAnimalAndDisparadorAndTsGeneracionAfter(eq(animal), any(), any()))
                 .thenReturn(false);
         when(alertaRepository.save(any())).thenAnswer(inv -> {
@@ -603,7 +603,7 @@ class SaludDetectorStrategyImplTest {
         perfil.setFechaCalculo(LocalDateTime.now().minusDays(1));
         perfil.setPerfilJson("{\"feature1\": 1.0}");
 
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
         when(alertaRepository.existsByAnimalAndDisparadorAndTsGeneracionAfter(eq(animal), any(), any()))
                 .thenReturn(false);
 
@@ -641,7 +641,7 @@ class SaludDetectorStrategyImplTest {
         perfil.setFechaCalculo(LocalDateTime.now().minusDays(1));
         perfil.setPerfilJson("{\"feature1\": 1.0}");
 
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
         when(alertaRepository.existsByAnimalAndDisparadorAndTsGeneracionAfter(eq(animal), any(), any()))
                 .thenReturn(false);
 
@@ -685,7 +685,7 @@ class SaludDetectorStrategyImplTest {
         perfil.setAnimal(animal);
         perfil.setFechaCalculo(LocalDateTime.now().minusDays(1));
         perfil.setPerfilJson("{\"feature1\": 1.0}");
-        when(perfilReferenciaRepository.findByAnimal(animal)).thenReturn(Optional.of(perfil));
+        animal.setPerfilReferencia(perfil);
     }
 
     private String sinDesvio() throws Exception {

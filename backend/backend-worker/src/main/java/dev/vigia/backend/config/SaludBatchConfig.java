@@ -17,16 +17,12 @@ import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.item.ItemProcessor;
 import org.springframework.batch.item.ItemWriter;
-import org.springframework.batch.item.data.RepositoryItemReader;
-import org.springframework.batch.item.data.builder.RepositoryItemReaderBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.domain.Sort;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,14 +57,9 @@ public class SaludBatchConfig {
     }
 
     @Bean
-    @SuppressWarnings("null")
-    public RepositoryItemReader<Caravana> caravanaItemReaderSalud() {
-        return new RepositoryItemReaderBuilder<Caravana>()
-                .name("caravanaItemReaderSalud")
-                .repository(caravanaRepository)
-                .methodName("findByActivoTrue")
-                .sorts(Collections.singletonMap("id", Sort.Direction.ASC))
-                .build();
+    public CaravanasActivasReader caravanaItemReaderSalud() {
+        // Una página por chunk: se lee dentro de la transacción del chunk que la usa.
+        return new CaravanasActivasReader(caravanaRepository, "caravanaItemReaderSalud", tamanoChunk);
     }
 
     @Bean
@@ -79,20 +70,17 @@ public class SaludBatchConfig {
             // caravana lee lo que escribieron las otras (RNF01; ver FlushPorChunkIT).
             entityManager.setFlushMode(FlushModeType.COMMIT);
             LocalDateTime hace24h = LocalDateTime.now().minusHours(24);
+            // Una sola consulta: las 24 h traen el estado de cada lectura, y "hay algo pendiente" se ve acá.
+            List<Telemetria> todaLaTelemetria = telemetriaRepository
+                    .findByCaravanaAndFechaHoraAfterOrderByFechaHoraAsc(caravana, hace24h);
             // Usa el flag de "pendiente" propio de salud (estado_inferencia_salud),
             // no el de celo: comparten Telemetria pero cada pipeline necesita
             // saber por su cuenta que telemetria ya miro, si no el job que
             // corra primero en el ciclo (celo) se "come" el pendiente del otro.
-            List<Telemetria> telemetriaPendiente = telemetriaRepository
-                    .findByCaravanaAndEstadoInferenciaSaludAndFechaHoraAfter(
-                            caravana, EstadoInferencia.PENDIENTE, hace24h);
-
-            if (telemetriaPendiente.isEmpty()) {
+            if (todaLaTelemetria.stream().noneMatch(t -> t.getEstadoInferenciaSalud() == EstadoInferencia.PENDIENTE)) {
                 return null; // nada que evaluar: Spring Batch no la pasa al writer
             }
             String correlationId = UUID.randomUUID().toString();
-            List<Telemetria> todaLaTelemetria = telemetriaRepository
-                    .findByCaravanaAndFechaHoraAfterOrderByFechaHoraAsc(caravana, hace24h);
             // Vacío si no hay que predecir (en calibración, con alerta reciente, etc.): ya quedó marcada.
             return saludDetectorStrategy.preparar(todaLaTelemetria, correlationId).orElse(null);
         };

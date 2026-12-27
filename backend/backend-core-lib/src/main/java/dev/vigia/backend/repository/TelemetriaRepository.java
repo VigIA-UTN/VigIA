@@ -16,12 +16,6 @@ import java.util.Optional;
 public interface TelemetriaRepository extends JpaRepository<Telemetria, Long> {
         List<Telemetria> findByEstadoInferenciaCelo(EstadoInferencia estadoInferenciaCelo);
 
-        List<Telemetria> findByCaravanaAndEstadoInferenciaCeloAndFechaHoraAfter(Caravana caravana,
-                        EstadoInferencia estadoInferenciaCelo, LocalDateTime fechaHora);
-
-        List<Telemetria> findByCaravanaAndEstadoInferenciaSaludAndFechaHoraAfter(Caravana caravana,
-                        EstadoInferencia estadoInferenciaSalud, LocalDateTime fechaHora);
-
         /**
          * Pasa a {@code estado} las lecturas de salud todavía PENDIENTE de {@code ids}, en un solo UPDATE: el job de
          * salud marcaba ~72 filas por animal de a una (31 % de la pasada; ver tasks/plan-rendimiento-salud.md). Sin

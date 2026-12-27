@@ -194,7 +194,8 @@ public class SaludDetectorStrategyImpl implements DetectorStrategy {
             return sinEvaluar(telemetriaList);
         }
 
-        Optional<PerfilReferencia> perfilExistente = perfilReferenciaRepository.findByAnimal(animal);
+        // Viene con la página del reader (ver CaravanaRepository): sin una consulta más por animal.
+        Optional<PerfilReferencia> perfilExistente = Optional.ofNullable(animal.getPerfilReferencia());
 
         PerfilReferencia perfilReferencia;
         if (perfilExistente.isEmpty()) {
