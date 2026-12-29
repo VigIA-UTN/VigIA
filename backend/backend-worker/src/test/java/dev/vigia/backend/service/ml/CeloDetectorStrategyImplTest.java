@@ -1,6 +1,8 @@
 package dev.vigia.backend.service.ml;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.vigia.backend.client.MlCeloClient;
 import dev.vigia.backend.client.MlServicioDegradadoException;
 import dev.vigia.backend.dto.ml.AlertaEventDTO;
@@ -29,7 +31,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import dev.vigia.backend.mensajeria.PublicadorDeAlertas;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpRequest;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
@@ -41,11 +46,14 @@ import java.time.format.DateTimeFormatter;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -84,11 +92,55 @@ class CeloDetectorStrategyImplTest {
                 60);
     }
 
+    private static final String PREDICT_LOTE = "http://localhost:8000/api/internal/ml/celo/predict/lote";
+
+    private long siguienteId = 1;
+
+    /** La respuesta de /predict, en el formato de /predict/lote, con el id del único ítem del request. */
+    private ResponseCreator enLote(String prediccionJson) {
+        return request -> {
+            JsonNode item = objectMapper.readTree(((MockClientHttpRequest) request).getBodyAsString())
+                    .path("items").get(0);
+            ObjectNode resultado = (ObjectNode) objectMapper.readTree(prediccionJson);
+            resultado.set("id", item.get("id"));
+            resultado.putNull("error");
+            return withSuccess("{\"resultados\": [" + resultado + "]}", MediaType.APPLICATION_JSON)
+                    .createResponse(request);
+        };
+    }
+
+    private CeloDetectorStrategyImpl.EvaluacionCelo evaluacion(Animal animal) {
+        List<Telemetria> ventana = ventana24h(animal, 288);
+        Caravana caravana = ventana.get(0).getCaravana();
+        return new CeloDetectorStrategyImpl.EvaluacionCelo(caravana, animal, ventana, List.of(),
+                "corr-" + animal.getId());
+    }
+
+    private Animal animal(long id) {
+        Animal animal = new Animal();
+        animal.setId(id);
+        return animal;
+    }
+
+    /** Un solo UPDATE con el estado, sin saveAll; las entidades no se tocan (Hibernate mandaría un UPDATE por fila). */
+    private void verificarMarcadas(List<Telemetria> lista, EstadoInferencia estado) {
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(any(), any(), any(), anyCollection(), eq(estado));
+        verify(telemetriaRepository, never()).saveAll(anyList());
+        assertTrue(lista.stream().allMatch(t -> t.getEstadoInferenciaCelo() == EstadoInferencia.PENDIENTE));
+    }
+
+    private void verificarSinMarcar() {
+        verify(telemetriaRepository, never()).marcarEstadoInferenciaCelo(any(), any(), any(), anyCollection(), any());
+        verify(telemetriaRepository, never()).saveAll(anyList());
+    }
+
     private Telemetria crearTelemetria(Animal animal, Double lat, Double lon, Integer moveState, EstadoInferencia estado) {
         Caravana caravana = new Caravana();
+        caravana.setId(siguienteId++);
         caravana.setAnimal(animal);
 
         Telemetria t = new Telemetria();
+        t.setId(siguienteId++);
         t.setCaravana(caravana);
         t.setEstadoInferenciaCelo(estado);
         t.setMoveState(moveState);
@@ -104,11 +156,13 @@ class CeloDetectorStrategyImplTest {
      */
     private List<Telemetria> ventana24h(Animal animal, int lecturas) {
         Caravana caravana = new Caravana();
+        caravana.setId(siguienteId++);
         caravana.setAnimal(animal);
         LocalDateTime desde = LocalDateTime.now().minusHours(24);
         List<Telemetria> lista = new ArrayList<>();
         for (int i = 0; i < lecturas; i++) {
             Telemetria t = new Telemetria();
+            t.setId(siguienteId++);
             t.setCaravana(caravana);
             t.setEstadoInferenciaCelo(EstadoInferencia.PENDIENTE);
             t.setMoveState(i % 10);
@@ -140,8 +194,7 @@ class CeloDetectorStrategyImplTest {
         celoDetectorStrategy.process(ventana, "corr-macho");
 
         mockServer.verify(); // ninguna llamada a ml-celo
-        assertTrue(ventana.stream().allMatch(t -> t.getEstadoInferenciaCelo() == EstadoInferencia.COMPLETADO));
-        verify(telemetriaRepository).saveAll(anyList());
+        verificarMarcadas(ventana, EstadoInferencia.COMPLETADO);
         verify(alertaRepository, never()).save(any());
         verify(estadoReproductivoRepository, never()).save(any());
         verify(publicadorDeAlertas, never()).publicar(any());
@@ -164,14 +217,10 @@ class CeloDetectorStrategyImplTest {
         celoDetectorStrategy.process(lista, "corr-cooldown");
 
         mockServer.verify(); // No se realizan llamadas HTTP
-        assertEquals(EstadoInferencia.COMPLETADO, t1.getEstadoInferenciaCelo());
-        assertEquals(EstadoInferencia.COMPLETADO, t2.getEstadoInferenciaCelo());
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<Telemetria>> captor = ArgumentCaptor.forClass(List.class);
-        verify(telemetriaRepository).saveAll(captor.capture());
-        assertEquals(1, captor.getValue().size(), "Solo las telemetrías originalmente pendientes deben guardarse");
-        assertSame(t1, captor.getValue().get(0));
+        // Solo las telemetrías originalmente pendientes se marcan, con su rango de fechas.
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(t1.getCaravana(), t1.getFechaHora(), t1.getFechaHora(),
+                List.of(t1.getId()), EstadoInferencia.COMPLETADO);
+        verify(telemetriaRepository, never()).saveAll(anyList());
 
         verify(alertaRepository, never()).save(any());
         verify(estadoReproductivoRepository, never()).save(any());
@@ -197,16 +246,15 @@ class CeloDetectorStrategyImplTest {
                 .ventanaOptimaHoras(0)
                 .build();
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header("X-Correlation-ID", "corr-no-celo"))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andExpect(header("X-Correlation-ID", org.hamcrest.Matchers.notNullValue())) // el del lote, uno nuevo por llamada
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-no-celo");
 
         mockServer.verify();
-        assertEquals(EstadoInferencia.COMPLETADO, t.getEstadoInferenciaCelo());
-        verify(telemetriaRepository).saveAll(anyList());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
 
         verify(alertaRepository, never()).save(any());
         verify(estadoReproductivoRepository, never()).save(any());
@@ -245,18 +293,17 @@ class CeloDetectorStrategyImplTest {
                 .ventanaOptimaHoras(18)
                 .build();
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header("X-Correlation-ID", "corr-celo-ok"))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andExpect(header("X-Correlation-ID", org.hamcrest.Matchers.notNullValue()))
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-celo-ok");
 
         mockServer.verify();
 
         // 1. Verificar telemetría
-        assertEquals(EstadoInferencia.COMPLETADO, t.getEstadoInferenciaCelo());
-        verify(telemetriaRepository).saveAll(anyList());
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
 
         // 2. Verificar persistencia de Alerta
         ArgumentCaptor<Alerta> alertaCaptor = ArgumentCaptor.forClass(Alerta.class);
@@ -332,9 +379,9 @@ class CeloDetectorStrategyImplTest {
                 .ventanaOptimaHoras(12)
                 .build();
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-sin-historial");
 
@@ -371,10 +418,10 @@ class CeloDetectorStrategyImplTest {
                 .build();
 
         // Las 3 lecturas incompletas no se mandan: quedan las 288 válidas
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(jsonPath("$.length()").value(288))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andExpect(jsonPath("$.items[0].serie.length()").value(288))
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-filtrado");
 
@@ -393,13 +440,14 @@ class CeloDetectorStrategyImplTest {
                 eq(animal), eq(Alerta.TIPO_CELO), any(LocalDateTime.class)))
                 .thenReturn(false);
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andRespond(withServerError());
 
         assertDoesNotThrow(() -> celoDetectorStrategy.process(lista, "corr-caido"));
 
         mockServer.verify();
         assertEquals(EstadoInferencia.PENDIENTE, t.getEstadoInferenciaCelo());
+        verificarSinMarcar();
         verify(alertaRepository, never()).save(any());
     }
 
@@ -421,10 +469,10 @@ class CeloDetectorStrategyImplTest {
                 .ventanaOptimaHoras(0)
                 .build();
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
-                .andExpect(jsonPath("$.length()").value(288))
-                .andExpect(jsonPath("$[0].moveState").value(2))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items[0].serie.length()").value(288))
+                .andExpect(jsonPath("$.items[0].serie[0].moveState").value(2))
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-recorte");
 
@@ -446,7 +494,7 @@ class CeloDetectorStrategyImplTest {
         celoDetectorStrategy.process(lista, "corr-sin-cobertura");
 
         mockServer.verify(); // No se realizan llamadas HTTP
-        lista.forEach(t -> assertEquals(EstadoInferencia.COMPLETADO, t.getEstadoInferenciaCelo()));
+        verificarMarcadas(lista, EstadoInferencia.COMPLETADO);
         verify(alertaRepository, never()).save(any());
     }
 
@@ -468,11 +516,11 @@ class CeloDetectorStrategyImplTest {
                 .ventanaOptimaHoras(0)
                 .build();
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
-                .andExpect(jsonPath("$.length()").value(288))
+        mockServer.expect(requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items[0].serie.length()").value(288))
                 // el slot 150 repite el moveState de la lectura anterior (i = 149)
-                .andExpect(jsonPath("$[150].moveState").value(149 % 10))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andExpect(jsonPath("$.items[0].serie[150].moveState").value(149 % 10))
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-hueco");
 
@@ -491,7 +539,19 @@ class CeloDetectorStrategyImplTest {
                 new MlServicioDegradadoException("ml-celo degradado", new RuntimeException("Timeout")));
 
         assertEquals(EstadoInferencia.PENDIENTE, t1.getEstadoInferenciaCelo());
-        verify(telemetriaRepository, never()).saveAll(anyList());
+        verificarSinMarcar();
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void testRegistrarFalla_noDegradado_pasaAErrorEnUnSoloUpdate() {
+        Animal animal = new Animal();
+        animal.setId(50L);
+        List<Telemetria> lista = ventana24h(animal, 288);
+
+        celoDetectorStrategy.registrarFalla(lista, "corr-422", new IllegalStateException("datos inválidos"));
+
+        verificarMarcadas(lista, EstadoInferencia.ERROR);
     }
 
     @Test
@@ -520,14 +580,77 @@ class CeloDetectorStrategyImplTest {
                 .ventanaOptimaHoras(12)
                 .build();
 
-        mockServer.expect(requestTo("http://localhost:8000/api/internal/ml/celo/predict"))
+        mockServer.expect(requestTo(PREDICT_LOTE))
                 .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(objectMapper.writeValueAsString(predictResponse), MediaType.APPLICATION_JSON));
+                .andRespond(enLote(objectMapper.writeValueAsString(predictResponse)));
 
         celoDetectorStrategy.process(lista, "corr-anestro-no-bloquea");
 
         mockServer.verify();
         verify(alertaRepository).save(any(Alerta.class));
         verify(publicadorDeAlertas).publicar(any());
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void testEvaluarLote_unaSolaLlamada_yCadaCaravanaConSuResultado() {
+        var sinCelo = evaluacion(animal(60L));
+        var enCelo = evaluacion(animal(61L));
+        var rechazada = evaluacion(animal(62L));
+        var sinResultado = evaluacion(animal(63L));
+        mockServer.expect(ExpectedCount.once(), requestTo(PREDICT_LOTE))
+                .andExpect(jsonPath("$.items.length()").value(4))
+                .andExpect(jsonPath("$.items[1].id").value(enCelo.caravana().getId()))
+                .andRespond(withSuccess("{\"resultados\": ["
+                        + "{\"id\": " + sinCelo.caravana().getId() + ", \"evento_celo\": false, \"confianza_modelo\": 0.1, \"ventana_optima_horas\": 0, \"error\": null},"
+                        + "{\"id\": " + enCelo.caravana().getId() + ", \"evento_celo\": true, \"confianza_modelo\": 0.95, \"ventana_optima_horas\": 12, \"error\": null},"
+                        + "{\"id\": " + rechazada.caravana().getId() + ", \"evento_celo\": null, \"confianza_modelo\": null, \"ventana_optima_horas\": null, \"error\": \"serie: debe tener exactamente 288 puntos\"}]}",
+                        MediaType.APPLICATION_JSON));
+        when(alertaRepository.save(any(Alerta.class))).thenAnswer(inv -> {
+            Alerta a = inv.getArgument(0);
+            a.setId(77L);
+            return a;
+        });
+
+        celoDetectorStrategy.evaluarLote(List.of(sinCelo, enCelo, rechazada, sinResultado));
+
+        mockServer.verify();
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(eq(sinCelo.caravana()), any(), any(), anyCollection(),
+                eq(EstadoInferencia.COMPLETADO));
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(eq(enCelo.caravana()), any(), any(), anyCollection(),
+                eq(EstadoInferencia.COMPLETADO));
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(eq(rechazada.caravana()), any(), any(),
+                anyCollection(), eq(EstadoInferencia.ERROR));
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(eq(sinResultado.caravana()), any(), any(),
+                anyCollection(), eq(EstadoInferencia.ERROR));
+        verify(alertaRepository, times(1)).save(argThat(a -> a.getAnimal() == enCelo.animal()));
+        verify(publicadorDeAlertas, times(1)).publicar(any(AlertaEventDTO.class));
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void testEvaluarLote_mlCeloDegradado_todoElLoteQuedaPendiente() {
+        mockServer.expect(ExpectedCount.manyTimes(), requestTo(PREDICT_LOTE)).andRespond(withServerError());
+
+        celoDetectorStrategy.evaluarLote(List.of(evaluacion(animal(70L)), evaluacion(animal(71L))));
+
+        verificarSinMarcar();
+        verify(alertaRepository, never()).save(any());
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void testEvaluarLote_rechazoDelLoteEntero_todasPasanAError() {
+        var a = evaluacion(animal(80L));
+        var b = evaluacion(animal(81L));
+        mockServer.expect(requestTo(PREDICT_LOTE)).andRespond(withBadRequest());
+
+        celoDetectorStrategy.evaluarLote(List.of(a, b));
+
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(eq(a.caravana()), any(), any(), anyCollection(),
+                eq(EstadoInferencia.ERROR));
+        verify(telemetriaRepository).marcarEstadoInferenciaCelo(eq(b.caravana()), any(), any(), anyCollection(),
+                eq(EstadoInferencia.ERROR));
+        verify(alertaRepository, never()).save(any());
     }
 }

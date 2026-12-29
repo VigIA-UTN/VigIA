@@ -56,3 +56,17 @@ def test_misma_confianza(cliente, tipo, confianza):
 def test_no_usa_predict(cliente):
     with patch.object(main_app.model, "predict", side_effect=AssertionError("predict() arma un pipeline por llamada")):
         assert cliente.post(ENDPOINT, json=ventana("normal")).status_code == 200
+
+
+def test_lote_igual_a_predict_de_a_uno(cliente):
+    series = [ventana("celo", seed=s) for s in range(3)] + [ventana("normal", seed=s, d=s) for s in range(3)]
+    de_a_uno = [cliente.post(ENDPOINT, json=serie).json() for serie in series]
+
+    respuesta = cliente.post(ENDPOINT + "/lote", json={"items": [{"id": i, "serie": s} for i, s in enumerate(series)]})
+
+    assert respuesta.status_code == 200
+    for i, (resultado, esperado) in enumerate(zip(respuesta.json()["resultados"], de_a_uno)):
+        assert resultado["id"] == i and resultado["error"] is None
+        assert resultado["evento_celo"] == esperado["evento_celo"]
+        assert resultado["ventana_optima_horas"] == esperado["ventana_optima_horas"]
+        assert resultado["confianza_modelo"] == pytest.approx(esperado["confianza_modelo"], abs=1e-5)

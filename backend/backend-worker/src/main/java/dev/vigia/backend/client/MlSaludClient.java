@@ -2,8 +2,8 @@ package dev.vigia.backend.client;
 
 import dev.vigia.backend.dto.ml.PerfilCalibracionRequestDTO;
 import dev.vigia.backend.dto.ml.PerfilCalibracionResponseDTO;
-import dev.vigia.backend.dto.ml.SaludPredictRequestDTO;
-import dev.vigia.backend.dto.ml.SaludPredictResponseDTO;
+import dev.vigia.backend.dto.ml.SaludPredictLoteRequestDTO;
+import dev.vigia.backend.dto.ml.SaludPredictLoteResponseDTO;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 /**
- * Cliente de ml-salud (cálculo de perfil de referencia y predicción). Circuit
+ * Cliente de ml-salud (cálculo de perfil de referencia y predicción por lotes). Circuit
  * breaker y reintentos envuelven solo cada llamada HTTP; si persiste el fallo (timeout, 5xx, circuito abierto)
  * lanza {@link MlServicioDegradadoException}.
  */
@@ -34,17 +34,19 @@ public class MlSaludClient {
         this.restClient = restClient;
     }
 
+    /** Varias ventanas en una llamada (ver SaludDetectorStrategyImpl.evaluarLote). Misma resiliencia que calcularPerfil. */
     @CircuitBreaker(name = "saludML")
-    @Retry(name = "saludML", fallbackMethod = "fallbackPredict")
+    @Retry(name = "saludML", fallbackMethod = "fallbackPredictLote")
     @SuppressWarnings("null")
-    public SaludPredictResponseDTO predict(SaludPredictRequestDTO request, String correlationId) {
-        log.info("Llamando a microservicio de salud (predict) con correlationId: {}", correlationId);
+    public SaludPredictLoteResponseDTO predictLote(SaludPredictLoteRequestDTO request, String correlationId) {
+        log.info("Llamando a microservicio de salud (predict/lote, {} ítems) con correlationId: {}",
+                request.getItems().size(), correlationId);
         return restClient.post()
-                .uri("/api/internal/ml/salud/predict")
+                .uri("/api/internal/ml/salud/predict/lote")
                 .header("X-Correlation-ID", correlationId)
                 .body(request)
                 .retrieve()
-                .body(SaludPredictResponseDTO.class);
+                .body(SaludPredictLoteResponseDTO.class);
     }
 
     @CircuitBreaker(name = "saludML")
@@ -59,7 +61,8 @@ public class MlSaludClient {
                 .body(PerfilCalibracionResponseDTO.class);
     }
 
-    public SaludPredictResponseDTO fallbackPredict(SaludPredictRequestDTO request, String correlationId, Throwable t) {
+    public SaludPredictLoteResponseDTO fallbackPredictLote(SaludPredictLoteRequestDTO request, String correlationId,
+            Throwable t) {
         throw MlClientes.errorDeServicio("ml-salud", correlationId, t);
     }
 

@@ -1,9 +1,10 @@
 package dev.vigia.backend.client;
 
 import dev.vigia.backend.deteccion.MlSimulado;
+import dev.vigia.backend.dto.ml.CeloPredictLoteRequestDTO;
 import dev.vigia.backend.dto.ml.CeloPredictResponseDTO;
 import dev.vigia.backend.dto.ml.PerfilCalibracionRequestDTO;
-import dev.vigia.backend.dto.ml.SaludPredictRequestDTO;
+import dev.vigia.backend.dto.ml.SaludPredictLoteRequestDTO;
 import dev.vigia.backend.dto.ml.SaludPredictResponseDTO;
 import dev.vigia.backend.dto.ml.geo.GeoAnalyzeRequestDTO;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -53,13 +54,17 @@ class ContratoMlClientesTest {
 
     private static final MlSimulado ML = new MlSimulado();
 
-    private static final String CELO_OK = "{\"evento_celo\": true, \"confianza_modelo\": 0.91, \"ventana_optima_horas\": 12}";
-    private static final String SALUD_OK =
-            "{\"desvio_detectado\": true, \"severidad\": 2, \"posible_causa\": \"Inapetencia\", \"confianza_modelo\": 0.8}";
+    private static final String CELO_OK = "{\"resultados\": [{\"id\": 1, \"evento_celo\": true, \"confianza_modelo\": 0.91, "
+            + "\"ventana_optima_horas\": 12, \"error\": null}]}";
+    private static final String SALUD_OK = "{\"resultados\": [{\"id\": 1, \"desvio_detectado\": true, \"severidad\": 2, "
+            + "\"posible_causa\": \"Inapetencia\", \"confianza_modelo\": 0.8, \"error\": null}]}";
     private static final String ERROR = "{\"error\": \"Simulado\", \"mensaje\": \"falla simulada\"}";
 
     @Autowired
     private MlCeloClient mlCeloClient;
+
+    private static final SaludPredictLoteRequestDTO LOTE = SaludPredictLoteRequestDTO.builder().items(List.of()).build();
+    private static final CeloPredictLoteRequestDTO LOTE_CELO = CeloPredictLoteRequestDTO.builder().items(List.of()).build();
 
     @Autowired
     private MlSaludClient mlSaludClient;
@@ -89,25 +94,26 @@ class ContratoMlClientesTest {
     @Test
     @DisplayName("INT02-04 - ml-celo responde en 1500 ms - Respuesta mapeada, sin reintento ni timeout")
     void INT02_04_celoRespondeAntesDelTimeout() throws Exception {
-        ML.responder(MlSimulado.CELO_PREDICT, 200, CELO_OK, 1500);
+        ML.responder(MlSimulado.CELO_PREDICT_LOTE, 200, CELO_OK, 1500);
 
-        Medicion<CeloPredictResponseDTO> m = medir(() -> mlCeloClient.predict(List.of(), "corr-int02-04"));
+        Medicion<CeloPredictResponseDTO> m = medir(
+                () -> mlCeloClient.predictLote(LOTE_CELO, "corr-int02-04").getResultados().get(0).getPrediccion());
 
         assertThat(m.resultado().isEventoCelo()).isTrue();
         assertThat(m.resultado().getConfianzaModelo()).isEqualTo(0.91f);
         assertThat(m.resultado().getVentanaOptimaHoras()).isEqualTo(12);
-        assertThat(ML.llamadas(MlSimulado.CELO_PREDICT)).isEqualTo(1);
+        assertThat(ML.llamadas(MlSimulado.CELO_PREDICT_LOTE)).isEqualTo(1);
         assertThat(m.ms()).isBetween(1500L, 1999L);
     }
 
     @Test
     @DisplayName("INT02-05 - ml-celo tarda más de 2000 ms - Corta a los 2000 ms, reintenta una vez y aplica el fallback")
     void INT02_05_celoSuperaElTimeout() {
-        ML.responder(MlSimulado.CELO_PREDICT, 200, CELO_OK, 2600);
+        ML.responder(MlSimulado.CELO_PREDICT_LOTE, 200, CELO_OK, 2600);
 
-        long ms = medirFalla(() -> mlCeloClient.predict(List.of(), "corr-int02-05"), MlServicioDegradadoException.class);
+        long ms = medirFalla(() -> mlCeloClient.predictLote(LOTE_CELO, "corr-int02-05"), MlServicioDegradadoException.class);
 
-        assertThat(ML.llamadas(MlSimulado.CELO_PREDICT)).isEqualTo(2);
+        assertThat(ML.llamadas(MlSimulado.CELO_PREDICT_LOTE)).isEqualTo(2);
         // Dos intentos de 2000 ms y 500 ms de espera entre ellos; nunca llega a esperar la respuesta de 2600 ms.
         assertThat(ms).isBetween(4500L, 5400L);
     }
@@ -115,27 +121,27 @@ class ContratoMlClientesTest {
     @Test
     @DisplayName("INT02-06 - ml-salud responde en 3500 ms - Respuesta mapeada, sin reintento ni timeout")
     void INT02_06_saludRespondeAntesDelTimeout() throws Exception {
-        ML.responder(MlSimulado.SALUD_PREDICT, 200, SALUD_OK, 3500);
+        ML.responder(MlSimulado.SALUD_PREDICT_LOTE, 200, SALUD_OK, 3500);
 
         Medicion<SaludPredictResponseDTO> m = medir(
-                () -> mlSaludClient.predict(SaludPredictRequestDTO.builder().build(), "corr-int02-06"));
+                () -> mlSaludClient.predictLote(LOTE, "corr-int02-06").getResultados().get(0).getPrediccion());
 
         assertThat(m.resultado().isDesvioDetectado()).isTrue();
         assertThat(m.resultado().getSeveridad()).isEqualTo(2);
         assertThat(m.resultado().getPosibleCausa()).isEqualTo("Inapetencia");
-        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT)).isEqualTo(1);
+        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT_LOTE)).isEqualTo(1);
         assertThat(m.ms()).isBetween(3500L, 3999L);
     }
 
     @Test
     @DisplayName("INT02-07 - ml-salud tarda más de 4000 ms - Corta a los 4000 ms, reintenta una vez y aplica el fallback")
     void INT02_07_saludSuperaElTimeout() {
-        ML.responder(MlSimulado.SALUD_PREDICT, 200, SALUD_OK, 4600);
+        ML.responder(MlSimulado.SALUD_PREDICT_LOTE, 200, SALUD_OK, 4600);
 
-        long ms = medirFalla(() -> mlSaludClient.predict(SaludPredictRequestDTO.builder().build(), "corr-int02-07"),
+        long ms = medirFalla(() -> mlSaludClient.predictLote(LOTE, "corr-int02-07"),
                 MlServicioDegradadoException.class);
 
-        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT)).isEqualTo(2);
+        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT_LOTE)).isEqualTo(2);
         // Dos intentos de 4000 ms y 500 ms de espera entre ellos.
         assertThat(ms).isBetween(8500L, 9400L);
     }
@@ -145,23 +151,23 @@ class ContratoMlClientesTest {
     @Test
     @DisplayName("INT02-08 - ml-salud responde 503 - Reintenta una vez: si se recupera usa la respuesta, si no aplica el fallback")
     void INT02_08_503ReintentaUnaVez() {
-        ML.responderUnaVez(MlSimulado.SALUD_PREDICT, 503, ERROR);
-        ML.responder(MlSimulado.SALUD_PREDICT, SALUD_OK);
+        ML.responderUnaVez(MlSimulado.SALUD_PREDICT_LOTE, 503, ERROR);
+        ML.responder(MlSimulado.SALUD_PREDICT_LOTE, SALUD_OK);
 
-        SaludPredictResponseDTO recuperada = mlSaludClient.predict(SaludPredictRequestDTO.builder().build(),
-                "corr-int02-08a");
+        SaludPredictResponseDTO recuperada = mlSaludClient.predictLote(LOTE, "corr-int02-08a")
+                .getResultados().get(0).getPrediccion();
 
         assertThat(recuperada.isDesvioDetectado()).isTrue();
-        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT)).isEqualTo(2);
+        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT_LOTE)).isEqualTo(2);
 
         ML.reiniciar();
-        ML.responder(MlSimulado.SALUD_PREDICT, 503, ERROR, 0);
+        ML.responder(MlSimulado.SALUD_PREDICT_LOTE, 503, ERROR, 0);
 
-        assertThatThrownBy(() -> mlSaludClient.predict(SaludPredictRequestDTO.builder().build(), "corr-int02-08b"))
+        assertThatThrownBy(() -> mlSaludClient.predictLote(LOTE, "corr-int02-08b"))
                 .isInstanceOf(MlServicioDegradadoException.class)
                 .hasMessageContaining("ml-salud")
                 .hasMessageContaining("corr-int02-08b");
-        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT)).isEqualTo(2);
+        assertThat(ML.llamadas(MlSimulado.SALUD_PREDICT_LOTE)).isEqualTo(2);
     }
 
     @Test
@@ -179,11 +185,11 @@ class ContratoMlClientesTest {
     @Test
     @DisplayName("INT02-10 - Error 500 o 422 - No se reintenta: el 500 va al fallback y el 422 se propaga")
     void INT02_10_500y422NoSeReintentan() {
-        ML.responder(MlSimulado.CELO_PREDICT, 500, ERROR, 0);
+        ML.responder(MlSimulado.CELO_PREDICT_LOTE, 500, ERROR, 0);
 
-        assertThatThrownBy(() -> mlCeloClient.predict(List.of(), "corr-int02-10a"))
+        assertThatThrownBy(() -> mlCeloClient.predictLote(LOTE_CELO, "corr-int02-10a"))
                 .isInstanceOf(MlServicioDegradadoException.class);
-        assertThat(ML.llamadas(MlSimulado.CELO_PREDICT)).isEqualTo(1);
+        assertThat(ML.llamadas(MlSimulado.CELO_PREDICT_LOTE)).isEqualTo(1);
 
         ML.responder(MlSimulado.SALUD_PERFIL, 422, ERROR, 0);
 
@@ -198,20 +204,20 @@ class ContratoMlClientesTest {
     @Test
     @DisplayName("INT02-11 - X-Correlation-ID - Toda llamada lo lleva, también el reintento, con el mismo valor")
     void INT02_11_todaLlamadaLlevaElCorrelationId() {
-        ML.responderUnaVez(MlSimulado.CELO_PREDICT, 503, ERROR);
-        ML.responder(MlSimulado.CELO_PREDICT, CELO_OK);
-        ML.responder(MlSimulado.SALUD_PREDICT, SALUD_OK);
+        ML.responderUnaVez(MlSimulado.CELO_PREDICT_LOTE, 503, ERROR);
+        ML.responder(MlSimulado.CELO_PREDICT_LOTE, CELO_OK);
+        ML.responder(MlSimulado.SALUD_PREDICT_LOTE, SALUD_OK);
         ML.responder(MlSimulado.SALUD_PERFIL, "{\"perfil\": {\"n_dias_calibracion\": 7}}");
         ML.responder(MlSimulado.GEO_ANALYZE, "{\"mapa_calor\": [], \"alertas\": [], \"animales_alejados\": []}");
 
-        mlCeloClient.predict(List.of(), "corr-celo");
-        mlSaludClient.predict(SaludPredictRequestDTO.builder().build(), "corr-salud");
+        mlCeloClient.predictLote(LOTE_CELO, "corr-celo");
+        mlSaludClient.predictLote(LOTE, "corr-salud");
         mlSaludClient.calcularPerfil(PerfilCalibracionRequestDTO.builder().build(), "corr-perfil");
         mlGeoClient.analyze(GeoAnalyzeRequestDTO.builder().historial7d(List.of()).build(), "corr-geo");
 
         // El 503 y su reintento: las dos llamadas con el mismo ID, para seguirlas juntas en los logs.
-        assertThat(ML.correlationIds(MlSimulado.CELO_PREDICT)).containsExactly("corr-celo", "corr-celo");
-        assertThat(ML.correlationIds(MlSimulado.SALUD_PREDICT)).containsExactly("corr-salud");
+        assertThat(ML.correlationIds(MlSimulado.CELO_PREDICT_LOTE)).containsExactly("corr-celo", "corr-celo");
+        assertThat(ML.correlationIds(MlSimulado.SALUD_PREDICT_LOTE)).containsExactly("corr-salud");
         assertThat(ML.correlationIds(MlSimulado.SALUD_PERFIL)).containsExactly("corr-perfil");
         assertThat(ML.correlationIds(MlSimulado.GEO_ANALYZE)).containsExactly("corr-geo");
     }

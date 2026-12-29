@@ -115,3 +115,141 @@ Detalles y estado de cada uno en `tasks/plan-carga.md`, "Noticed".
   2. Predicciones en lote: varias caravanas por llamada.
   3. No retener la conexión a la base durante la llamada.
   4. Paralelizar por caravana sin que dos jobs escriban la misma fila a la vez.
+
+## Rendimiento de los jobs de salud y celo (25/12/2026)
+
+Plan y tareas: `tasks/plan-rendimiento-salud.md`. Mismo stack local y la misma semilla de 25.000 animales con 6 h pendientes. Cambios:
+- **Tarea 1:** salud marca sus lecturas con un `UPDATE` por animal, en vez de uno por fila.
+- **Tareas 2–3:** ml-salud tiene `/predict/lote`, y el worker manda un chunk de 25 animales por llamada (`VIGIA_SALUD_TAMANO_CHUNK`).
+
+La línea de base es el código commiteado (`89f0aeb`) medido el mismo día. Las cifras de octubre de arriba no sirven de base: celo, sin cambios en este plan, ya bajó de 34,2 a 10,4 min por otros arreglos de noviembre.
+
+### Salud, sin k6 (solo el job)
+
+| | Ciclo completo | Animales/s | Contra la base |
+|---|---|---|---|
+| Base (`89f0aeb`) | 14,5 min | 29 | — |
+| Tarea 1 (un `UPDATE` por animal) | 10,5 min | 39 | 1,4× |
+| Tareas 1–3, chunk 10 | 2,9 min | 145 | 5,0× |
+| **Tareas 1–3, chunk 25 (por defecto)** | **2,4 min** | **171** | **5,9×** |
+| Tareas 1–3, chunk 50 | 2,3 min | 181 | 6,3× |
+| Base, +1 ms a la base | ~53 min | 7,8 | — |
+| **Tareas 1–3, +1 ms a la base** | **6,7 min** | **63** | **7,9×** |
+
+- **El chunk:** de 25 a 50 se gana 6 %. El heap del worker (`-Xmx128m`) tuvo picos de 93–104 MB con cualquiera de los tres tamaños.
+- **Con latencia:** la ganancia crece, porque hay menos viajes a la base y al modelo por animal. Es el caso de Railway y de AWS.
+- **Paridad** (`volumen.sh 200 10 20m`, en `resultados/paridad-base` y `paridad-t3`): las mismas alertas por animal (8 de celo, 16 de salud) y p95 de 2,9 contra 3,0 min. Los mismos 5 "Problemas" en las dos. Ya estaban en `c2-vol-200` de noviembre, y salen de cómo se arma la prueba.
+
+### Corrida estable de 90 min con k6 (`resultados/estable-lotes`)
+
+| | |
+|---|---|
+| Salud | **3,1 min** la primera pasada (25.000 predicciones, ~134/s con los clientes andando); 2,9 y 2,7 min las siguientes |
+| Celo | 10,4 min la primera pasada y 5,5 las siguientes (sin cambios en este plan) |
+| Ciclo celo + salud | **~13,5 min de 6 h (4 %)**, contra ~87 min en octubre |
+| Webhook | 485.958 uplinks, 0 errores, p50 / p95 / p99 7 / 35 / 105 ms, máximo 2,5 s (minuto 1, en frío). Cumplen la vara 90 de 91 minutos |
+| Navegación p95: animales / mapa / alertas | 11 / 14 / 10 ms |
+| Hikari worker | Máximo 10 activas (p95 3), 0 en espera. En octubre llegaba a 33 en espera |
+| Alertas | 1.000 de salud, 500 de celo y 500 de aislamiento. Ninguna sobra ni falta |
+| Reinicios | 0 |
+
+- **Un `/predict/lote` de 25 animales** (456 KB) medido aparte con 200 llamadas: p50 34 ms, p95 59 ms, p99 64 ms.
+- **Los ~3.000 requests fallidos de k6** son los cierres de los streams SSE a los 30 min, como en octubre.
+
+### Dónde se va el tiempo ahora (`resultados/flame/t3-salud`, async-profiler)
+
+**El hilo del job:**
+
+| Parte | % |
+|---|---|
+| La llamada a `/predict/lote` | 31 |
+| La consulta de 24 h por animal | 16 |
+| La consulta de pendientes por animal (ya leída por el reader) | 14 |
+| El `UPDATE` por animal | 14 |
+| El reader | 9 |
+| El commit | 6 |
+| El chequeo de alerta abierta | 4 |
+| El perfil | 3 |
+
+- **ml-salud:** `predict_proba` es ~23 %. Validar cada item con pydantic es ~24 %, y parsear el request ~18 %.
+- **El próximo cuello:** las tres consultas por animal (24 h, pendientes, `UPDATE`) suman ~44 %. Se pueden llevar a una por chunk, en la misma línea que la tarea 1.
+
+### Celo (fase 4, tareas 6–8)
+
+El perfil de la tarea 5 (`resultados/flame/t3-celo`): el `UPDATE` por fila en el commit era 52 % del hilo del job y la llamada a ml-celo 33 %. Se aplicó lo mismo que en salud:
+- **Tarea 6:** un `UPDATE` por caravana.
+- **Tarea 7:** ml-celo `/predict/lote`, con una sola pasada de la LSTM por lote.
+- **Tarea 8:** el worker manda un chunk de 25 caravanas por llamada (`VIGIA_CELO_TAMANO_CHUNK`).
+
+**Celo, sin k6** (semilla de 25.000 con salud vacío, sin perfiladores):
+
+| | Ciclo completo | Caravanas/s | Contra la base |
+|---|---|---|---|
+| Base (celo sin cambios) | 9,0 min | 46 | — |
+| Tarea 6 (un `UPDATE` por caravana) | 4,8 min | 88 | 1,9× |
+| **Tareas 6–8, chunk 25** | **2,1 min** | **198** | **4,3×** |
+
+- **Un `/predict/lote` de ml-celo:** con 25 caravanas, p50 17 ms y p99 99 ms; con 50, p99 126 ms.
+- **Paridad** (`volumen.sh 200 10 20m`, `resultados/paridad-t3` contra `paridad-t8`): las mismas 24 alertas sobre los mismos animales y los mismos 5 "Problemas" de siempre.
+- **Ciclo celo + salud:** sin k6, ~4,5 min (2,1 + 2,4), contra ~23,5 min (9,0 + 14,5) antes de este plan. Bajo carga no se volvió a medir.
+
+### Menos viajes a la base por animal (fase 5, tareas 9–11)
+
+Un log de todas las sentencias durante una pasada de salud mostró ~8,3 viajes a la base por animal, ~5 de más:
+- el animal de cada caravana y su perfil, con una consulta aparte cada uno: son el lado `mappedBy` de dos `@OneToOne`, que Hibernate no puede hacer lazy;
+- el perfil, otra vez, con `findByAnimal`;
+- la consulta de pendientes, que repite la de 24 h;
+- un `count(*)` de todas las caravanas por página.
+
+**Los cambios:**
+- **Tarea 9:** el reader trae animal y perfil en su página (`@EntityGraph`), con `Slice` en vez de `Page`, y páginas del tamaño del chunk.
+- **Tarea 10:** salud lee el perfil del animal.
+- **Tarea 11:** una sola consulta de telemetría por caravana.
+
+**Resultado:** salud 3,26 y celo 3,23 viajes por animal. Paridad (`resultados/paridad-t11`): las mismas 24 alertas que `paridad-t8`.
+
+| Pasada completa, 25.000 animales | Antes | Tareas 9–11 |
+|---|---|---|
+| Salud, sin latencia | 2,43 min | 2,33 min (1,04×) |
+| Salud, +1 ms | 6,74 min | **4,08 min (1,65×)** |
+| Celo, sin latencia | 2,10 min | 2,12 min (0,99×) |
+| Celo, +1 ms | 6,22 min | **3,98 min (1,56×)** |
+
+- **Sin latencia casi no cambia:** en local un viaje a la base cuesta muy poco. La ganancia aparece con latencia, que es el caso de Railway y de AWS.
+- **Regresión encontrada:** la página del reader, ahora con los joins, pagina con `OFFSET`. Postgres arma y descarta todas las filas anteriores: 32 ms en el offset 20.000, contra 2,5 ms sin los joins. Es 22,6 % del hilo del job de salud y crece con el cuadrado de la cantidad de caravanas. Arreglada en la tarea 11b (abajo).
+- **El hilo del job de salud ahora** (`resultados/flame/t11-salud`):
+
+  | Parte | % |
+  |---|---|
+  | La llamada a ml-salud | 32,2 |
+  | La página del reader | 22,6 |
+  | La telemetría de 24 h | 22,2 |
+  | El `UPDATE` | 10,8 |
+  | El commit | 6,7 |
+  | El chequeo de alerta | 3,7 |
+
+### La página del reader sin `OFFSET` (tarea 11b)
+
+El reader pide cada página desde el último id leído (`CaravanasActivasReader`), con los ids de la página en una subconsulta con su propio límite. Con el límite afuera, Postgres elegía un merge join que recorre los animales desde el principio, y la página seguía creciendo (0,13 → 5 ms a lo largo de la corrida).
+
+| La página de 25, según la posición | 0 | 20.000 | 25.100 |
+|---|---|---|---|
+| `OFFSET` (tareas 9–11) | 0,15 ms | 43,6 ms | 54,5 ms |
+| Desde el último id, subconsulta | 0,20 ms | 0,31 ms | 0,61 ms |
+
+| Pasada completa, 25.000 animales | Antes | Tareas 9–11 | Tarea 11b |
+|---|---|---|---|
+| Salud, sin latencia | 2,43 min | 2,33 min | 2,10 min (1,16×) |
+| Salud, +1 ms | 6,74 min | 4,08 min | **3,91 min (1,72×)** |
+| Celo, sin latencia | 2,10 min | 2,12 min | 1,78 min (1,18×) |
+| Celo, +1 ms | 6,22 min | 3,98 min | **3,61 min (1,72×)** |
+
+- Viajes por animal: los mismos (salud 3,25, celo 3,23); la página ahora tarda 0,21 ms en el log de sentencias, contra ~10 ms.
+- Paridad (`resultados/paridad-t11b2`): las mismas 24 alertas que `paridad-t11`.
+- El hilo del job de salud (`resultados/flame/t11b2-salud`, 14.150 animales/min contra 11.175): ml-salud 40,8 %, telemetría de 24 h 27,7 %, `UPDATE` 16,6 %, commit 6,7 %, la página 0,6 %, el resto (con el chequeo de alerta) 7,7 %. Las consultas por animal quedan en ~48 % del hilo.
+- Las corridas varían ~0,1 min entre repeticiones: la primera versión de la tarea (`t11b`, sin la subconsulta) dio salud 2,03 / 3,79 y celo 1,83 / 3,63.
+
+### Cómo se midió
+
+- **py-spy pausa el proceso por defecto:** con el muestreo común, ml-salud se frenaba a la mitad (13,5/s en vez de 29/s en la base). Las mediciones de tasa se hicieron sin perfiladores, y py-spy se usó con `--nonblocking`.
+- **+1 ms:** `tc qdisc add dev eth0 root netem delay 1ms` en el contenedor de la base, quitado después de cada corrida.

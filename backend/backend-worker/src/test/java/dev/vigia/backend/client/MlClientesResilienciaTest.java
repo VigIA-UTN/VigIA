@@ -1,8 +1,9 @@
 package dev.vigia.backend.client;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.vigia.backend.dto.ml.CeloPredictLoteRequestDTO;
 import dev.vigia.backend.dto.ml.PerfilCalibracionRequestDTO;
-import dev.vigia.backend.dto.ml.SaludPredictRequestDTO;
+import dev.vigia.backend.dto.ml.SaludPredictLoteRequestDTO;
 import dev.vigia.backend.dto.ml.geo.GeoAnalyzeRequestDTO;
 import io.github.resilience4j.springboot3.circuitbreaker.autoconfigure.CircuitBreakerAutoConfiguration;
 import io.github.resilience4j.springboot3.retry.autoconfigure.RetryAutoConfiguration;
@@ -52,6 +53,8 @@ class MlClientesResilienciaTest {
     @Autowired
     private MlCeloClient mlCeloClient;
 
+    private static final SaludPredictLoteRequestDTO LOTE = SaludPredictLoteRequestDTO.builder().items(List.of()).build();
+
     @Autowired
     private MlSaludClient mlSaludClient;
 
@@ -98,7 +101,7 @@ class MlClientesResilienciaTest {
     @Test
     @DisplayName("Microservicio inalcanzable: reintenta y termina en MlServicioDegradadoException con la causa")
     void inalcanzable_lanzaMlServicioDegradadoConCausa() {
-        assertThatThrownBy(() -> mlCeloClient.predict(List.of(), "corr-celo"))
+        assertThatThrownBy(() -> mlCeloClient.predictLote(CeloPredictLoteRequestDTO.builder().items(List.of()).build(), "corr-celo"))
                 .isInstanceOf(MlServicioDegradadoException.class)
                 .hasMessageContaining("ml-celo")
                 .hasMessageContaining("Connection refused");
@@ -115,7 +118,7 @@ class MlClientesResilienciaTest {
                 .hasMessageContaining("Calibración insuficiente");
         assertThat(REQUESTS_SALUD.get()).isEqualTo(1);
 
-        assertThatThrownBy(() -> mlSaludClient.predict(SaludPredictRequestDTO.builder().build(), "corr-salud"))
+        assertThatThrownBy(() -> mlSaludClient.predictLote(LOTE, "corr-salud"))
                 .isInstanceOf(HttpClientErrorException.class);
         assertThat(REQUESTS_SALUD.get()).isEqualTo(2);
     }

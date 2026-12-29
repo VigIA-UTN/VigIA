@@ -4,6 +4,7 @@ import dev.vigia.backend.model.EstadoInferencia;
 import dev.vigia.backend.model.Telemetria;
 import dev.vigia.backend.model.Caravana;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -15,11 +16,29 @@ import java.util.Optional;
 public interface TelemetriaRepository extends JpaRepository<Telemetria, Long> {
         List<Telemetria> findByEstadoInferenciaCelo(EstadoInferencia estadoInferenciaCelo);
 
-        List<Telemetria> findByCaravanaAndEstadoInferenciaCeloAndFechaHoraAfter(Caravana caravana,
-                        EstadoInferencia estadoInferenciaCelo, LocalDateTime fechaHora);
+        /**
+         * Pasa a {@code estado} las lecturas de salud todavía PENDIENTE de {@code ids}, en un solo UPDATE: el job de
+         * salud marcaba ~72 filas por animal de a una (31 % de la pasada; ver tasks/plan-rendimiento-salud.md). Sin
+         * chequeo de filas afectadas: si un UPDATE simultáneo del webhook le gana una fila (el UPDATE 0 de TimescaleDB,
+         * ver plan-carga.md), esa queda PENDIENTE y se reevalúa en el próximo ciclo, en vez de hacer fallar el chunk.
+         * El rango de fechas es solo para que TimescaleDB descarte chunks; las filas las eligen los ids.
+         */
+        @Modifying
+        @Query("UPDATE Telemetria t SET t.estadoInferenciaSalud = :estado "
+                        + "WHERE t.caravana = :caravana AND t.fechaHora BETWEEN :desde AND :hasta AND t.id IN :ids "
+                        + "AND t.estadoInferenciaSalud = dev.vigia.backend.model.EstadoInferencia.PENDIENTE")
+        int marcarEstadoInferenciaSalud(@Param("caravana") Caravana caravana, @Param("desde") LocalDateTime desde,
+                        @Param("hasta") LocalDateTime hasta, @Param("ids") Collection<Long> ids,
+                        @Param("estado") EstadoInferencia estado);
 
-        List<Telemetria> findByCaravanaAndEstadoInferenciaSaludAndFechaHoraAfter(Caravana caravana,
-                        EstadoInferencia estadoInferenciaSalud, LocalDateTime fechaHora);
+        /** Lo mismo que {@link #marcarEstadoInferenciaSalud} para el job de celo (52 % de su pasada, uno por fila). */
+        @Modifying
+        @Query("UPDATE Telemetria t SET t.estadoInferenciaCelo = :estado "
+                        + "WHERE t.caravana = :caravana AND t.fechaHora BETWEEN :desde AND :hasta AND t.id IN :ids "
+                        + "AND t.estadoInferenciaCelo = dev.vigia.backend.model.EstadoInferencia.PENDIENTE")
+        int marcarEstadoInferenciaCelo(@Param("caravana") Caravana caravana, @Param("desde") LocalDateTime desde,
+                        @Param("hasta") LocalDateTime hasta, @Param("ids") Collection<Long> ids,
+                        @Param("estado") EstadoInferencia estado);
 
         /** Hay telemetría del establecimiento todavía no analizada por ml-geo desde {@code desde}. */
         @Query("SELECT COUNT(t) > 0 FROM Telemetria t " +

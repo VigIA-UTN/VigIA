@@ -12,6 +12,15 @@ El microservicio recibe una serie temporal de 24 horas de datos de telemetría d
 **Payload esperado:** Una lista de objetos de telemetría.
 **Respuesta:** Booleano indicando `evento_celo`, nivel de `confianza_modelo` y la `ventana_optima_horas` para la inseminación.
 
+### Endpoint por lotes
+`POST /api/internal/ml/celo/predict/lote`: lo mismo que `/predict` para varias ventanas, en una sola pasada de la LSTM. Es lo que usa el job de celo, un chunk por llamada.
+
+**Payload:** `{"items": [{"id": 12, "serie": [ ...288 puntos... ]}, ...]}`, de 1 a 200 ítems. Sin ítems, con más de 200 o con un ítem sin `id` responde 422.
+
+**Respuesta:** `{"resultados": [{"id": 12, "evento_celo": false, "confianza_modelo": 0.18, "ventana_optima_horas": 0, "error": null}, ...]}`, en el orden del request.
+- **Un ítem con datos inválidos** (otro largo que 288, valores fuera de rango) vuelve con `error` y los demás campos en `null`; el resto se evalúa igual.
+- **Una falla del servicio** (modelo sin cargar, error al predecir) responde 503 por todo el lote.
+
 ## Desarrollo y Pruebas Locales
 
 1. Instalar dependencias:
