@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 
 import { Container, Row, Col, Button, Modal, Form, Spinner, Alert, OverlayTrigger, Popover, Toast, Dropdown } from 'react-bootstrap';
@@ -233,6 +233,12 @@ export default function EstablecimientosPage() {
                         >
                           Ver detalle
                         </button>
+                        {rol === 'PRODUCTOR' && (
+                          <Link className="est-btn est-btn-link" to={`/establecimientos/${est.id}/empleados`}>Empleados</Link>
+                        )}
+                        {rol === 'ADMINISTRADOR' && (
+                          <Link className="est-btn est-btn-link" to={`/establecimientos/${est.id}/invitaciones`}>Invitaciones</Link>
+                        )}
                         {rol === 'ADMINISTRADOR' && (est.activo ? (
                           <OverlayTrigger
                             trigger="click"

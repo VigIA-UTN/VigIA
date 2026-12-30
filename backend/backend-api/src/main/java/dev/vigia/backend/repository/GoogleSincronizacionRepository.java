@@ -34,7 +34,8 @@ public class GoogleSincronizacionRepository {
 
     /** {@code googleCalendarId} es null si el calendario todavía no se creó. Al borrar, no hay datos del evento. */
     public record Tarea(Accion accion, Long establecimientoId, String establecimiento, String googleCalendarId,
-            Long eventoId, Long version, String titulo, String lugar, LocalDate fecha, LocalTime hora) {
+            Long eventoId, Long version, String titulo, String lugar, String descripcion, LocalDate fecha,
+            LocalTime hora) {
     }
 
     /** La hora de la base y no la de la API, que puede tener varias réplicas. Argentina, como el resto del sistema. */
@@ -56,20 +57,21 @@ public class GoogleSincronizacionRepository {
             ), diferencias AS (
                 SELECT gc.usuario_id, 'BORRAR_CALENDARIO' AS accion, gc.establecimiento_id, NULL AS establecimiento,
                        NULL::bigint AS evento_id, NULL::bigint AS version, NULL AS titulo, NULL AS lugar,
-                       NULL::date AS fecha, NULL::time AS hora
+                       NULL AS descripcion, NULL::date AS fecha, NULL::time AS hora
                 FROM google_calendarios gc
                 WHERE NOT EXISTS (SELECT FROM acceso a WHERE a.usuario_id = gc.usuario_id
                                   AND a.establecimiento_id = gc.establecimiento_id)
                 UNION ALL
                 SELECT ge.usuario_id, CASE WHEN ev.id IS NULL THEN 'BORRAR_COPIA' ELSE 'ACTUALIZAR' END,
-                       ge.establecimiento_id, a.nombre, ge.evento_id, ev.version, ev.titulo, ev.lugar, ev.fecha, ev.hora
+                       ge.establecimiento_id, a.nombre, ge.evento_id, ev.version, ev.titulo, ev.lugar,
+                       ev.descripcion, ev.fecha, ev.hora
                 FROM google_eventos ge
                 JOIN acceso a ON a.usuario_id = ge.usuario_id AND a.establecimiento_id = ge.establecimiento_id
                 LEFT JOIN eventos_calendario ev ON ev.id = ge.evento_id
                 WHERE ev.id IS NULL OR ev.version > ge.version_enviada
                 UNION ALL
                 SELECT a.usuario_id, 'INSERTAR', a.establecimiento_id, a.nombre, ev.id, ev.version, ev.titulo,
-                       ev.lugar, ev.fecha, ev.hora
+                       ev.lugar, ev.descripcion, ev.fecha, ev.hora
                 FROM google_conexiones c
                 JOIN acceso a ON a.usuario_id = c.usuario_id
                 JOIN eventos_calendario ev ON ev.establecimiento_id = a.establecimiento_id

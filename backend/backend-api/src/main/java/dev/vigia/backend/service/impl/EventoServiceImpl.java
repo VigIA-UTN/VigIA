@@ -118,12 +118,16 @@ public class EventoServiceImpl implements EventoService {
     }
 
     private static void copiarDatos(EventoRequest request, EventoCalendario evento) {
-        String lugar = request.getLugar() == null ? "" : request.getLugar().trim();
         evento.setTitulo(request.getTitulo().trim());
         evento.setTipo(request.getTipo());
         evento.setFecha(request.getFecha());
         evento.setHora(request.getHora());
-        evento.setLugar(lugar.isEmpty() ? null : lugar);
+        evento.setLugar(opcional(request.getLugar()));
+        evento.setDescripcion(opcional(request.getDescripcion()));
+    }
+
+    private static String opcional(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     private static EventoResponse aResponse(EventoCalendario evento, Usuario usuario) {
@@ -135,6 +139,7 @@ public class EventoServiceImpl implements EventoService {
                 .hora(evento.getHora())
                 .tipo(evento.getTipo())
                 .lugar(evento.getLugar())
+                .descripcion(evento.getDescripcion())
                 .version(evento.getVersion())
                 .puedeEditar(puedeEditar(evento, usuario))
                 .build();

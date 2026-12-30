@@ -138,9 +138,6 @@ function NavScroll() {
                             <button className="mobile-drawer-link" onClick={() => handleNavLink('/usuarios')}>
                                 <i className="bi bi-people me-2" />Usuarios
                             </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/invitaciones')}>
-                                <i className="bi bi-envelope me-2" />Invitaciones
-                            </button>
                         </>
                     ) : rol === 'PENDIENTE' ? (
                         <>
@@ -179,18 +176,16 @@ function NavScroll() {
                                 </button>
                             )}
                             {isProductor && (
-                                <>
-                                    <button className="mobile-drawer-link" onClick={() => handleNavLink('/empleados')}>
-                                        <i className="bi bi-person-badge me-2" />Empleados
-                                    </button>
-                                    <button className="mobile-drawer-link" onClick={() => handleNavLink('/establecimientos')}>
-                                        <i className="bi bi-building me-2" />Establecimientos
-                                    </button>
-                                </>
+                                <button className="mobile-drawer-link" onClick={() => handleNavLink('/establecimientos')}>
+                                    <i className="bi bi-building me-2" />Establecimientos
+                                </button>
                             )}
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/invitaciones')}>
-                                <i className="bi bi-envelope me-2" />Invitaciones
-                            </button>
+                            {/* Invitaciones recibidas. Las que envía el productor están dentro de cada establecimiento. */}
+                            {!isProductor && (
+                                <button className="mobile-drawer-link" onClick={() => handleNavLink('/invitaciones')}>
+                                    <i className="bi bi-envelope me-2" />Invitaciones
+                                </button>
+                            )}
                             {isProductor && selectedId && (
                                 <button className="mobile-drawer-link" onClick={() => handleNavLink(`/establecimientos/${selectedId}/configuracion`)}>
                                     <i className="bi bi-gear me-2" />Configuración
@@ -302,12 +297,10 @@ function NavScroll() {
                             ) : (
                                 <>
                                     {isProductor && (
-                                        <>
-                                            <Nav.Link as={Link} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
-                                            <Nav.Link as={Link} to="/empleados" className="mx-2 fw-semibold">Empleados</Nav.Link>
-                                        </>
+                                        <Nav.Link as={Link} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
                                     )}
                                     <Nav.Link as={Link} to="/animales" className="mx-2 fw-semibold">Animales</Nav.Link>
+                                    <Nav.Link as={Link} to="/apareamientos" className="mx-2 fw-semibold">Apareamientos</Nav.Link>
                                     {isVeterinario && (
                                         <Nav.Link as={Link} to="/diagnosticos" className="mx-2 fw-semibold">Diagnósticos</Nav.Link>
                                     )}
@@ -323,22 +316,19 @@ function NavScroll() {
 
                         <Nav className="ms-auto align-items-center flex-grow-1 justify-content-xl-start ps-xl-4 mb-3 mb-xl-0" style={{ flexBasis: 0 }}>
                             {isAdmin ? (
-                                <>
-                                    <Nav.Link as={Link} to="/usuarios" className="mx-2 fw-semibold">Usuarios</Nav.Link>
-                                    <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
-                                </>
+                                <Nav.Link as={Link} to="/usuarios" className="mx-2 fw-semibold">Usuarios</Nav.Link>
                             ) : rol === 'PENDIENTE' ? (
                                 <>
                                     <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
                                 </>
                             ) : (
                                 <>
-                                    {/* Del lado derecho del logo: del izquierdo empujaba "Establecimientos" debajo del selector */}
-                                    <Nav.Link as={Link} to="/apareamientos" className="mx-2 fw-semibold">Apareamientos</Nav.Link>
                                     <Nav.Link as={Link} to="/mapa" className="mx-2 fw-semibold">Mapa</Nav.Link>
                                     <Nav.Link as={Link} to="/alertas" className="mx-2 fw-semibold">Alertas</Nav.Link>
                                     <Nav.Link as={Link} to="/calendario" className="mx-2 fw-semibold">Calendario</Nav.Link>
-                                    <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
+                                    {!isProductor && (
+                                        <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
+                                    )}
                                 </>
                             )}
                         </Nav>

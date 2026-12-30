@@ -214,7 +214,7 @@ for (const zona of ['America/Argentina/Buenos_Aires', 'UTC']) {
       await expect(mes('Noviembre 2026')).toBeVisible();
       await expect(grilla(page)).toHaveAttribute('aria-busy', 'false');
       await expect(grilla(page).getByRole('button', { name: sufijo })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Hoy', exact: true }).click();
+      await page.getByRole('button', { name: 'Mes siguiente' }).click();
       await expect(mes('Diciembre 2026')).toBeVisible();
 
       const guardados = (await eventosApi(request, 'productorA', 'Fixture A', '2026-12-31', '2027-01-01'))

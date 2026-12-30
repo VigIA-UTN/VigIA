@@ -662,6 +662,23 @@ class GoogleSincronizacionIT extends GoogleItBase {
         assertThat(titulos("camperoA")).containsExactly("Vacunación");
     }
 
+    @Test
+    @DisplayName("La descripción llega a Google como texto, no como HTML, y al vaciarla se borra")
+    void descripcion() throws Exception {
+        conectar("camperoA", "camperoA");
+        Map<String, Object> cuerpo = cuerpo("Pesada", MANIANA, null, null);
+        cuerpo.put("descripcion", "Apartar <300 kg\n<a href=x>A & B</a>");
+        JsonNode creado = leer(pedirApi("POST", "/establecimientos/" + idEstablecimiento(EST_A) + "/eventos", "camperoA",
+                cuerpo));
+        sincronizacion.sincronizar();
+        assertThat(evento("camperoA").path("description").asText())
+                .isEqualTo("Apartar &lt;300 kg\n&lt;a href=x>A &amp; B&lt;/a>");
+
+        editar("camperoA", creado, "Pesada", MANIANA, null, null);
+        sincronizacion.sincronizar();
+        assertThat(evento("camperoA").path("description").asText("")).isIn("", "null");
+    }
+
     // ── Logs ─────────────────────────────────────────────────────────────────
 
     @Test

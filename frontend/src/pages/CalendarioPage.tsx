@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { Form, Modal, Offcanvas, Toast } from 'react-bootstrap';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { Button, Form, Modal, Offcanvas, Toast } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   crearEvento, editarEvento, eliminarEvento, getEventos,
@@ -9,6 +9,8 @@ import {
   getEstadoGoogle, getEventosPersonales, type EstadoGoogle, type EventoPersonal,
 } from '../api/googleCalendarApi';
 import GoogleCalendarCard from '../components/GoogleCalendarCard';
+import DateRangeCalendar from '../components/heatmap/DateRangeCalendar';
+import '../components/heatmap/heatmap.css';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { showAlert, showConfirm } from '../store/dialogStore';
 import {
@@ -16,9 +18,14 @@ import {
 } from '../utils/calendario';
 import { mensajeDeError } from '../utils/errores';
 import './DashboardPage.css'; // .dash-empty
+import './EstablecimientosPage.css'; // .btn-vigia-success
 import './CalendarioPage.css';
 
 const TIPOS: Record<TipoEvento, string> = { REPRODUCTIVO: 'Reproductivo', SANITARIO: 'Sanitario', MANEJO: 'Manejo' };
+// Los mismos de los filtros de AlertSidebar.
+const ICONOS: Record<TipoEvento, string> = {
+  REPRODUCTIVO: 'bi-calendar-heart', SANITARIO: 'bi-plus-circle', MANEJO: 'bi-geo-alt-fill',
+};
 const TODOS = Object.keys(TIPOS) as TipoEvento[];
 const PROXIMOS = 4;
 const DE_GOOGLE = 'Desde tu Google Calendar';
@@ -86,7 +93,6 @@ function useGoogle(version: number) {
 /** Calendario compartido: lo que crea un miembro lo ve todo el establecimiento. */
 export default function CalendarioPage() {
   const establecimientoId = useEstablecimientoStore(s => s.selectedId);
-  const nombre = useEstablecimientoStore(s => s.establecimientos.find(e => e.id === s.selectedId)?.nombre);
 
   const hoy = hoyEnArgentina();
   const [mes, setMes] = useState(() => hoy.slice(0, 7));
@@ -113,6 +119,7 @@ export default function CalendarioPage() {
   const personalesProximos = useEventos(pedirPersonales, cuentaGoogle, hoy, sumarDias(hoy, 365), version);
 
   // `evento`, `detalle` y `fecha` quedan puestos al cerrar: el panel los sigue mostrando mientras sale.
+  // `fecha` es además el día elegido, el que se marca en la grilla.
   const [vista, setVista] = useState<'form' | 'detalle' | null>(null);
   const [evento, setEvento] = useState<Evento | null>(null);
   const [detalle, setDetalle] = useState<Evento | EventoPersonal | null>(null);
@@ -162,9 +169,11 @@ export default function CalendarioPage() {
     focoAlMes.current = false;
   }, [salidas]);
 
+  const sinPersonales = !!(personalesGrilla.error || personalesProximos.error);
+  const conectado = google?.estado === 'CONECTADO';
   const tarjetaGoogle = (google || errorGoogle) && (
     <GoogleCalendarCard google={google} onCambio={cambiarGoogle} onAviso={avisar} onReintentar={recargar}
-      sinEventos={!!(personalesGrilla.error || personalesProximos.error)} />
+      sinEventos={sinPersonales} />
   );
   const zonaDeAvisos = (
     <div role="status" className="cal-toast-zona">
@@ -282,34 +291,31 @@ export default function CalendarioPage() {
   return (
     <div className="cal-page">
       <div className="cal-contenido">
-        <div className="cal-fila">
-          <div>
-            <h1 className="cal-titulo">Calendario</h1>
-            <p className="cal-subtitulo">
-              {nombre && `${nombre} · `}Los eventos que creás los ve todo el establecimiento.
-            </p>
-          </div>
-          <button type="button" className="cal-btn cal-btn-lima" onClick={() => abrirForm(hoy)}>Nuevo evento</button>
-        </div>
+        <h1 className="cal-titulo">Calendario</h1>
 
         <div className="cal-fila">
           <div className="cal-nav">
-            <button type="button" className="cal-flecha" aria-label="Mes anterior" onClick={() => setMes(sumarMeses(mes, -1))}>
+            <button type="button" aria-label="Mes anterior" onClick={() => setMes(sumarMeses(mes, -1))}>
               <i className="bi bi-chevron-left" aria-hidden="true" />
             </button>
-            <button type="button" className="cal-flecha" aria-label="Mes siguiente" onClick={() => setMes(sumarMeses(mes, 1))}>
+            <h2 ref={mesRef} tabIndex={-1} className="cal-mes" aria-live="polite">{nombreDelMes(mes)}</h2>
+            <button type="button" aria-label="Mes siguiente" onClick={() => setMes(sumarMeses(mes, 1))}>
               <i className="bi bi-chevron-right" aria-hidden="true" />
             </button>
-            <button type="button" className="cal-hoy" onClick={() => setMes(hoy.slice(0, 7))}>Hoy</button>
-            <h2 ref={mesRef} tabIndex={-1} className="cal-mes" aria-live="polite">{nombreDelMes(mes)}</h2>
           </div>
           <div role="group" aria-label="Filtrar por tipo" className="cal-filtros">
             {TODOS.map(t => (
               <button key={t} type="button" aria-pressed={tipos.includes(t)} onClick={() => alternar(t)}
-                className={`cal-chip${tipos.includes(t) ? ' active' : ''}`}>
-                {TIPOS[t]}
+                className={tipos.includes(t) ? 'active' : undefined}>
+                <i className={`bi ${ICONOS[t]}`} aria-hidden="true" /> {TIPOS[t]}
               </button>
             ))}
+          </div>
+          <div className="cal-acciones">
+            <Button className="btn-vigia-success" onClick={() => abrirForm(hoy)}>
+              <i className="bi bi-plus-lg" aria-hidden="true" /> Nuevo evento
+            </Button>
+            {conectado && <MenuGoogle conError={sinPersonales}>{tarjetaGoogle}</MenuGoogle>}
           </div>
         </div>
 
@@ -327,7 +333,7 @@ export default function CalendarioPage() {
               <div className="cal-grilla">
                 {dias.map(dia => (
                   <div key={dia} className={`cal-dia${dia.startsWith(mes) ? '' : ' cal-dia-fuera'}`}>
-                    <button type="button" className="cal-numero" aria-label={`Crear evento el ${diaYMes(dia)}`}
+                    <button type="button" className={`cal-numero${dia === fecha ? ' cal-numero-elegido' : ''}`} aria-label={`Crear evento el ${diaYMes(dia)}`}
                       aria-current={dia === hoy ? 'date' : undefined} onClick={() => abrirForm(dia)}>
                       {Number(dia.slice(8))}
                     </button>
@@ -351,7 +357,7 @@ export default function CalendarioPage() {
           </section>
 
           <aside className="cal-lateral">
-            {tarjetaGoogle}
+            {!conectado && tarjetaGoogle}
             <section className="cal-proximos" aria-labelledby="cal-proximos-titulo">
               <h2 id="cal-proximos-titulo">Próximos eventos</h2>
               {proximos.error && (
@@ -386,7 +392,7 @@ export default function CalendarioPage() {
       <Offcanvas show={vista === 'form'} onHide={cerrar} placement="end" className="cal-drawer"
         aria-labelledby="cal-form-titulo" onEntered={enfocarTitulo}
         onExited={() => setSalidas(n => n + 1)}>
-        <Formulario evento={evento} fecha={fecha} nombre={nombre} ocupado={ocupado} error={error}
+        <Formulario evento={evento} fecha={fecha} ocupado={ocupado} error={error}
           tituloRef={tituloRef} onGuardar={guardar} onCerrar={cerrar} />
       </Offcanvas>
 
@@ -394,31 +400,50 @@ export default function CalendarioPage() {
         className="cal-detalle" backdropClassName="cal-detalle-fondo" aria-labelledby="cal-detalle-titulo">
         {enDetalle && (
           <>
-            <p className="cal-detalle-cuando">{cuando(enDetalle)}</p>
-            <h2 id="cal-detalle-titulo">{enDetalle.titulo}</h2>
+            <div className="cal-detalle-head">
+              <h2 id="cal-detalle-titulo">{enDetalle.titulo}</h2>
+              <div className="cal-detalle-acciones">
+                {compartido?.puedeEditar && !(yaNoEsta && vista === 'detalle') && (
+                  <>
+                    <button type="button" aria-label="Editar" title="Editar" disabled={ocupado}
+                      onClick={() => { editarAlSalir.current = true; cerrar(); }}>
+                      <i className="bi bi-pencil" aria-hidden="true" />
+                    </button>
+                    <button type="button" aria-label="Eliminar" title="Eliminar" className="cal-detalle-eliminar"
+                      disabled={ocupado} onClick={() => eliminar(compartido)}>
+                      <i className="bi bi-trash" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+                <button type="button" aria-label="Cerrar" title="Cerrar" disabled={ocupado} onClick={cerrar}>
+                  <i className="bi bi-x-lg" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <p className="cal-detalle-dato"><i className="bi bi-clock" aria-hidden="true" /><span>{cuando(enDetalle)}</span></p>
             {/* Solo mientras está abierto: al eliminarlo uno mismo, la recarga llega antes de que termine de cerrarse. */}
             {yaNoEsta && vista === 'detalle' ? (
-              <p role="alert" className="cal-detalle-compartido">{YA_NO_ESTA}</p>
+              <p role="alert" className="cal-detalle-nota">{YA_NO_ESTA}</p>
             ) : compartido ? (
               <>
-                {compartido.lugar && <p className="cal-detalle-lugar">{compartido.lugar}</p>}
-                <p className="cal-detalle-compartido">Compartido con todo el establecimiento.</p>
-                {compartido.puedeEditar && (
-                  <div className="cal-detalle-acciones">
-                    <button type="button" className="cal-btn cal-btn-borde" disabled={ocupado}
-                      onClick={() => { editarAlSalir.current = true; cerrar(); }}>Editar</button>
-                    <button type="button" className="cal-btn cal-btn-peligro" disabled={ocupado}
-                      onClick={() => eliminar(compartido)}>Eliminar</button>
-                  </div>
+                {compartido.lugar && (
+                  <p className="cal-detalle-dato"><i className="bi bi-geo-alt" aria-hidden="true" /><span>{compartido.lugar}</span></p>
+                )}
+                <p className="cal-detalle-dato">
+                  <i className={`bi ${ICONOS[compartido.tipo]}`} aria-hidden="true" /><span>{TIPOS[compartido.tipo]}</span>
+                </p>
+                {compartido.descripcion && (
+                  <p className="cal-detalle-dato cal-detalle-descripcion">
+                    <i className="bi bi-text-left" aria-hidden="true" /><span>{compartido.descripcion}</span>
+                  </p>
                 )}
               </>
             ) : (
               <>
-                <p className="cal-detalle-lugar">{DE_GOOGLE}</p>
-                <p className="cal-detalle-compartido">Evento personal. Solo lo ves vos.</p>
+                <p className="cal-detalle-dato"><i className="bi bi-google" aria-hidden="true" /><span>{DE_GOOGLE}</span></p>
+                <p className="cal-detalle-nota">Evento personal. Solo lo ves vos.</p>
               </>
             )}
-            <button type="button" className="cal-btn cal-btn-borde" disabled={ocupado} onClick={cerrar}>Cerrar</button>
           </>
         )}
       </Modal>
@@ -426,9 +451,105 @@ export default function CalendarioPage() {
   );
 }
 
+// DateRangeCalendar trabaja con la medianoche local de cada día.
+const aMedianoche = (fecha: string) => {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return new Date(anio, mes - 1, dia).getTime();
+};
+const aTexto = (t: number) => {
+  const d = new Date(t);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+};
+
+/** La fecha se escribe o se elige en el mismo calendario del historial clínico, en lugar del que trae el navegador. */
+function CampoFecha({ fecha, onCambio }: { fecha: string; onCambio: (fecha: string) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // En pantallas táctiles, tocar el campo abriría igual el selector del sistema: de solo lectura, no.
+  const [tactil] = useState(() => !!window.matchMedia?.('(pointer: coarse)').matches);
+  const dia = aMedianoche(fecha || hoyEnArgentina());
+
+  const teclas = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && abierto) {
+      e.stopPropagation(); // cierra solo el calendario, no el panel
+      setAbierto(false);
+      inputRef.current?.focus();
+    } else if (e.target === inputRef.current && (e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown'))) {
+      e.preventDefault(); // los atajos del selector del navegador
+      setAbierto(true);
+    }
+  };
+
+  return (
+    <Form.Group controlId="cal-fecha" onKeyDown={teclas}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setAbierto(false); }}>
+      <Form.Label>Fecha</Form.Label>
+      <div className="cal-fecha-campo">
+        <Form.Control ref={inputRef} type="date" value={fecha} onChange={e => onCambio(e.target.value)} aria-required
+          min="2000-01-01" max="2099-12-31" readOnly={tactil}
+          onClick={e => { e.preventDefault(); setAbierto(true); }} />
+        <button type="button" aria-label="Abrir calendario" aria-expanded={abierto}
+          onClick={() => { inputRef.current?.focus(); setAbierto(a => !a); }}>
+          <i className="bi bi-calendar3" aria-hidden="true" />
+        </button>
+      </div>
+      {abierto && (
+        // tabIndex: un clic entre los días no le saca el foco al campo, que lo cerraría.
+        <div className="hm-panel cal-fecha-pop" tabIndex={-1}>
+          <DateRangeCalendar key={dia} single from={dia} to={dia}
+            onChange={t => { onCambio(aTexto(t)); setAbierto(false); inputRef.current?.focus(); }} />
+        </div>
+      )}
+    </Form.Group>
+  );
+}
+
+/** Los tres puntos que, con la cuenta conectada, guardan la tarjeta de Google. */
+function MenuGoogle({ conError, children }: { conError: boolean; children: ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const botonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!abierto) return;
+    // Los diálogos que abre la tarjeta quedan fuera del menú, pero usarlos no lo cierra.
+    const alTocar = (e: MouseEvent) => {
+      const donde = e.target as Element;
+      if (!menuRef.current?.contains(donde) && !donde.closest('.modal')) setAbierto(false);
+    };
+    const alTeclear = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('.modal.show')) return;
+      setAbierto(false);
+      botonRef.current?.focus();
+    };
+    document.addEventListener('mousedown', alTocar);
+    document.addEventListener('keydown', alTeclear);
+    return () => {
+      document.removeEventListener('mousedown', alTocar);
+      document.removeEventListener('keydown', alTeclear);
+      // Al desconectar, el menú desaparece con el foco adentro: sigue en la tarjeta, que pasa al costado.
+      const titulo = document.getElementById('cal-google-titulo');
+      if (document.activeElement === document.body && !titulo?.closest('.cal-google-pop')) titulo?.focus();
+    };
+  }, [abierto]);
+
+  return (
+    <div ref={menuRef}>
+      <button ref={botonRef} type="button" className="cal-mas" aria-expanded={abierto}
+        aria-label={`Opciones de Google Calendar${conError ? ': no se pudieron cargar tus eventos' : ''}`}
+        onClick={() => setAbierto(a => !a)}>
+        <i className="bi bi-three-dots-vertical" aria-hidden="true" />
+        {conError && <span className="cal-mas-error" />}
+      </button>
+      {/* Oculta y no desmontada: si se cierra mientras guarda, el resultado no se pierde. */}
+      <div className="cal-google-pop" style={{ visibility: abierto ? 'visible' : 'hidden' }}>{children}</div>
+    </div>
+  );
+}
+
 /** Alta (sin `evento`) o edición. Se monta de nuevo cada vez que se abre el panel. */
-function Formulario({ evento, fecha: fechaInicial, nombre, ocupado, error, tituloRef, onGuardar, onCerrar }: {
-  evento: Evento | null; fecha: string; nombre?: string; ocupado: boolean; error: string | null;
+function Formulario({ evento, fecha: fechaInicial, ocupado, error, tituloRef, onGuardar, onCerrar }: {
+  evento: Evento | null; fecha: string; ocupado: boolean; error: string | null;
   tituloRef: RefObject<HTMLInputElement | null>; onGuardar: (datos: EventoDatos) => void; onCerrar: () => void;
 }) {
   const [titulo, setTitulo] = useState(evento?.titulo ?? '');
@@ -437,13 +558,17 @@ function Formulario({ evento, fecha: fechaInicial, nombre, ocupado, error, titul
   const [todoElDia, setTodoElDia] = useState(!!evento && !evento.hora);
   const [tipo, setTipo] = useState<TipoEvento | ''>(evento?.tipo ?? '');
   const [lugar, setLugar] = useState(evento?.lugar ?? '');
+  const [descripcion, setDescripcion] = useState(evento?.descripcion ?? '');
   const [incompleto, setIncompleto] = useState(false);
 
   const enviar = (ev: FormEvent) => {
     ev.preventDefault();
     if (!titulo.trim() || !fecha || !tipo) { setIncompleto(true); return; }
     setIncompleto(false);
-    onGuardar({ titulo: titulo.trim(), fecha, hora: todoElDia ? null : hora || null, tipo, lugar: lugar.trim() || null });
+    onGuardar({
+      titulo: titulo.trim(), fecha, hora: todoElDia ? null : hora || null, tipo,
+      lugar: lugar.trim() || null, descripcion: descripcion.trim() || null,
+    });
   };
 
   return (
@@ -451,54 +576,58 @@ function Formulario({ evento, fecha: fechaInicial, nombre, ocupado, error, titul
     // se guardaría como "todo el día") o un año imposible los frena el navegador.
     <form className="cal-form" onSubmit={enviar}>
       <div className="cal-form-head">
-        <h2 id="cal-form-titulo">{evento ? 'Editar evento' : 'Nuevo evento'}</h2>
         <button type="button" className="cal-cerrar" aria-label="Cerrar" onClick={onCerrar}>
           <i className="bi bi-x-lg" aria-hidden="true" />
         </button>
+        <h2 id="cal-form-titulo">{evento ? 'Editar evento' : 'Nuevo evento'}</h2>
       </div>
-      <Form.Group controlId="cal-titulo">
-        <Form.Label>Título</Form.Label>
-        <Form.Control ref={tituloRef} value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={120}
-          aria-required placeholder="Ej.: Vacunación del rodeo" />
-      </Form.Group>
-      <div className="cal-form-fila">
-        <Form.Group controlId="cal-fecha">
-          <Form.Label>Fecha</Form.Label>
-          <Form.Control type="date" value={fecha} onChange={e => setFecha(e.target.value)} aria-required
-            min="2000-01-01" max="2099-12-31" />
+      <div className="cal-form-cuerpo">
+        <Form.Group controlId="cal-titulo">
+          <Form.Label>Título</Form.Label>
+          <Form.Control ref={tituloRef} value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={120}
+            aria-required placeholder="Ej.: Vacunación del rodeo" />
         </Form.Group>
-        <Form.Group controlId="cal-hora">
-          <Form.Label>Hora</Form.Label>
-          {/* key: vaciarlo no borra lo que quedó a medio escribir; montarlo de nuevo, sí. */}
-          <Form.Control key={String(todoElDia)} type="time" value={todoElDia ? '' : hora} disabled={todoElDia}
-            onChange={e => setHora(e.target.value)} />
+        <div className="cal-form-fila">
+          <CampoFecha fecha={fecha} onCambio={setFecha} />
+          <Form.Group controlId="cal-hora">
+            <Form.Label>Hora</Form.Label>
+            {/* key: vaciarlo no borra lo que quedó a medio escribir; montarlo de nuevo, sí. */}
+            <Form.Control key={String(todoElDia)} type="time" value={todoElDia ? '' : hora} disabled={todoElDia}
+              onChange={e => setHora(e.target.value)} />
+          </Form.Group>
+        </div>
+        <Form.Check id="cal-todo-el-dia" type="checkbox" label="Todo el día" checked={todoElDia}
+          onChange={e => { setTodoElDia(e.target.checked); setHora(h => h || '08:00'); }} />
+        <Form.Group controlId="cal-tipo">
+          <Form.Label>Tipo</Form.Label>
+          <Form.Select value={tipo} onChange={e => setTipo(e.target.value as TipoEvento | '')} aria-required>
+            <option value="">Seleccioná un tipo</option>
+            {TODOS.map(t => <option key={t} value={t}>{TIPOS[t]}</option>)}
+          </Form.Select>
+        </Form.Group>
+        <Form.Group controlId="cal-lugar">
+          <Form.Label>Lugar (opcional)</Form.Label>
+          <Form.Control value={lugar} onChange={e => setLugar(e.target.value)} maxLength={120}
+            placeholder="Ej.: Manga, Potrero 3" />
+        </Form.Group>
+        <Form.Group controlId="cal-descripcion">
+          <Form.Label>Descripción (opcional)</Form.Label>
+          <Form.Control as="textarea" rows={4} value={descripcion} onChange={e => setDescripcion(e.target.value)}
+            maxLength={1000} placeholder="Ej.: Llevar las vacunas y avisar al veterinario" />
         </Form.Group>
       </div>
-      <Form.Check id="cal-todo-el-dia" type="checkbox" label="Todo el día" checked={todoElDia}
-        onChange={e => { setTodoElDia(e.target.checked); setHora(h => h || '08:00'); }} />
-      <Form.Group controlId="cal-tipo">
-        <Form.Label>Tipo</Form.Label>
-        <Form.Select value={tipo} onChange={e => setTipo(e.target.value as TipoEvento | '')} aria-required>
-          <option value="">Seleccioná un tipo</option>
-          {TODOS.map(t => <option key={t} value={t}>{TIPOS[t]}</option>)}
-        </Form.Select>
-      </Form.Group>
-      <Form.Group controlId="cal-lugar">
-        <Form.Label>Lugar (opcional)</Form.Label>
-        <Form.Control value={lugar} onChange={e => setLugar(e.target.value)} maxLength={120}
-          placeholder="Ej.: Manga, Potrero 3" />
-      </Form.Group>
-      <p className="cal-nota">
-        Se comparte con <strong>todo el establecimiento</strong>: productores, veterinarios y
-        camperos{nombre && ` de ${nombre}`}.
-      </p>
       {(incompleto || error) && (
-        <p role="alert" className="cal-form-error">{incompleto ? 'Completá el título, la fecha y el tipo.' : error}</p>
+        <p role="alert" className="cal-form-error">
+          <i className="bi bi-exclamation-triangle" aria-hidden="true" />
+          {incompleto ? 'Completá el título, la fecha y el tipo.' : error}
+        </p>
       )}
-      <button type="submit" className="cal-btn cal-btn-lima" disabled={ocupado}>
-        {evento ? 'Guardar cambios' : 'Crear y compartir'}
-      </button>
-      <button type="button" className="cal-btn cal-btn-borde" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
+      <div className="cal-form-pie">
+        <button type="submit" className="cal-form-guardar" disabled={ocupado}>
+          <i className="bi bi-check2" aria-hidden="true" /> {evento ? 'Guardar cambios' : 'Crear y compartir'}
+        </button>
+        <button type="button" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
+      </div>
     </form>
   );
 }

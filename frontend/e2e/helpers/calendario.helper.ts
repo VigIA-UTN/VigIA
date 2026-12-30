@@ -15,6 +15,7 @@ export interface EventoApi {
   hora: string | null;
   tipo: 'REPRODUCTIVO' | 'SANITARIO' | 'MANEJO';
   lugar: string | null;
+  descripcion: string | null;
   version: number;
 }
 
@@ -74,7 +75,7 @@ export async function irAlCalendario(page: Page): Promise<void> {
 export async function abrirDetalle(page: Page, titulo: string) {
   await eventoEnGrilla(page, titulo).click();
   const detalle = page.getByRole('dialog', { name: titulo });
-  await expect(detalle.getByText('Compartido con todo el establecimiento.')).toBeVisible();
+  await expect(detalle.getByRole('button', { name: 'Cerrar' })).toBeVisible();
   return detalle;
 }
 

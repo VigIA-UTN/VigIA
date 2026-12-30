@@ -16,7 +16,7 @@ vi.mock('../api/googleCalendarApi', () => ({
 const mockGet = vi.mocked(getEventos);
 
 const evento = (id: number, fecha: string, titulo: string, resto: Partial<Evento> = {}): Evento => ({
-  id, establecimientoId: 7, fecha, titulo, hora: '08:00', tipo: 'SANITARIO', lugar: null, version: 3, puedeEditar: true, ...resto,
+  id, establecimientoId: 7, fecha, titulo, hora: '08:00', tipo: 'SANITARIO', lugar: null, descripcion: null, version: 3, puedeEditar: true, ...resto,
 });
 
 /** Lo que "tiene" la API, por establecimiento. */
@@ -60,7 +60,7 @@ describe('CalendarioPage', () => {
     guardados = {
       7: [
         evento(1, '2026-12-03', 'Control sanitario'),
-        evento(2, '2026-12-29', 'Revisar aguadas', { tipo: 'MANEJO', hora: '17:00', lugar: 'Potrero 1' }),
+        evento(2, '2026-12-29', 'Revisar aguadas', { tipo: 'MANEJO', hora: '17:00', lugar: 'Potrero 1', descripcion: 'Llevar boyas' }),
         evento(3, '2026-12-30', 'Inseminación', { tipo: 'REPRODUCTIVO' }),
         evento(4, '2027-01-02', 'Recorrida', { tipo: 'MANEJO' }),
         evento(5, '2027-01-05', 'Vacunación', { hora: null }),
@@ -94,7 +94,7 @@ describe('CalendarioPage', () => {
     clic('Mes anterior');
     expect(await within(grilla()).findByRole('button', { name: /Control sanitario/ })).toBeInTheDocument();
     clic('Mes anterior');
-    clic('Hoy');
+    clic('Mes siguiente');
     expect(screen.getByRole('heading', { name: 'Diciembre 2026' })).toBeInTheDocument();
   });
 
@@ -154,11 +154,12 @@ describe('CalendarioPage', () => {
     fireEvent.click(screen.getByLabelText('Todo el día'));
     expect(screen.getByLabelText('Hora')).toBeDisabled();
     escribir('Tipo', 'SANITARIO');
+    escribir('Descripción (opcional)', ' Traer:\n- vacunas ');
     clic('Crear y compartir');
 
     expect(await screen.findByText('Evento compartido con el establecimiento.')).toBeInTheDocument();
     expect(crearEvento).toHaveBeenCalledWith(7,
-      { titulo: 'Vacunación del rodeo', fecha: '2027-03-08', hora: null, tipo: 'SANITARIO', lugar: null });
+      { titulo: 'Vacunación del rodeo', fecha: '2027-03-08', hora: null, tipo: 'SANITARIO', lugar: null, descripcion: 'Traer:\n- vacunas' });
     expect(screen.getByRole('heading', { name: 'Marzo 2027' })).toBeInTheDocument();
     expect(boton('Sanitario')).toHaveAttribute('aria-pressed', 'true');
     expect(await within(grilla()).findByRole('button', { name: /Vacunación del rodeo/ })).toBeInTheDocument();
@@ -184,25 +185,28 @@ describe('CalendarioPage', () => {
     await abrirPagina();
 
     const detalle = await abrirDetalle(/Control sanitario/);
-    expect(within(detalle).getByText('Compartido con todo el establecimiento.')).toBeInTheDocument();
-    expect(within(detalle).getAllByRole('button').map(b => b.textContent)).toEqual(['Cerrar']);
+    expect(within(detalle).getByText('Sanitario')).toBeInTheDocument();
+    expect(within(detalle).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Cerrar']);
   });
 
   it('editar abre el formulario con los datos y manda la versión; un 409 muestra el mensaje y recarga', async () => {
     vi.mocked(editarEvento).mockRejectedValue({ response: { status: 409, data: { message: 'Otra persona lo modificó.' } } });
     await abrirPagina();
 
-    fireEvent.click(within(await abrirDetalle(/Revisar aguadas/)).getByRole('button', { name: 'Editar' }));
+    const detalle = await abrirDetalle(/Revisar aguadas/);
+    expect(within(detalle).getByText('Llevar boyas')).toBeInTheDocument();
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Editar' }));
     expect(await screen.findByLabelText('Título')).toHaveValue('Revisar aguadas');
     expect(screen.getByLabelText('Hora')).toHaveValue('17:00');
     expect(screen.getByLabelText('Lugar (opcional)')).toHaveValue('Potrero 1');
+    expect(screen.getByLabelText('Descripción (opcional)')).toHaveValue('Llevar boyas');
     guardados[7][1] = evento(2, '2026-12-29', 'Cambiado por otro', { tipo: 'MANEJO', version: 4 });
     escribir('Título', 'Mi cambio');
     clic('Guardar cambios');
 
     expect(await screen.findByText('Otra persona lo modificó.')).toBeInTheDocument();
     expect(editarEvento).toHaveBeenCalledWith(2,
-      { titulo: 'Mi cambio', fecha: '2026-12-29', hora: '17:00', tipo: 'MANEJO', lugar: 'Potrero 1', version: 3 });
+      { titulo: 'Mi cambio', fecha: '2026-12-29', hora: '17:00', tipo: 'MANEJO', lugar: 'Potrero 1', descripcion: 'Llevar boyas', version: 3 });
     clic('Aceptar');
     await waitFor(() => expect(screen.queryByLabelText('Título')).not.toBeInTheDocument());
     expect(within(grilla()).getByRole('button', { name: /Cambiado por otro/ })).toBeInTheDocument();
@@ -249,7 +253,7 @@ describe('CalendarioPage', () => {
     fireEvent.focus(window);
 
     expect(await within(detalle).findByText(YA_NO_ESTA)).toBeInTheDocument();
-    expect(within(detalle).getAllByRole('button').map(b => b.textContent)).toEqual(['Cerrar']);
+    expect(within(detalle).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Cerrar']);
   });
 
   it('si lo eliminan justo al pasar del detalle al formulario, avisa y no lo abre', async () => {

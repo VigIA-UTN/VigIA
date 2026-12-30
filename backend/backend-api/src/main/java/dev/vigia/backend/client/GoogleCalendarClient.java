@@ -169,7 +169,8 @@ public class GoogleCalendarClient {
     // ── Calendarios y eventos ────────────────────────────────────────────────
 
     /** Lo que va a Google de un evento de VigIA. {@code hora} null: todo el día. */
-    public record DatosEvento(Long id, String titulo, String lugar, LocalDate fecha, LocalTime hora) {
+    public record DatosEvento(Long id, String titulo, String lugar, String descripcion, LocalDate fecha,
+            LocalTime hora) {
     }
 
     /** Crea un calendario en la cuenta del usuario y devuelve su id. */
@@ -214,7 +215,10 @@ public class GoogleCalendarClient {
                 // Trae de vuelta uno que se había borrado en Google.
                 .put("status", "confirmed")
                 .put("summary", evento.titulo())
-                .put("location", evento.lugar());
+                .put("location", evento.lugar())
+                // Google la muestra como HTML: sin esto, "menos de <300 kg" se cortaría y se podrían disfrazar links.
+                .put("description", evento.descripcion() == null ? null
+                        : evento.descripcion().replace("&", "&amp;").replace("<", "&lt;"));
         if (evento.hora() == null) {
             // El fin no se incluye: uno de un día termina al día siguiente.
             cuerpo.putObject("start").put("date", evento.fecha().toString());
@@ -233,7 +237,7 @@ public class GoogleCalendarClient {
 
     private RestClient.RequestHeadersSpec<?> conCuerpo(HttpMethod metodo, String accessToken, ObjectNode cuerpo,
             String ruta, Object... valores) {
-        // En bytes, como en formulario: el título y el lugar tampoco van a los logs.
+        // En bytes, como en formulario: los textos del evento tampoco van a los logs.
         return restClient.method(metodo)
                 .uri(propiedades.apiUrl() + ruta, valores)
                 .headers(headers -> headers.setBearerAuth(accessToken))

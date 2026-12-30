@@ -202,6 +202,7 @@
 /* ── Botones de acción ──────────────────────────────────────────────────── */
 .est-card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: auto;
   align-items: center;
@@ -244,6 +245,17 @@
 
 .est-btn-detail:hover {
   background: #152b47;
+}
+
+/* Empleados / Invitaciones */
+.est-btn-link {
+  background: #f0f4f8;
+  color: #1E3A5F;
+  text-decoration: none;
+}
+
+.est-btn-link:hover {
+  background: #dce6f0;
 }
 
 /* Desactivar */

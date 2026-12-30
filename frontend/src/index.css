@@ -143,6 +143,11 @@ body {
     margin-left: 0 !important;
     margin-right: 0 !important;
   }
+
+  #navbar-establecimiento-selector {
+    max-width: 190px !important;
+    text-overflow: ellipsis;
+  }
 }
 
 @media (min-width: 1200px) and (max-width: 1439.98px) {
@@ -163,6 +168,20 @@ body {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* El productor tiene tres links a la izquierda del logo: en el ancho mínimo no entran sin achicar un poco más. */
+@media (min-width: 1200px) and (max-width: 1279.98px) {
+  #navbarScroll .nav-link {
+    font-size: 0.84rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  #navbar-establecimiento-selector {
+    min-width: 0 !important;
+    max-width: 130px !important;
   }
 }
 
@@ -232,8 +251,8 @@ body {
 
 .vigia-page-title {
     color: #1E3A5F;
-    font-weight: 600;
-    font-size: 2rem;
+    font-weight: 400;
+    font-size: 36px;
     margin-bottom: 0;
 }
 

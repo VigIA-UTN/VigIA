@@ -21,6 +21,7 @@ public class EventoResponse {
     private LocalTime hora;
     private TipoEvento tipo;
     private String lugar;
+    private String descripcion;
     private Long version;
     /** Si el usuario que pregunta puede editarlo y borrarlo: quien lo creó o un productor del establecimiento. */
     private boolean puedeEditar;

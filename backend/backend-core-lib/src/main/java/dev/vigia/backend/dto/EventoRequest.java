@@ -27,6 +27,8 @@ public class EventoRequest {
     private TipoEvento tipo;
     @Size(max = 120, message = "El lugar admite hasta 120 caracteres")
     private String lugar;
+    @Size(max = 1000, message = "La descripción admite hasta 1000 caracteres")
+    private String descripcion;
     /** Solo en la edición, donde es obligatoria: la que devolvió la API. Si ya no es la actual, responde 409. */
     private Long version;
 

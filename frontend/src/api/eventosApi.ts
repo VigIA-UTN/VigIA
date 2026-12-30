@@ -13,12 +13,13 @@ export interface Evento {
   hora: string | null;
   tipo: TipoEvento;
   lugar: string | null;
+  descripcion: string | null;
   /** Se devuelve tal cual al editar: si otro lo cambió mientras tanto, la API responde 409. */
   version: number;
   puedeEditar: boolean;
 }
 
-export type EventoDatos = Pick<Evento, 'titulo' | 'fecha' | 'hora' | 'tipo' | 'lugar'>;
+export type EventoDatos = Pick<Evento, 'titulo' | 'fecha' | 'hora' | 'tipo' | 'lugar' | 'descripcion'>;
 
 /** Los del establecimiento entre `desde` y `hasta` ('YYYY-MM-DD', incluidos, hasta 366 días), por fecha y hora. */
 export async function getEventos(establecimientoId: number, desde: string, hasta: string): Promise<Evento[]> {

@@ -12,6 +12,7 @@ public class InvitacionResponse {
     private String emailDestino;
     private String rol;
     private String establecimiento;
+    private Long establecimientoId;
     private String token;
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaExpiracion;

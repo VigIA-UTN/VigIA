@@ -115,8 +115,8 @@ test.describe('H0002 - Login y sesión (UI)', () => {
 /** Opciones del navbar (escritorio) que corresponden a cada rol; el resto no tiene que aparecer. */
 const MENU = ['Establecimientos', 'Caravanas', 'Usuarios', 'Empleados', 'Animales', 'Apareamientos', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'];
 const MENU_POR_ROL: [RolUsuario, string[], string][] = [
-  ['ADMINISTRADOR', ['Establecimientos', 'Caravanas', 'Usuarios', 'Invitaciones'], '/animales'],
-  ['PRODUCTOR', ['Establecimientos', 'Empleados', 'Animales', 'Apareamientos', 'Mapa', 'Alertas', 'Invitaciones'], '/usuarios'],
+  ['ADMINISTRADOR', ['Establecimientos', 'Caravanas', 'Usuarios'], '/animales'],
+  ['PRODUCTOR', ['Establecimientos', 'Animales', 'Apareamientos', 'Mapa', 'Alertas'], '/usuarios'],
   ['VETERINARIO', ['Animales', 'Apareamientos', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'], '/empleados'],
   ['CAMPERO', ['Animales', 'Apareamientos', 'Mapa', 'Alertas', 'Invitaciones'], '/diagnosticos'],
 ];

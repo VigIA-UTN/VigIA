@@ -6,6 +6,7 @@ export interface InvitacionResponse {
   emailDestino: string;
   rol: string;
   establecimiento?: string;
+  establecimientoId?: number;
   token?: string;
   fechaCreacion?: string;
   fechaExpiracion?: string;

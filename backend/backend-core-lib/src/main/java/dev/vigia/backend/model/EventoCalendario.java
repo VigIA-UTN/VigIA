@@ -45,6 +45,9 @@ public class EventoCalendario {
     @Column(length = 120)
     private String lugar;
 
+    @Column(length = 1000)
+    private String descripcion;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "creado_por")
     @OnDelete(action = OnDeleteAction.SET_NULL)

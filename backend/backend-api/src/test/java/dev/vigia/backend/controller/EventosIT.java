@@ -194,17 +194,21 @@ class EventosIT extends SeguridadItBase {
     }
 
     @Test
-    @DisplayName("Guarda título y lugar sin espacios sobrantes, y un lugar en blanco queda null")
+    @DisplayName("Guarda los textos sin espacios sobrantes, y un lugar o una descripción en blanco quedan null")
     void recortaTextos() throws Exception {
         Map<String, Object> cuerpo = evento("  Vacunación  ", "2026-05-10", null);
         cuerpo.put("lugar", "  Manga 2 ");
+        cuerpo.put("descripcion", " Traer:\n- vacunas ");
         JsonNode conLugar = crear("productorA", EST_A, cuerpo);
         cuerpo.put("lugar", "   ");
+        cuerpo.put("descripcion", " \n ");
         JsonNode sinLugar = crear("productorA", EST_A, cuerpo);
 
         assertThat(conLugar.get("titulo").asText()).isEqualTo("Vacunación");
         assertThat(conLugar.get("lugar").asText()).isEqualTo("Manga 2");
+        assertThat(conLugar.get("descripcion").asText()).isEqualTo("Traer:\n- vacunas");
         assertThat(sinLugar.get("lugar").isNull()).isTrue();
+        assertThat(sinLugar.get("descripcion").isNull()).isTrue();
     }
 
     // ── Ediciones simultáneas ────────────────────────────────────────────────
@@ -270,6 +274,7 @@ class EventosIT extends SeguridadItBase {
                 Arguments.of("titulo", "   ", "El título es obligatorio"),
                 Arguments.of("titulo", "x".repeat(121), "El título admite hasta 120 caracteres"),
                 Arguments.of("lugar", "x".repeat(121), "El lugar admite hasta 120 caracteres"),
+                Arguments.of("descripcion", "x".repeat(1001), "La descripción admite hasta 1000 caracteres"),
                 Arguments.of("fecha", null, "La fecha es obligatoria"),
                 Arguments.of("tipo", null, "El tipo es obligatorio"),
                 Arguments.of("tipo", "OTRO", "formato inválido"),

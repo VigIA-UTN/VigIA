@@ -31,7 +31,7 @@ const falla = (status: number, message?: string) => ({ response: { status, data:
 const irA = vi.fn();
 
 const evento = (id: number, fecha: string, hora: string | null, titulo: string): Evento => ({
-  id, establecimientoId: 7, fecha, hora, titulo, tipo: 'SANITARIO', lugar: null, version: 0, puedeEditar: true,
+  id, establecimientoId: 7, fecha, hora, titulo, tipo: 'SANITARIO', lugar: null, descripcion: null, version: 0, puedeEditar: true,
 });
 
 const tarjeta = () => screen.getByRole('region', { name: 'Google Calendar' });
@@ -41,6 +41,8 @@ const boton = (name: string | RegExp) => screen.getByRole('button', { name });
 const clic = (name: string | RegExp) => fireEvent.click(boton(name));
 const envio = () => screen.getByLabelText('Enviar los eventos del establecimiento a Google');
 const lectura = () => screen.getByLabelText('Ver mis eventos de Google acá (solo vos)');
+/** Conectado, la tarjeta está detrás de los tres puntos. */
+const abrirMenu = async () => fireEvent.click(await screen.findByRole('button', { name: /^Opciones de Google Calendar/ }));
 /** El diálogo de confirmación, encima del resto. */
 const confirmar = (name: string) => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 
@@ -187,6 +189,7 @@ describe('Tarjeta de Google Calendar', () => {
     let fallar!: (err: unknown) => void;
     api.patch.mockImplementation(() => new Promise((ok, mal) => { responder = ok; fallar = mal; }));
     abrir();
+    await abrirMenu();
     await screen.findByText('CONECTADO · ana@gmail.com');
 
     fireEvent.click(envio());
@@ -207,6 +210,7 @@ describe('Tarjeta de Google Calendar', () => {
 
   it('una consulta que salió antes del cambio no lo pisa al llegar después', async () => {
     abrir();
+    await abrirMenu();
     await screen.findByText('CONECTADO · ana@gmail.com');
     const normal = api.get.getMockImplementation()!;
     let tardia!: () => void;
@@ -226,6 +230,7 @@ describe('Tarjeta de Google Calendar', () => {
     estado = { ...CONECTADO, lecturaActiva: false };
     api.patch.mockResolvedValue({ data: { ...estado, autorizacionUrl: GOOGLE } });
     abrir();
+    await abrirMenu();
     await screen.findByText('CONECTADO · ana@gmail.com');
     expect(screen.queryByText(/Turno personal/)).not.toBeInTheDocument();
 
@@ -243,10 +248,33 @@ describe('Tarjeta de Google Calendar', () => {
     expect(api.patch).toHaveBeenLastCalledWith('/google-calendar', { lecturaActiva: true });
   });
 
+  it('conectado, la tarjeta está en los tres puntos: se cierra afuera o con Escape, no al usar su diálogo', async () => {
+    abrir();
+    await abrirMenu();
+    const menu = boton('Opciones de Google Calendar');
+    expect(tarjeta()).toBeInTheDocument();
+
+    clic('Desconectar');
+    const cancelar = within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' });
+    fireEvent.mouseDown(cancelar);
+    fireEvent.click(cancelar);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Google Calendar' })).not.toBeInTheDocument();
+    expect(menu).toHaveFocus();
+
+    fireEvent.click(menu);
+    fireEvent.mouseDown(document.body);
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('desconectar pide confirmación, saca los personales y avisa', async () => {
     api.delete.mockResolvedValue({ data: { calendariosEliminados: true } });
     abrir();
     await within(grilla()).findByRole('button', { name: /Turno personal/ });
+    await abrirMenu();
 
     clic('Desconectar');
     expect(screen.getByText(/Se eliminan de tu cuenta de Google.*siguen en VigIA/)).toBeInTheDocument();
@@ -264,6 +292,7 @@ describe('Tarjeta de Google Calendar', () => {
   it('si no se pudieron eliminar los calendarios, dice que puede quedar uno en Google', async () => {
     api.delete.mockResolvedValue({ data: { calendariosEliminados: false } });
     abrir();
+    await abrirMenu();
     await screen.findByText('CONECTADO · ana@gmail.com');
     clic('Desconectar');
     confirmar('Desconectar');
@@ -345,7 +374,7 @@ describe('Eventos personales de Google', () => {
     expect(within(detalle).getByText('Vie 18/12 · 18:00')).toBeInTheDocument();
     expect(within(detalle).getByText('Desde tu Google Calendar')).toBeInTheDocument();
     expect(within(detalle).getByText('Evento personal. Solo lo ves vos.')).toBeInTheDocument();
-    expect(within(detalle).getAllByRole('button').map(b => b.textContent)).toEqual(['Cerrar']);
+    expect(within(detalle).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Cerrar']);
   });
 
   it('si no cargan, los de VigIA siguen y la tarjeta lo dice', async () => {
@@ -358,6 +387,7 @@ describe('Eventos personales de Google', () => {
     expect(within(proximos()).getByRole('button', { name: /Vacunación/ })).toBeInTheDocument();
 
     api.get.mockImplementation(normal);
+    await abrirMenu();
     fireEvent.click(within(tarjeta()).getByRole('button', { name: 'Reintentar' }));
     expect(await within(grilla()).findByRole('button', { name: /Turno personal/ })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(/No se pudieron cargar tus/)).not.toBeInTheDocument());
@@ -462,7 +492,7 @@ describe('Vuelta de Google', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
     }],
     ['el permiso para leer', { ...CONECTADO, lecturaActiva: false }, async () => {
-      await screen.findByText('CONECTADO · ana@gmail.com');
+      await abrirMenu();
       fireEvent.click(lectura());
       await screen.findByRole('dialog');
       confirmar('Continuar');

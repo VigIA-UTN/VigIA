@@ -211,8 +211,8 @@ public class GoogleSincronizacionService {
 
         /** False si el calendario ya no está en Google. */
         private boolean escribir(String calendarId, Tarea tarea) {
-            DatosEvento evento = new DatosEvento(tarea.eventoId(), tarea.titulo(), tarea.lugar(), tarea.fecha(),
-                    tarea.hora());
+            DatosEvento evento = new DatosEvento(tarea.eventoId(), tarea.titulo(), tarea.lugar(),
+                    tarea.descripcion(), tarea.fecha(), tarea.hora());
             try {
                 if (!actualizarOInsertar(calendarId, evento, tarea.accion() == Accion.ACTUALIZAR)) {
                     return false;

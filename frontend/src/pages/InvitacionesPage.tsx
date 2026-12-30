@@ -9,13 +9,12 @@ import {
   eliminarInvitacionRequest,
 } from '../api/invitacionesApi';
 import type { InvitacionResponse } from '../api/invitacionesApi';
-import { getEstablecimientos } from '../api/establecimientosApi';
 import type { EstablecimientoResponse } from '../api/establecimientosApi';
+import EstablecimientoPersonalNav from '../components/EstablecimientoPersonalNav';
 import './InvitacionesPage.css';
 
 const schema = z.object({
   email: z.string().email('Debe ser un email válido'),
-  establecimientoId: z.number({ message: 'Seleccione un establecimiento' }).min(1, 'Seleccione un establecimiento'),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -26,9 +25,13 @@ const ESTADO_CONFIG: Record<string, { label: string; className: string }> = {
   EXPIRADA: { label: 'EXPIRADA', className: 'badge-expirada' },
 };
 
-export default function InvitacionesPage() {
+// La API devuelve las invitaciones a productores de todos los establecimientos.
+const getInvitacionesDe = async (establecimientoId: number) =>
+  (await getInvitacionesProductor()).filter(inv => inv.establecimientoId === establecimientoId);
+
+export default function InvitacionesPage({ establecimiento }: { establecimiento: EstablecimientoResponse }) {
+  const establecimientoId = establecimiento.id;
   const [invitaciones, setInvitaciones] = useState<InvitacionResponse[]>([]);
-  const [establecimientos, setEstablecimientos] = useState<EstablecimientoResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -40,7 +43,6 @@ export default function InvitacionesPage() {
 
   const [emailFilter, setEmailFilter] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('');
-  const [establecimientoFilter, setEstablecimientoFilter] = useState('');
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
@@ -66,12 +68,7 @@ export default function InvitacionesPage() {
     const load = async () => {
       try {
         setLoading(true);
-        const [inv, est] = await Promise.all([
-          getInvitacionesProductor(),
-          getEstablecimientos(),
-        ]);
-        setInvitaciones(inv);
-        setEstablecimientos(est);
+        setInvitaciones(await getInvitacionesDe(establecimientoId));
       } catch (err) {
         const axiosError = err as { response?: { data?: { message?: string } } };
         setError(axiosError.response?.data?.message || 'Error al cargar datos');
@@ -80,20 +77,20 @@ export default function InvitacionesPage() {
       }
     };
     load();
-  }, []);
+  }, [establecimientoId]);
 
   const onSubmit = async (data: FormData) => {
     try {
       setSubmitting(true);
       setError(null);
-      const nueva = await crearInvitacionProductor(data);
+      const nueva = await crearInvitacionProductor({ ...data, establecimientoId });
       if (nueva.estado === 'USADA') {
         setSuccessMsg('El usuario ya estaba registrado y fue asociado al establecimiento. Se le envió un email de notificación.');
       } else {
         setSuccessMsg(`Invitación enviada correctamente a ${nueva.emailDestino}.`);
       }
       // Recargar la lista de invitaciones
-      const invActualizadas = await getInvitacionesProductor();
+      const invActualizadas = await getInvitacionesDe(establecimientoId);
       setInvitaciones(invActualizadas);
       handleCloseModal();
     } catch (err) {
@@ -111,7 +108,7 @@ export default function InvitacionesPage() {
       setError(null);
       await eliminarInvitacionRequest(invitationToDelete);
       setSuccessMsg('Invitación eliminada correctamente.');
-      const invActualizadas = await getInvitacionesProductor();
+      const invActualizadas = await getInvitacionesDe(establecimientoId);
       setInvitaciones(invActualizadas);
       setShowConfirmDelete(false);
       setInvitationToDelete(null);
@@ -134,11 +131,13 @@ export default function InvitacionesPage() {
   return (
     <div className="vigia-page-container">
       <Container>
+        <EstablecimientoPersonalNav establecimiento={establecimiento} />
         <div className="vigia-page-header invitaciones-header">
           <h2 className="vigia-page-title">Productores Invitados</h2>
           <Button
             className="btn-vigia-success"
             onClick={() => setShowModal(true)}
+            disabled={!establecimiento.activo}
           >
             <i className="bi bi-person-plus-fill me-2"></i> Nuevo
           </Button>
@@ -174,16 +173,6 @@ export default function InvitacionesPage() {
             <option value="USADA">USADA</option>
             <option value="EXPIRADA">EXPIRADA</option>
           </Form.Select>
-          <Form.Select 
-            value={establecimientoFilter} 
-            onChange={(e) => setEstablecimientoFilter(e.target.value)}
-            style={{ flex: 1 }}
-          >
-            <option value="">Todos los establecimientos</option>
-            {establecimientos.map(e => (
-              <option key={e.id} value={e.nombre}>{e.nombre}</option>
-            ))}
-          </Form.Select>
         </div>
 
         {/* Tabla */}
@@ -198,7 +187,6 @@ export default function InvitacionesPage() {
                 <tr>
                   <th onClick={() => handleSort('nombreCompleto')} style={{cursor: 'pointer'}}>Nombre Completo {sortField === 'nombreCompleto' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                   <th onClick={() => handleSort('emailDestino')} style={{cursor: 'pointer'}}>Email {sortField === 'emailDestino' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('establecimiento')} style={{cursor: 'pointer'}}>Establecimiento Asociado {sortField === 'establecimiento' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                   <th onClick={() => handleSort('estado')} style={{cursor: 'pointer'}}>Invitación {sortField === 'estado' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                 </tr>
               </thead>
@@ -207,8 +195,7 @@ export default function InvitacionesPage() {
                   const filteredInvitaciones = invitaciones.filter(inv => {
                       const matchesEmail = emailFilter === '' || inv.emailDestino.toLowerCase().includes(emailFilter.toLowerCase());
                       const matchesEstado = estadoFilter === '' || inv.estado === estadoFilter;
-                      const matchesEstablecimiento = establecimientoFilter === '' || (inv.establecimiento && inv.establecimiento === establecimientoFilter);
-                      return matchesEmail && matchesEstado && matchesEstablecimiento;
+                      return matchesEmail && matchesEstado;
                   });
 
                   const sortedInvitaciones = [...filteredInvitaciones].sort((a, b) => {
@@ -227,7 +214,7 @@ export default function InvitacionesPage() {
                   if (sortedInvitaciones.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={4} className="text-center text-muted py-4">
+                        <td colSpan={3} className="text-center text-muted py-4">
                           No se encontraron invitaciones que coincidan con la búsqueda.
                         </td>
                       </tr>
@@ -252,11 +239,6 @@ export default function InvitacionesPage() {
                           <a href={`mailto:${inv.emailDestino}`} className="email-link">
                             {inv.emailDestino}
                           </a>
-                        </td>
-                        <td>
-                          <span className="establecimiento-tag">
-                            {inv.establecimiento ?? '—'}
-                          </span>
                         </td>
                         <td>
                           <div className="d-flex align-items-center justify-content-between gap-2">
@@ -318,22 +300,6 @@ export default function InvitacionesPage() {
               </div>
             </Form.Group>
 
-            <Form.Group controlId="invitacion-establecimiento" className="mb-4">
-              <Form.Label>Nombre de Establecimiento</Form.Label>
-              <Form.Select
-                {...register('establecimientoId', { valueAsNumber: true })}
-                isInvalid={!!errors.establecimientoId}
-                defaultValue=""
-              >
-                <option value="" disabled>Seleccioná una opción</option>
-                {establecimientos.filter(e => e.activo).map(e => (
-                  <option key={e.id} value={e.id}>{e.nombre}</option>
-                ))}
-              </Form.Select>
-              <Form.Control.Feedback type="invalid">
-                {errors.establecimientoId?.message}
-              </Form.Control.Feedback>
-            </Form.Group>
           </Modal.Body>
           <Modal.Footer>
             <button type="submit" className="btn-generar" disabled={submitting}>
