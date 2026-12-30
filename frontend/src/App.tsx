@@ -17,6 +17,8 @@ import AnimalDetailPage from './pages/AnimalDetailPage';
 import ApareamientosPage from './pages/ApareamientosPage';
 import DiagnosticosPage from './pages/DiagnosticosPage';
 import AlertasPage from './pages/AlertasPage';
+import CalendarioPage from './pages/CalendarioPage';
+import GoogleCalendarCallbackPage from './pages/GoogleCalendarCallbackPage';
 import DashboardPage from './pages/DashboardPage';
 import PerfilPage from './pages/PerfilPage';
 import ConfiguracionEstablecimientoPage from './pages/ConfiguracionEstablecimientoPage';
@@ -147,6 +149,22 @@ function App() {
           element={
             <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
               <AlertasPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendario"
+          element={
+            <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
+              <CalendarioPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendario/google"
+          element={
+            <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
+              <GoogleCalendarCallbackPage />
             </ProtectedRoute>
           }
         />

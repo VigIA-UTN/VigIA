@@ -24,6 +24,12 @@ spring:
   batch:
     jdbc:
       initialize-schema: always
+  task:
+    scheduling:
+      pool:
+        # Un hilo por tarea programada (los dos heartbeats de SSE y la sincronización con Google): una llamada lenta a
+        # Google no puede frenar los heartbeats, o se cortan los streams.
+        size: 3
   flyway:
     baseline-on-migrate: true
     baseline-version: 0
@@ -102,5 +108,12 @@ app:
   frontend-url: ${FRONTEND_URL}
   oauth2:
     redirect-uri: ${OAUTH2_REDIRECT_URI}
+  # Sin alguna de las cuatro, la API levanta igual y la tarjeta de Google Calendar no se muestra. Las URLs de
+  # Google tienen su valor real por defecto en GoogleCalendarProperties.
+  google-calendar:
+    client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+    client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:}
+    token-key: ${GOOGLE_TOKEN_KEY:}
   mail:
     logo-url: ${MAIL_LOGO_URL:https://lh3.googleusercontent.com/d/1Xc2wYPMidzyNZEoA9zGhSlOr1lzOwCZ4}

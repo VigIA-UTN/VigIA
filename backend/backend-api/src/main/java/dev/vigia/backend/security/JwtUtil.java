@@ -1,6 +1,7 @@
 package dev.vigia.backend.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -11,13 +12,17 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
+import java.time.Duration;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 @Component
 public class JwtUtil {
+
+    private static final String PROPOSITO = "proposito";
 
     @Value("${jwt.secret}")
     private String secret;
@@ -82,6 +87,31 @@ public class JwtUtil {
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationInMs))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    /**
+     * Token firmado para algo que no es iniciar sesión, como el state de Google Calendar. No lleva subject, así que
+     * JwtAuthFilter no lo acepta como login.
+     */
+    public String generarTokenDeProposito(String proposito, Map<String, Object> datos, Duration vigencia) {
+        return Jwts.builder()
+                .addClaims(datos)
+                .claim(PROPOSITO, proposito)
+                .setExpiration(new Date(System.currentTimeMillis() + vigencia.toMillis()))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    /**
+     * Los datos de un token de {@link #generarTokenDeProposito}. Vacío si está alterado o vencido, o si es para otra
+     * cosa: un JWT de login no lleva propósito.
+     */
+    public Optional<Claims> leerTokenDeProposito(String token, String proposito) {
+        try {
+            return Optional.of(extractAllClaims(token)).filter(datos -> proposito.equals(datos.get(PROPOSITO)));
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     public Boolean validateToken(String token, UserDetails userDetails) {

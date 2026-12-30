@@ -61,6 +61,8 @@ class MatrizPermisosIT extends SeguridadItBase {
     private static final String ANIMAL = "{\"idCaravanaOficial\":\"A-999\",\"fechaNacimiento\":\"2021-01-01\","
             + "\"rodeoLoteId\":{rodeoA},\"establecimientoId\":{estA}}";
     private static final String PESO = "{\"valorKg\":400,\"unidad\":\"KG\",\"fecha\":\"2026-01-01\"}";
+    private static final String EVENTO = "{\"titulo\":\"Evento IT\",\"fecha\":\"2026-01-01\",\"tipo\":\"MANEJO\","
+            + "\"version\":0}";
     private static final String ESTABLECIMIENTO = "{\"nombre\":\"Fixture IT matriz\",\"latitud\":-36.7,"
             + "\"longitud\":-61.7}";
 
@@ -246,6 +248,23 @@ class MatrizPermisosIT extends SeguridadItBase {
                 "{\"nombre\":\"Rodeo IT\",\"establecimientoId\":{estA}}"));
         m.add(ep("DELETE", "/api/v1/rodeo-lotes/{id}", "/api/v1/rodeo-lotes/{rodeoA}", Set.of(P)));
         m.add(ep("GET", "/api/v1/rodeo-lotes/{id}", "/api/v1/rodeo-lotes/{rodeoA}", Set.of(P)));
+
+        // EventoController
+        m.add(ep("GET", "/api/v1/establecimientos/{id}/eventos",
+                "/api/v1/establecimientos/{estA}/eventos?desde=2026-01-01&hasta=2026-01-31", pvc));
+        m.add(ep("POST", "/api/v1/establecimientos/{id}/eventos", "/api/v1/establecimientos/{estA}/eventos", pvc,
+                EVENTO));
+        m.add(ep("PUT", "/api/v1/eventos/{id}", "/api/v1/eventos/999999999", pvc, EVENTO));
+        m.add(ep("DELETE", "/api/v1/eventos/{id}", "/api/v1/eventos/999999999", pvc));
+
+        // GoogleCalendarController
+        String google = "/api/v1/google-calendar";
+        m.add(ep("GET", google, pvc));
+        m.add(ep("PATCH", google, pvc));
+        m.add(ep("DELETE", google, pvc));
+        m.add(ep("POST", google + "/autorizacion", pvc));
+        m.add(ep("POST", google + "/conexion", google + "/conexion", pvc, "{\"code\":\"x\",\"state\":\"x\"}"));
+        m.add(ep("GET", google + "/eventos", google + "/eventos?desde=2026-01-01&hasta=2026-01-31", pvc));
 
         // MapaCalorController
         m.add(ep("GET", "/api/v1/mapa-calor", apvc));

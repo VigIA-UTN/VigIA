@@ -7,3 +7,4 @@ export * from './salud.helper';
 export * from './mapa.helper';
 export * from './alertas.helper';
 export * from './genealogia.helper';
+export * from './calendario.helper';

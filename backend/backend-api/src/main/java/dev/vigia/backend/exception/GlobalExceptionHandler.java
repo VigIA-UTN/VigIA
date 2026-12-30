@@ -53,7 +53,8 @@ public class GlobalExceptionHandler {
         // Nada que responder.
     }
 
-    private Map<String, Object> errorBody(HttpStatus status, String message) {
+    /** El cuerpo de error común; público para los controllers que traducen errores propios. */
+    public static Map<String, Object> errorBody(HttpStatus status, String message) {
         return Map.of(
                 "timestamp", Instant.now().toString(),
                 "status", status.value(),

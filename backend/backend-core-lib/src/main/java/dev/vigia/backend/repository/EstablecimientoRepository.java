@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EstablecimientoRepository extends JpaRepository<Establecimiento, Long> {
@@ -15,6 +16,11 @@ public interface EstablecimientoRepository extends JpaRepository<Establecimiento
 
     @Query("SELECT e FROM Establecimiento e JOIN e.empleados v WHERE v.usuario.email = :email AND v.activo = true")
     List<Establecimiento> findActiveEstablecimientoByUsuarioEmail(@Param("email") String email);
+
+    /** El establecimiento, solo si está activo y el usuario es hoy un miembro activo. */
+    @Query("SELECT e FROM Establecimiento e WHERE e.id = :id AND e.activo = true AND EXISTS "
+            + "(SELECT v.id FROM Empleado v WHERE v.establecimiento = e AND v.usuario.email = :email AND v.activo = true)")
+    Optional<Establecimiento> findActivoConMiembroActivo(@Param("id") Long id, @Param("email") String email);
 
     /**
      * Bloquea la fila del establecimiento hasta el fin de la transacción. El job geo lo usa para que dos
