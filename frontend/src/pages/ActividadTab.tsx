@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import {
     BarChart, Bar,
@@ -18,6 +17,9 @@ import {
 import 'leaflet/dist/leaflet.css';
 import HeatmapLayer from '../components/heatmap/HeatmapLayer';
 import MapInvalidator from '../components/MapInvalidator';
+import VigiaModal from '../components/ui/VigiaModal';
+import { mensajeDeError } from '../utils/errores';
+import { hoyIso } from '../utils/fechas';
 import HeatmapPanel from '../components/heatmap/HeatmapPanel';
 import { useHeatPoints } from '../components/heatmap/useHeatPoints';
 import { lastDaysRange } from '../components/heatmap/heatmapFilters';
@@ -166,7 +168,7 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
     const [pesoForm, setPesoForm] = useState({
         valor: '',
         unidad: 'kg' as 'kg' | 'lbs',
-        fecha: new Date().toISOString().split('T')[0],
+        fecha: hoyIso(),
     });
 
     useEffect(() => {
@@ -269,16 +271,12 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
                 setPesoForm({
                     valor: '',
                     unidad,
-                    fecha: new Date().toISOString().split('T')[0],
+                    fecha: hoyIso(),
                 });
             }, 1000);
         } catch (err) {
             console.error('Error al registrar peso:', err);
-            if (axios.isAxiosError(err) && err.response?.data?.message) {
-                setPesoFormError(err.response.data.message);
-            } else {
-                setPesoFormError('Error al registrar el peso. Verifique los datos ingresados.');
-            }
+            setPesoFormError(mensajeDeError(err, 'Error al registrar el peso. Verifique los datos ingresados.'));
         } finally {
             setSubmittingPeso(false);
         }
@@ -297,7 +295,7 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
             {/* ── Gráfico 1: Actividad Motora ── */}
             <ChartCard
                 title="Actividad Motora"
-                subtitle="Impulsos de movimiento registrados por día · últimos 7 días - Aca un moveState promedio diario"
+                subtitle="Impulsos de movimiento registrados por día · últimos 7 días"
             >
                 {errorMetricas && <Alert variant="danger">No se pudo cargar la actividad motora.</Alert>}
                 <div style={{ marginBottom: '0.5rem' }}>
@@ -409,36 +407,23 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
             <ChartCard
                 title="Evolución de Peso"
                 action={
-                    <button
+                    <Button
+                        variant="vigia"
+                        size="sm"
+                        className="px-3"
                         onClick={() => {
                             setPesoForm({
                                 valor: '',
                                 unidad,
-                                fecha: new Date().toISOString().split('T')[0],
+                                fecha: hoyIso(),
                             });
                             setPesoFormError(null);
                             setPesoSuccess(null);
                             setShowPesoModal(true);
                         }}
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            background: '#94C11E',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: '0.82rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            transition: 'background 0.2s',
-                        }}
-                        onMouseOver={(e) => (e.currentTarget.style.background = '#82B70C')}
-                        onMouseOut={(e) => (e.currentTarget.style.background = '#94C11E')}
                     >
-                        <i className="bi bi-plus-circle" /> Registrar Peso
-                    </button>
+                        <i className="bi bi-plus-circle me-1" /> Registrar Peso
+                    </Button>
                 }
             >
                 {/* Unit toggle */}
@@ -583,15 +568,7 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
             </ChartCard>
 
             {/* ── Modal Registrar Peso ── */}
-            <Modal
-                show={showPesoModal}
-                onHide={() => setShowPesoModal(false)}
-                centered
-                dialogClassName="modal-nuevo-animal"
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>Registrar Peso</Modal.Title>
-                </Modal.Header>
+            <VigiaModal show={showPesoModal} onHide={() => setShowPesoModal(false)} title="Registrar Peso">
                 <Modal.Body>
                     {pesoFormError && <Alert variant="danger">{pesoFormError}</Alert>}
                     {pesoSuccess && <Alert variant="success">{pesoSuccess}</Alert>}
@@ -603,7 +580,7 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
                                 name="fecha"
                                 value={pesoForm.fecha}
                                 onChange={(e) => setPesoForm(prev => ({ ...prev, fecha: e.target.value }))}
-                                max={new Date().toISOString().split('T')[0]}
+                                max={hoyIso()}
                                 required
                             />
                         </Form.Group>
@@ -638,7 +615,7 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
                         type="submit"
                         form="form-registro-peso"
                         disabled={submittingPeso || !!pesoSuccess || !pesoForm.valor}
-                        className="btn-guardar-animal"
+                        variant="vigia"
                     >
                         {submittingPeso
                             ? <Spinner as="span" animation="border" size="sm" />
@@ -646,7 +623,7 @@ export default function ActividadTab({ animalId, establecimientoId }: ActividadT
                         }
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
         </div>
     );
 }

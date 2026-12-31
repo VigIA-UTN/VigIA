@@ -5,6 +5,18 @@
     margin: 0 0 0 0;
 }
 
+/* Fila de pestañas (izquierda) y acciones (derecha) */
+.animales-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.animales-acciones {
+    margin-left: auto;
+}
+
 /* Filter toggle buttons */
 .btn-filter {
     display: inline-flex;
@@ -51,27 +63,6 @@
     max-width: 220px;
 }
 
-/* Estado badge */
-.estado-badge {
-    font-weight: 700;
-    font-size: 0.85rem;
-    display: inline-block;
-    min-width: 80px;
-    text-transform: uppercase;
-}
-
-.badge-activo {
-    color: #1E3A5F;
-}
-
-.badge-con-alerta {
-    color: #d97706;
-}
-
-.badge-inactivo {
-    color: #888;
-}
-
 /* Badge tab Celo — mismo estilo que estado-badge (solo texto, sin fondo) */
 .estado-badge-celo {
     font-weight: 700;
@@ -105,89 +96,6 @@
     font-size: 0.95rem;
 }
 
-/* ── Modal "Nuevo Animal" ── dark navy style ──────────────────────────── */
-.modal-nuevo-animal .modal-content {
-    background-color: #1E3A5F;
-    border: 2px solid #4DD0E1;
-    border-radius: 16px;
-    color: white;
-}
-
-.modal-nuevo-animal .modal-title {
-    color: white;
-    font-size: 1.8rem;
-    font-weight: 700;
-    text-align: center;
-    width: 100%;
-}
-
-.modal-nuevo-animal .modal-header {
-    border-bottom: none;
-    padding-bottom: 0;
-    justify-content: center;
-}
-
-.modal-nuevo-animal .btn-close {
-    filter: invert(1);
-    position: absolute;
-    right: 1rem;
-    top: 1rem;
-}
-
-.modal-nuevo-animal .modal-body {
-    padding: 16px 28px 8px;
-}
-
-.modal-nuevo-animal .modal-footer {
-    border-top: none;
-    padding: 8px 28px 24px;
-    justify-content: center;
-}
-
-.modal-nuevo-animal .form-label {
-    color: #cde;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 4px;
-}
-
-.modal-nuevo-animal .form-control,
-.modal-nuevo-animal .form-select {
-    background-color: white;
-    color: #1E3A5F;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 0.95rem;
-}
-
-.modal-nuevo-animal .form-control:focus,
-.modal-nuevo-animal .form-select:focus {
-    border: 2px solid #4DD0E1;
-    box-shadow: none;
-    outline: none;
-}
-
-.modal-nuevo-animal .form-control::placeholder {
-    color: #aaa;
-}
-
-.btn-guardar-animal {
-    background-color: #8CC63F !important;
-    border: none !important;
-    border-radius: 10px !important;
-    color: white !important;
-    font-weight: 700 !important;
-    font-size: 1.1rem !important;
-    width: 100%;
-    padding: 12px !important;
-    transition: background 0.2s !important;
-}
-
-.btn-guardar-animal:hover {
-    background-color: #7ab332 !important;
-}
-
 /* Resultado de la asignación automática: la tabla scrollea y el encabezado queda fijo */
 .asignacion-resultado-wrapper {
     max-height: 55vh;
@@ -206,21 +114,6 @@
     padding: 0.55rem 1rem;
 }
 
-/* Botón rojo de confirmación destructiva, mismo estilo que btn-guardar-animal */
-.btn-confirmar-desvincular {
-    background-color: #dc3545 !important;
-    border: none !important;
-    border-radius: 10px !important;
-    color: white !important;
-    font-weight: 700 !important;
-    font-size: 1.1rem !important;
-    padding: 12px !important;
-    transition: background 0.2s !important;
-}
-
-.btn-confirmar-desvincular:hover {
-    background-color: #bb2d3b !important;
-}
 
 .bateria-dot {
     display: inline-block;
@@ -229,17 +122,6 @@
     border-radius: 50%;
     background: #FFC700;
     margin-right: 4px;
-}
-
-.btn-vigia-success {
-    background-color: #8CC63F !important;
-    border-color: #8CC63F !important;
-    color: white !important;
-}
-
-.btn-vigia-success:hover {
-    background-color: #7ab332 !important;
-    border-color: #7ab332 !important;
 }
 
 /* ⋮ de acciones secundarias: icono sin fondo, para no competir con el botón verde */
@@ -268,29 +150,6 @@
     /* Ocultar columnas no esenciales */
     .col-mobile-hide {
         display: none !important;
-    }
-
-    /* Header: 2 filas → título / [pestañas solo ícono ··· + Animal ⋮]. Los contenedores intermedios pasan a
-       display: contents para que título, pestañas y acciones sean ítems del mismo flex. */
-    .animales-top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-    }
-
-    /* Acotado a .animales-top: DiagnosticosPage también usa .animales-header-mobile */
-    .animales-top .animales-header-mobile,
-    .animales-top .animales-header-mobile > div:first-child {
-        display: contents !important;
-    }
-
-    .animales-top .vigia-page-title {
-        flex-basis: 100%;
-    }
-
-    .animales-acciones {
-        margin-left: auto;
     }
 
     /* Todos los botones de la fila a 36px de alto */

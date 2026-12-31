@@ -1,30 +1,8 @@
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ErrorBar, ResponsiveContainer,
 } from 'recharts';
-import type { BloqueComparativo, DetalleSanitario, SeveridadNivel } from '../api/alertaApi';
-
-// ─── Severidad ───────────────────────────────────────────────────────────────
-
-const SEVERIDAD_STYLE: Record<SeveridadNivel, { bg: string; fg: string; dot: string; label: string }> = {
-  ALTA: { bg: '#FED7D7', fg: '#C53030', dot: '#C53030', label: 'ALTA' },
-  MEDIA: { bg: '#FEFCBF', fg: '#B7791F', dot: '#B7791F', label: 'MEDIA' },
-  BAJA: { bg: '#C6F6D5', fg: '#276749', dot: '#276749', label: 'BAJA' },
-};
-
-export function SeveridadBadge({ severidad, size = 'md' }: { severidad?: SeveridadNivel | null; size?: 'sm' | 'md' }) {
-  const s = severidad ? SEVERIDAD_STYLE[severidad] : null;
-  const fontSize = size === 'sm' ? '0.78rem' : '0.9rem';
-  const dotSize = size === 'sm' ? 8 : 10;
-  if (!s) {
-    return <span style={{ color: '#4A5568', fontWeight: 700, fontSize }}>SIN DATO</span>;
-  }
-  return (
-    <span className="d-inline-flex align-items-center gap-2" style={{ color: s.fg, fontWeight: 700, fontSize }}>
-      {s.label}
-      <span style={{ width: dotSize, height: dotSize, borderRadius: '50%', background: s.dot }} />
-    </span>
-  );
-}
+import type { BloqueComparativo, DetalleSanitario } from '../api/alertaApi';
+import SeveridadBadge from './ui/SeveridadBadge';
 
 // ─── Gráfico comparativo ─────────────────────────────────────────────────────
 

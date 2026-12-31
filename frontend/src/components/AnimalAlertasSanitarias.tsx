@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Spinner, Button } from 'react-bootstrap';
+import { Button } from 'react-bootstrap';
 import { getAlertasSanitariasAnimal } from '../api/alertaApi';
 import type { AlertaResponse } from '../api/alertaApi';
 import AlertDetailSidebar from './AlertDetailSidebar';
-import { SeveridadBadge } from './SanitarioAlertDetail';
+import PageSpinner from './ui/PageSpinner';
+import SeveridadBadge from './ui/SeveridadBadge';
 
 function formatFecha(iso: string) {
   const d = new Date(iso);
@@ -59,9 +60,7 @@ export default function AnimalAlertasSanitarias({ animalId, establecimientoId, o
         </p>
 
         {loading ? (
-          <div className="text-center py-3">
-            <Spinner animation="border" size="sm" style={{ color: '#1E3A5F' }} />
-          </div>
+          <PageSpinner size="sm" className="py-3" />
         ) : alertas.length === 0 ? (
           <p className="text-muted mb-0" style={{ fontSize: '0.9rem' }}>
             Sin alertas sanitarias registradas para este animal.

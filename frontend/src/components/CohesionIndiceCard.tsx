@@ -9,6 +9,7 @@ import {
     getCohesionAnimal, estadoCohesion, UMBRAL_NORMAL, UMBRAL_CRITICO,
     type CohesionResponse,
 } from '../api/cohesionApi';
+import { formatFecha } from '../utils/fechas';
 import { SEVERIDAD } from '../utils/severidadColores';
 import DateRangeCalendar from './heatmap/DateRangeCalendar';
 import { lastDaysRange } from './heatmap/heatmapFilters';
@@ -38,8 +39,6 @@ const inicioDelPeriodo = (dias: number) => {
     d.setDate(d.getDate() - (dias - 1));
     return d.getTime();
 };
-
-const fmtFecha = (t: number) => new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 interface Fila { i: number; label: string; full: string; valor: number | null; rodeo: number | null }
 
@@ -232,8 +231,8 @@ export default function CohesionIndiceCard({ animalId, enCalibracion }: Props) {
                                     className="d-flex align-items-center gap-3"
                                     style={{ border: 0, borderRadius: 12, padding: '8px 14px', boxShadow: `inset 0 0 0 2px ${NAVY}`, background: '#fff', fontSize: 15 }}
                                 >
-                                    <span><small className="text-muted me-1">Desde</small>{fmtFecha(custom.from)}</span>
-                                    <span><small className="text-muted me-1">Hasta</small>{fmtFecha(custom.to)}</span>
+                                    <span><small className="text-muted me-1">Desde</small>{formatFecha(custom.from)}</span>
+                                    <span><small className="text-muted me-1">Hasta</small>{formatFecha(custom.to)}</span>
                                     <i className="bi bi-calendar3" />
                                 </button>
                             </OverlayTrigger>                        </div>

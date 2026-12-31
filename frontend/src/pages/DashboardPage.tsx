@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Spinner, Alert, OverlayTrigger, Tooltip } from 'react-bootstrap';
+import { Button, Spinner, Alert, OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -26,6 +26,8 @@ import { determinarIcono } from '../utils/animalPins';
 import { valoresGrillaY } from '../utils/graficoTendencia';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
+import PageSpinner from '../components/ui/PageSpinner';
+import { mensajeDeError } from '../utils/errores';
 import './DashboardPage.css';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -267,8 +269,7 @@ export default function DashboardPage() {
             setRodeos(rodeosData.filter(r => r.activo));
             setAnimalesMapa(mapaData);
         } catch (e) {
-            const err = e as { response?: { data?: { message?: string } } };
-            setError(err.response?.data?.message || 'Error al cargar el dashboard.');
+            setError(mensajeDeError(e, 'Error al cargar el dashboard.'));
         } finally {
             setLoading(false);
         }
@@ -283,9 +284,7 @@ export default function DashboardPage() {
         try {
             setCentroMando(await getCentroMando(selectedId, loteFilter === 'todos' ? undefined : loteFilter));
         } catch (e) {
-            const err = e as { response?: { data?: string | { message?: string } } };
-            const data = err.response?.data;
-            setErrorMando((typeof data === 'string' ? data : data?.message) || 'Error al cargar el centro de mando.');
+            setErrorMando(mensajeDeError(e, 'Error al cargar el centro de mando.'));
         } finally {
             setLoadingMando(false);
         }
@@ -301,9 +300,7 @@ export default function DashboardPage() {
             setSaludRepro(await getSaludReproduccion(selectedId, periodoDias,
                 loteFilter === 'todos' ? undefined : loteFilter));
         } catch (e) {
-            const err = e as { response?: { data?: string | { message?: string } } };
-            const data = err.response?.data;
-            setErrorSalud((typeof data === 'string' ? data : data?.message) || 'Error al cargar salud y reproducción.');
+            setErrorSalud(mensajeDeError(e, 'Error al cargar salud y reproducción.'));
         } finally {
             setLoadingSalud(false);
         }
@@ -318,9 +315,7 @@ export default function DashboardPage() {
         try {
             setResumen(await getResumenEjecutivo(selectedId, periodoDias));
         } catch (e) {
-            const err = e as { response?: { data?: string | { message?: string } } };
-            const data = err.response?.data;
-            setErrorResumen((typeof data === 'string' ? data : data?.message) || 'Error al cargar el resumen ejecutivo.');
+            setErrorResumen(mensajeDeError(e, 'Error al cargar el resumen ejecutivo.'));
         } finally {
             setLoadingResumen(false);
         }
@@ -379,7 +374,7 @@ export default function DashboardPage() {
                 ? <Alert variant="danger" style={{ borderRadius: 10, maxWidth: 1280, margin: '0 auto 16px' }}>
                     <i className="bi bi-exclamation-triangle me-2" />{errorResumen}
                 </Alert>
-                : <div className="dash-loading-center" style={{ padding: 60 }}><Spinner animation="border" /></div>;
+                : <PageSpinner className="p-5" />;
         }
 
         // Umbrales para colorear celdas
@@ -627,7 +622,7 @@ export default function DashboardPage() {
                 ? <Alert variant="danger" style={{ borderRadius: 10, maxWidth: 1280, margin: '0 auto 16px' }}>
                     <i className="bi bi-exclamation-triangle me-2" />{errorSalud}
                 </Alert>
-                : <div className="dash-loading-center" style={{ padding: 60 }}><Spinner animation="border" /></div>;
+                : <PageSpinner className="p-5" />;
         }
 
         const d = sr.desempenyo;
@@ -1311,9 +1306,10 @@ export default function DashboardPage() {
                             </select>
                         </div>
                     )}
-                    <button
-                        className="dash-atender-btn"
-                        style={{ fontSize: '0.82rem', padding: '8px 16px' }}
+                    <Button
+                        variant="vigia"
+                        size="sm"
+                        className="rounded-pill px-3 py-2"
                         onClick={refrescar}
                         disabled={loading || loadingMando || loadingSalud || loadingResumen}
                     >
@@ -1321,7 +1317,7 @@ export default function DashboardPage() {
                             ? <Spinner animation="border" size="sm" />
                             : <><i className="bi bi-arrow-clockwise me-1" />Refrescar</>
                         }
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -1397,7 +1393,7 @@ export default function DashboardPage() {
                     ? <Alert variant="danger" style={{ borderRadius: 10, maxWidth: 1280, margin: '0 auto 16px' }}>
                         <i className="bi bi-exclamation-triangle me-2" />{errorMando}
                     </Alert>
-                    : <div className="dash-loading-center" style={{ padding: 60 }}><Spinner animation="border" /></div>
+                    : <PageSpinner className="p-5" />
             )}
             {activeTab === 'mando' && cm && (
 
@@ -1478,7 +1474,7 @@ export default function DashboardPage() {
                                 </div>
 
                                 {loadingMando ? (
-                                    <div className="dash-loading-center"><Spinner animation="border" size="sm" /></div>
+                                    <PageSpinner size="sm" className="p-3" />
                                 ) : cm.cola.length === 0 ? (
                                     <p className="dash-no-items">
                                         <i className="bi bi-check-circle-fill" style={{ color: '#38A169' }} />
@@ -1555,7 +1551,7 @@ export default function DashboardPage() {
                                                         </span>
                                                         <span className={`${tiempoClass} d-none d-md-block`}>{tiempoLabel}</span>
                                                         <button
-                                                            className={`dash-atender-btn ${isUrgentAtender ? '' : 'dash-atender-btn-outline'}`}
+                                                            className={isUrgentAtender ? 'btn btn-vigia btn-sm rounded-pill text-nowrap' : 'dash-atender-btn dash-atender-btn-outline'}
                                                             onClick={e => {
                                                                 e.stopPropagation();
                                                                 if (animal) navigate(`/animales/${animal.id}`);
@@ -1586,7 +1582,7 @@ export default function DashboardPage() {
                                 </div>
 
                                 {loadingMando ? (
-                                    <div className="dash-loading-center"><Spinner animation="border" size="sm" /></div>
+                                    <PageSpinner size="sm" className="p-3" />
                                 ) : cm.ventanas.length === 0 ? (
                                     <p className="dash-no-items">
                                         <i className="bi bi-check-circle-fill" style={{ color: '#38A169' }} />
@@ -1646,7 +1642,7 @@ export default function DashboardPage() {
                                 </div>
 
                                 {loadingMando ? (
-                                    <div className="dash-loading-center"><Spinner animation="border" size="sm" /></div>
+                                    <PageSpinner size="sm" className="p-3" />
                                 ) : (
                                     <>
                                         <div className="dash-coverage-pct">
@@ -1711,7 +1707,7 @@ export default function DashboardPage() {
                                 </div>
 
                                 {loading ? (
-                                    <div className="dash-loading-center"><Spinner animation="border" size="sm" /></div>
+                                    <PageSpinner size="sm" className="p-3" />
                                 ) : (
                                     <div className="dash-map-wrap" onClick={() => navigate('/mapa')}>
                                         <MapContainer
@@ -1767,7 +1763,7 @@ export default function DashboardPage() {
                             </div>
 
                             {loadingMando ? (
-                                <div className="dash-loading-center"><Spinner animation="border" size="sm" /></div>
+                                <PageSpinner size="sm" className="p-3" />
                             ) : cm.embudo.totalReproductivos === 0 ? (
                                 <p className="dash-no-items">Sin animales reproductivos registrados</p>
                             ) : (
@@ -1808,7 +1804,7 @@ export default function DashboardPage() {
                                 </p>
                             </div>
                             {loadingMando ? (
-                                <div className="dash-loading-center"><Spinner animation="border" size="sm" /></div>
+                                <PageSpinner size="sm" className="p-3" />
                             ) : cm.tendencia.tipos.every(t => cm.tendencia.datos[t].every(v => v === 0)) ? (
                                 <p className="dash-no-items">
                                     <i className="bi bi-bar-chart" style={{ color: '#94A3B8' }} />

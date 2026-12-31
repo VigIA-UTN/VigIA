@@ -2,9 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AlertaResponse, AlertaDetalleResponse, AnimalAislado, SeveridadNivel, DetalleGeoespacial } from '../api/alertaApi';
 import { updateAlertaEstado, getAlertaDetalle, esAnestro, esAislamiento, estadoAislado, identificadorAnimal } from '../api/alertaApi';
-import { formatMinutos } from '../utils/fechas';
+import { formatFecha, formatFechaLocal, formatMinutos } from '../utils/fechas';
+import { mensajeDeError } from '../utils/errores';
 import { SEVERIDAD } from '../utils/severidadColores';
-import SanitarioAlertDetail, { SeveridadBadge } from './SanitarioAlertDetail';
+import SanitarioAlertDetail from './SanitarioAlertDetail';
+import SeveridadBadge from './ui/SeveridadBadge';
 import DiagnosticoSection from './DiagnosticoSection';
 import { useAuthStore } from '../store/authStore';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
@@ -22,12 +24,6 @@ interface AlertDetailSidebarProps {
 }
 
 const AISLADOS_VISIBLES = 3;
-
-/** El backend responde texto plano o { message } según el endpoint. */
-function mensajeError(err: unknown, fallback: string): string {
-  const data = (err as { response?: { data?: { message?: string } | string } })?.response?.data;
-  return (typeof data === 'string' ? data : data?.message) || fallback;
-}
 
 export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, mode = 'absolute', onOpenIntervencion }: AlertDetailSidebarProps) {
   const [isClosing, setIsClosing] = useState(false);
@@ -119,7 +115,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
         if (isMounted) setDetalle(data);
       } catch (err) {
         console.error("Error fetching alerta detalle:", err);
-        if (isMounted) setErrorDetail(mensajeError(err, "Ocurrió un error al cargar el detalle de la alerta."));
+        if (isMounted) setErrorDetail(mensajeDeError(err, "Ocurrió un error al cargar el detalle de la alerta."));
       } finally {
         if (isMounted) setLoadingDetail(false);
       }
@@ -164,7 +160,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
       const status = (err as { response?: { status?: number } })?.response?.status;
 
       if (status === 409) {
-        setActionError({ mensaje: mensajeError(err, 'Esta alerta ya fue procesada por otro usuario.'), conflicto: true });
+        setActionError({ mensaje: mensajeDeError(err, 'Esta alerta ya fue procesada por otro usuario.'), conflicto: true });
         // Refrescamos el detalle para mostrar el estado real y ocultar los botones
         if (selectedId) {
           try {
@@ -178,7 +174,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
           }
         }
       } else {
-        setActionError({ mensaje: mensajeError(err, 'No se pudo actualizar la alerta. Intentá de nuevo.'), conflicto: false });
+        setActionError({ mensaje: mensajeDeError(err, 'No se pudo actualizar la alerta. Intentá de nuevo.'), conflicto: false });
       }
       setActionLoading(false);
     }
@@ -752,19 +748,19 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                             {estado.estado.replace(/_/g, ' ')}
                           </span>
                           <small className="text-muted d-block" style={{ fontSize: '0.8rem' }}>
-                            {estado.fechaRegistro ? new Date(estado.fechaRegistro).toLocaleDateString() : '--'}
+                            {estado.fechaRegistro ? formatFecha(estado.fechaRegistro) : '--'}
                             {estado.registradoPor ? ` • ${estado.registradoPor}` : ''}
                           </small>
                         </div>
                         <div className="text-end">
                           {estado.fechaUltimoParto && (
                             <small className="d-block text-muted" style={{ fontSize: '0.75rem' }}>
-                              Parto: {new Date(estado.fechaUltimoParto).toLocaleDateString()}
+                              Parto: {formatFechaLocal(estado.fechaUltimoParto)}
                             </small>
                           )}
                           {estado.fechaUltimaInseminacion && (
                             <small className="d-block text-muted" style={{ fontSize: '0.75rem' }}>
-                              Insem: {new Date(estado.fechaUltimaInseminacion).toLocaleDateString()}
+                              Insem: {formatFechaLocal(estado.fechaUltimaInseminacion)}
                             </small>
                           )}
                         </div>

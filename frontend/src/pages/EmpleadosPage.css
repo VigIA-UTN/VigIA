@@ -1,21 +1,5 @@
 
 
-/* Table migrada a index.css (.vigia-table) */
-
-.estado-badge {
-    font-weight: 700;
-    font-size: 0.9rem;
-    display: inline-block;
-    min-width: 80px;
-}
-
-.badge-activo {
-    color: #1E3A5F;
-}
-
-.badge-inactivo {
-    color: #888;
-}
 /* Buscador y filtro de rol: ancho acotado desde md; en mobile ocupan todo el ancho (mismo ancho los dos) */
 @media (min-width: 768px) {
     .empleados-filtros .form-control {

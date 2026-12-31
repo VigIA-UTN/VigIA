@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import type { AnimalResponse } from '../api/animalesApi';
 import { getArbol, getExternos, type ArbolGenealogico, type Externo, type IndividuoResumen, type NodoArbol } from '../api/genealogiaApi';
 import ExternoFormModal from '../components/ExternoFormModal';
 import ProgenitoresModal from '../components/ProgenitoresModal';
 import SexoIcono from '../components/SexoIcono';
+import PageSpinner from '../components/ui/PageSpinner';
 import { mensajeDeError } from '../utils/errores';
 import './AnimalDetailPage.css';
 import './GenealogiaTab.css';
@@ -57,7 +58,7 @@ export default function GenealogiaTab({ animal, rol, onAnimalUpdated }: Props) {
             <h4 className="section-title mb-0">Árbol genealógico</h4>
             <div className="gt-controles">
               {animal.sexo === 'HEMBRA' && (
-                <Link to={`/apareamientos?hembraId=${animal.id}`} className="btn btn-sm btn-vigia-success">
+                <Link to={`/apareamientos?hembraId=${animal.id}`} className="btn btn-sm btn-vigia">
                   <i className="bi bi-shuffle me-2" />Evaluar apareamiento
                 </Link>
               )}
@@ -76,7 +77,7 @@ export default function GenealogiaTab({ animal, rol, onAnimalUpdated }: Props) {
           </div>
           {error && <Alert variant="danger">{error}</Alert>}
           {!arbol ? (
-            !error && <div className="text-center py-4"><Spinner animation="border" size="sm" /></div>
+            !error && <PageSpinner size="sm" className="py-4" />
           ) : (
             // Solo el árbol se desplaza de costado: con 6 generaciones no entra ni en desktop.
             <section className="gt-arbol" aria-label="Árbol genealógico" tabIndex={0}>

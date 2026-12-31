@@ -5,7 +5,7 @@ import { crearExterno, editarExterno, type Externo } from '../api/genealogiaApi'
 import { hoyIso } from '../utils/fechas';
 import { mensajeDeError } from '../utils/errores';
 import ProgenitorSelect from './ProgenitorSelect';
-import '../pages/AnimalesPage.css'; // estilo navy de "Nuevo Animal" (modal-nuevo-animal, btn-guardar-animal)
+import VigiaModal from './ui/VigiaModal';
 
 interface Props {
   show: boolean;
@@ -25,13 +25,10 @@ interface Props {
  */
 export default function ExternoFormModal({ show, onHide, externo, ...resto }: Props) {
   return (
-    <Modal show={show} onHide={onHide} centered className="modal-apilado" backdropClassName="modal-apilado-backdrop"
-      dialogClassName="modal-nuevo-animal" aria-labelledby="externo-modal-titulo">
-      <Modal.Header closeButton>
-        <Modal.Title id="externo-modal-titulo">{externo ? 'Editar externo' : 'Registrar externo'}</Modal.Title>
-      </Modal.Header>
+    <VigiaModal show={show} onHide={onHide} title={externo ? 'Editar externo' : 'Registrar externo'}
+      className="modal-apilado" backdropClassName="modal-apilado-backdrop">
       <Formulario externo={externo} {...resto} />
-    </Modal>
+    </VigiaModal>
   );
 }
 
@@ -110,7 +107,7 @@ function Formulario({ establecimientoId, externo, sexo: sexoFijo, onSaved }: Omi
       </Modal.Body>
       <Modal.Footer>
         {/* Como "Nuevo Animal": un solo botón ancho; se cancela con la X. */}
-        <Button className="btn-guardar-animal" onClick={guardar} disabled={guardando || !nombre.trim()}>
+        <Button variant="vigia" onClick={guardar} disabled={guardando || !nombre.trim()}>
           {guardando ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
         </Button>
       </Modal.Footer>

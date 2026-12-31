@@ -153,15 +153,11 @@
   margin-top: 2px;
 }
 
-.submit-btn {
+/* .submit-btn y .back-btn: solo tamaño y tipografía; los colores son de .btn-vigia y .btn-vigia-danger (index.css). */
+.btn.submit-btn {
   margin-top: 16px;
-  background-color: #94C11E;
-  color: #263238;
-  border: none;
-  border-radius: 12px;
   padding: 14px;
   font-size: 1rem;
-  font-weight: 700;
   font-family: 'Outfit', sans-serif;
   cursor: pointer;
   transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
@@ -172,8 +168,6 @@
 }
 
 .submit-btn:hover:not(:disabled) {
-  background-color: #a8d420;
-  box-shadow: 0 4px 16px rgba(148, 193, 30, 0.35);
   transform: translateY(-1px);
 }
 
@@ -212,13 +206,8 @@
   margin-bottom: 16px;
 }
 
-.back-btn {
-  background-color: #94C11E;
-  border: none;
-  color: #263238;
-  border-radius: 12px;
+.btn.back-btn {
   padding: 14px 20px;
-  font-weight: 700;
   font-family: 'Outfit', sans-serif;
   cursor: pointer;
   transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
@@ -229,8 +218,6 @@
 }
 
 .back-btn:hover {
-  background-color: #a8d420;
-  box-shadow: 0 4px 16px rgba(148, 193, 30, 0.35);
   transform: translateY(-1px);
 }
 

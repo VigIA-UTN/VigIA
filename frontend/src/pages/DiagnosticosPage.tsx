@@ -4,14 +4,10 @@ import { Container, Form } from 'react-bootstrap';
 import type { DiagnosticoResponse } from '../api/diagnosticoApi';
 import { filtrarDiagnosticos, getDiagnosticos } from '../api/diagnosticoApi';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
+import TableMessage from '../components/ui/TableMessage';
+import { formatFecha } from '../utils/fechas';
 import './AnimalesPage.css';
 import './EstablecimientosPage.css';
-
-function formatFecha(iso: string) {
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
 
 export default function DiagnosticosPage() {
     const navigate = useNavigate();
@@ -90,23 +86,11 @@ export default function DiagnosticosPage() {
                         </thead>
                         <tbody>
                             {loading ? (
-                                <tr>
-                                    <td colSpan={7} className="text-center py-4 text-muted">
-                                        Cargando diagnósticos...
-                                    </td>
-                                </tr>
+                                <TableMessage colSpan={7}>Cargando diagnósticos...</TableMessage>
                             ) : error ? (
-                                <tr>
-                                    <td colSpan={7} className="text-center py-4" style={{ color: '#D50000' }}>
-                                        No se pudieron cargar los diagnósticos. Intentá de nuevo más tarde.
-                                    </td>
-                                </tr>
+                                <TableMessage colSpan={7} error>No se pudieron cargar los diagnósticos. Intentá de nuevo más tarde.</TableMessage>
                             ) : rows.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="text-center py-4 text-muted">
-                                        No hay diagnósticos que coincidan con la búsqueda. Probá con otro nombre o establecimiento.
-                                    </td>
-                                </tr>
+                                <TableMessage colSpan={7}>No hay diagnósticos que coincidan con la búsqueda. Probá con otro nombre o establecimiento.</TableMessage>
                             ) : (
                                 rows.map(r => (
                                     <tr key={r.id}>

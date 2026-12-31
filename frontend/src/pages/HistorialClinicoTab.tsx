@@ -11,12 +11,15 @@ import {
 import { getAlertaDetalle, type AlertaResponse } from '../api/alertaApi';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
+import PageSpinner from '../components/ui/PageSpinner';
+import VigiaModal from '../components/ui/VigiaModal';
+import { mensajeDeError } from '../utils/errores';
+import { formatFecha, hoyIso } from '../utils/fechas';
 import DateRangeCalendar from '../components/heatmap/DateRangeCalendar';
 import { dayStart, lastDaysRange } from '../components/heatmap/heatmapFilters';
 import '../components/heatmap/heatmap.css';
 import './HistorialClinicoTab.css';
 import './AnimalDetailPage.css';
-import './AnimalesPage.css';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 // 3er elemento: label corto para mobile (los chips van en grilla 2×2)
@@ -38,14 +41,7 @@ const TIPOS_INTERVENCION: [IntervencionManualRequest['tipo'], string][] = [
 ];
 // Fecha y hora locales: toISOString() da UTC y de noche ya es el día siguiente.
 const ahoraLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const hoyIso = () => ahoraLocal().slice(0, 10);
-const errMsg = (err: unknown, fallback: string) => {
-    const e = err as { response?: { data?: { message?: string } | string } };
-    return typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || fallback;
-};
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const fmtDia = (t: number) => { const d = new Date(t); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
 const fmtFecha = (iso: string) => { const [d, t] = iso.split('T'); const [y, m, dd] = d.split('-'); return `${dd}/${m}/${y} ${t} h`; };
 
 /**
@@ -143,7 +139,7 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
             try { onAnimalUpdated(await getAnimalById(animalId)); } catch { /* el éxito ya se mostró */ }
             setTimeout(() => { setShowSalud(false); setSaludOk(null); }, 1200);
         } catch (err) {
-            setSaludError(errMsg(err, 'Error al guardar el estado de salud.'));
+            setSaludError(mensajeDeError(err, 'Error al guardar el estado de salud.'));
         } finally {
             setSaludBusy(false);
         }
@@ -166,7 +162,7 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
             setVersion(v => v + 1);
             setTimeout(() => { setShowIntv(false); setIntvOk(null); }, 1500);
         } catch (err) {
-            setIntvError(errMsg(err, 'Error al registrar la intervención.'));
+            setIntvError(mensajeDeError(err, 'Error al registrar la intervención.'));
         } finally {
             setIntvBusy(false);
         }
@@ -201,7 +197,7 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
             const d = await getAlertaDetalle(ev.alertaId, selectedId);
             setAlertaAbierta({ id: d.id, tipo: d.datoDisparador, animalId: d.animalId, tsGeneracion: d.tsGeneracion, estado: d.estadoActual, accionRecomendada: d.accionRecomendada });
         } catch (err) {
-            setAlertaError({ evId: ev.id, msg: errMsg(err, 'No se pudo abrir la alerta.') });
+            setAlertaError({ evId: ev.id, msg: mensajeDeError(err, 'No se pudo abrir la alerta.') });
         } finally {
             setAbriendoAlerta(null);
         }
@@ -235,15 +231,15 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
 
     const limpiar = () => { setTipos(TODOS_LOS_TIPOS); selectPreset('todo'); };
 
-    if (loading) return <div className="text-center py-5"><Spinner animation="border" style={{ color: '#1E3A5F' }} /></div>;
+    if (loading) return <PageSpinner className="py-5" />;
     if (error) return <p className="text-muted text-center py-5">No se pudo cargar el historial clínico.</p>;
 
     return (
         <div className="hc-root">
             {canEdit && (
                 <div className="hc-actions">
-                    <Button className="btn-vigia-success btn-sm px-3" onClick={openSalud}><i className="bi bi-plus-lg me-1" /> Registrar estado de salud</Button>
-                    {canIntervenir && <Button className="btn-vigia-success btn-sm px-3" onClick={openIntv}><i className="bi bi-plus-lg me-1" /> Registrar intervención</Button>}
+                    <Button variant="vigia" size="sm" className="px-3" onClick={openSalud}><i className="bi bi-plus-lg me-1" /> Registrar estado de salud</Button>
+                    {canIntervenir && <Button variant="vigia" size="sm" className="px-3" onClick={openIntv}><i className="bi bi-plus-lg me-1" /> Registrar intervención</Button>}
                 </div>
             )}
             <div className="hc-card hc-filters">
@@ -276,7 +272,7 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
                             <div className="hc-dates" ref={calRef}>
                                 <button type="button" className="hc-date-btn" aria-expanded={calOpen} onClick={() => setCalOpen(o => !o)}>
                                     <i className="bi bi-calendar3" />
-                                    {desde == null ? `Todo → ${fmtDia(hasta)}` : `${fmtDia(desde)} → ${fmtDia(hasta)}`}
+                                    {desde == null ? `Todo → ${formatFecha(hasta)}` : `${formatFecha(desde)} → ${formatFecha(hasta)}`}
                                 </button>
                                 {calOpen && (
                                     <div className="hm-panel hc-cal-pop">
@@ -383,8 +379,7 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
                 </section>
             ))}
 
-            <Modal show={showSalud} onHide={() => setShowSalud(false)} centered dialogClassName="modal-nuevo-animal">
-                <Modal.Header closeButton><Modal.Title>Registrar Estado de Salud</Modal.Title></Modal.Header>
+            <VigiaModal show={showSalud} onHide={() => setShowSalud(false)} title="Registrar Estado de Salud">
                 <Modal.Body>
                     {saludError && <Alert variant="danger">{saludError}</Alert>}
                     {saludOk && <Alert variant="success">{saludOk}</Alert>}
@@ -411,14 +406,13 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button type="submit" form="form-estado-salud" disabled={saludBusy || !!saludOk || !saludForm.estado} className="btn-guardar-animal">
+                    <Button type="submit" form="form-estado-salud" disabled={saludBusy || !!saludOk || !saludForm.estado} variant="vigia">
                         {saludBusy ? <Spinner as="span" animation="border" size="sm" /> : 'Registrar'}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
 
-            <Modal show={showIntv} onHide={() => setShowIntv(false)} centered dialogClassName="modal-nuevo-animal">
-                <Modal.Header closeButton><Modal.Title>Registrar Intervención</Modal.Title></Modal.Header>
+            <VigiaModal show={showIntv} onHide={() => setShowIntv(false)} title="Registrar Intervención">
                 <Modal.Body>
                     {intvError && <Alert variant="danger">{intvError}</Alert>}
                     {intvOk && <Alert variant="success">{intvOk}</Alert>}
@@ -441,11 +435,11 @@ export default function HistorialClinicoTab({ animalId, rol, onAnimalUpdated }: 
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button type="submit" form="form-intervencion" disabled={intvBusy || !!intvOk} className="btn-guardar-animal">
+                    <Button type="submit" form="form-intervencion" disabled={intvBusy || !!intvOk} variant="vigia">
                         {intvBusy ? <Spinner as="span" animation="border" size="sm" /> : 'Registrar'}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
 
             {alertaAbierta && (
                 <AlertDetailSidebar

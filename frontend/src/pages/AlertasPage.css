@@ -5,29 +5,6 @@
     vertical-align: middle;
 }
 
-.severidad-badge {
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    display: inline-block;
-}
-
-.severidad-alta {
-    background-color: #FED7D7;
-    color: #C53030;
-}
-
-.severidad-media {
-    background-color: #FEFCBF;
-    color: #B7791F;
-}
-
-.severidad-baja {
-    background-color: #C6F6D5;
-    color: #276749;
-}
-
 .estado-alerta-badge {
     padding: 6px 12px;
     border-radius: 20px;
@@ -198,7 +175,6 @@
         min-width: max-content;
     }
 
-    .alerta-row .severidad-badge,
     .alerta-row .estado-alerta-badge {
         display: block;
         text-align: center;
@@ -218,8 +194,14 @@
     }
 
     .alerta-row .tipo-badge,
-    .alerta-row .severidad-badge,
     .alerta-row .estado-alerta-badge {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+    }
+
+    .alerta-row .severidad-pill {
+        display: block;
+        text-align: center;
         font-size: 0.75rem;
         padding: 4px 10px;
     }

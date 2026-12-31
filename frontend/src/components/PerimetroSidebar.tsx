@@ -1,3 +1,4 @@
+import { Button } from 'react-bootstrap';
 import { useState } from 'react';
 import type { PerimetroResponse, CoordenadaDTO } from '../api/perimetrosApi';
 import type { RodeoLoteResponse } from '../api/rodeoLotesApi';
@@ -102,22 +103,16 @@ export default function PerimetroSidebar({
           </div>
           )}
           {!editingPerimetro && !soloLectura && (
-            <button
+            <Button
+              variant="vigia"
               onClick={onCreateNew}
-              className="btn px-3 fw-semibold d-flex align-items-center gap-1"
-              style={{
-                backgroundColor: '#13D4FB',
-                color: '#1E3A5F',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '0.9rem',
-                // Mismo alto que "+ Animal" en mobile: área táctil más cómoda
-                height: '36px',
-              }}
+              className="px-3 d-flex align-items-center gap-1"
+              // Mismo alto que "+ Animal" en mobile: área táctil más cómoda
+              style={{ height: '36px', fontSize: '0.9rem' }}
               title="Crear un nuevo perímetro"
             >
               <i className="bi bi-plus-lg"></i> Nuevo
-            </button>
+            </Button>
           )}
         </div>
         <button

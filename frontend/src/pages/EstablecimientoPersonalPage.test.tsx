@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import EstablecimientoPersonalPage from './EstablecimientoPersonalPage';
 import { getEstablecimientos, type EstablecimientoResponse } from '../api/establecimientosApi';
-import { crearInvitacionProductor, getInvitacionesProductor } from '../api/invitacionesApi';
+import { crearInvitacionEmpleado, crearInvitacionProductor, getInvitacionesEmpleado, getInvitacionesProductor } from '../api/invitacionesApi';
 import { getEmpleados } from '../api/usuariosApi';
 import { useAuthStore } from '../store/authStore';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
@@ -56,6 +56,27 @@ describe('EstablecimientoPersonalPage', () => {
     fireEvent.change(screen.getByLabelText('Email del Productor'), { target: { value: 'x@test.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Invitar' }));
     await waitFor(() => expect(crearInvitacionProductor).toHaveBeenCalledWith({ email: 'x@test.com', establecimientoId: 2 }));
+  });
+
+  it('productor: invita empleados con rol obligatorio', async () => {
+    useAuthStore.setState({ rol: 'PRODUCTOR' });
+    vi.mocked(getInvitacionesEmpleado).mockResolvedValue([]);
+    vi.mocked(crearInvitacionEmpleado).mockResolvedValue({ emailDestino: 'x@test.com', rol: 'CAMPERO', estado: 'PENDIENTE' });
+    renderEn('/establecimientos/2/invitaciones');
+
+    expect(await screen.findByText('Personal Invitado')).toBeInTheDocument();
+    expect(getInvitacionesEmpleado).toHaveBeenCalledWith(2);
+    fireEvent.click(await screen.findByRole('button', { name: /Nuevo/ }));
+    fireEvent.change(screen.getByPlaceholderText('correo@electronico.com'), { target: { value: 'x@test.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generar Invitación' }));
+    expect(await screen.findByText('Debe ser un rol válido')).toBeInTheDocument();
+    expect(crearInvitacionEmpleado).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByDisplayValue('Seleccioná el rol'), { target: { value: 'CAMPERO' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generar Invitación' }));
+    await waitFor(() => expect(crearInvitacionEmpleado)
+      .toHaveBeenCalledWith({ email: 'x@test.com', rol: 'CAMPERO', establecimientoId: 2 }));
+    expect(crearInvitacionProductor).not.toHaveBeenCalled();
   });
 
   it('no deja invitar en un establecimiento inactivo', async () => {

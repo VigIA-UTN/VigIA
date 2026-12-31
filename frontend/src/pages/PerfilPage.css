@@ -93,23 +93,8 @@
     color: #64748b;
 }
 
-.btn-vigia-primary {
-    background-color: #1E3A5F;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 0.6rem 1.25rem;
-    font-weight: 500;
-    transition: all 0.2s ease;
-}
-
-.btn-vigia-primary:hover {
-    background-color: #132a47;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 6px rgba(30, 58, 95, 0.2);
-}
-
-/* El estilo base de .btn-vigia-outline está en index.css; acá solo el tamaño, igual al de .btn-vigia-primary */
+/* El estilo base de los botones está en index.css; acá solo el tamaño */
+.perfil-page .btn-vigia,
 .perfil-page .btn-vigia-outline {
     padding: 0.6rem 1.25rem;
 }

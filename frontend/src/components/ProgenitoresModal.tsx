@@ -4,6 +4,7 @@ import type { AnimalResponse } from '../api/animalesApi';
 import { editarProgenitores } from '../api/genealogiaApi';
 import { mensajeDeError } from '../utils/errores';
 import ProgenitorSelect from './ProgenitorSelect';
+import VigiaModal from './ui/VigiaModal';
 
 interface Props {
   show: boolean;
@@ -16,12 +17,9 @@ interface Props {
 export default function ProgenitoresModal({ show, animal, onHide, onSaved }: Props) {
   // El Modal desmonta su contenido al cerrarse: cada vez que se abre, el formulario arranca de los progenitores actuales.
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton>
-        <Modal.Title>Editar progenitores</Modal.Title>
-      </Modal.Header>
+    <VigiaModal show={show} onHide={onHide} title="Editar progenitores">
       <Formulario animal={animal} onHide={onHide} onSaved={onSaved} />
-    </Modal>
+    </VigiaModal>
   );
 }
 
@@ -53,8 +51,8 @@ function Formulario({ animal, onHide, onSaved }: Omit<Props, 'show'>) {
           onChange={setPadreId} excluirIndividuoId={animal.individuoId} />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={guardando}>Cancelar</Button>
-        <Button className="btn-vigia-success" onClick={guardar} disabled={guardando}>
+        <Button variant="vigia-cancel" onClick={onHide} disabled={guardando}>Cancelar</Button>
+        <Button variant="vigia" onClick={guardar} disabled={guardando}>
           {guardando ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
         </Button>
       </Modal.Footer>

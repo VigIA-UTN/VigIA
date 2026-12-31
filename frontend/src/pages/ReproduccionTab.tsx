@@ -12,9 +12,11 @@ import {
     type TipoReproductivo,
 } from '../api/animalesApi';
 import LineaTiempoAlertas from '../components/LineaTiempoAlertas';
-import { formatDateTime, formatFechaLocal } from '../utils/fechas';
+import PageSpinner from '../components/ui/PageSpinner';
+import VigiaModal from '../components/ui/VigiaModal';
+import { mensajeDeError } from '../utils/errores';
+import { formatDateTime, formatFechaLocal, hoyIso } from '../utils/fechas';
 import './AnimalDetailPage.css';
-import './AnimalesPage.css';
 
 const TIPOS_REPRODUCTIVOS: TipoReproductivo[] = ['VACIA', 'GESTANTE', 'CELO', 'ANESTRO'];
 
@@ -177,12 +179,7 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
                 setEstadoSuccess(null);
             }, 1200);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setEstadoFormError(
-                typeof e.response?.data === 'string'
-                    ? e.response.data
-                    : e.response?.data?.message || 'Error al guardar el estado reproductivo.'
-            );
+            setEstadoFormError(mensajeDeError(err, 'Error al guardar el estado reproductivo.'));
         } finally {
             setSubmittingEstado(false);
         }
@@ -198,16 +195,14 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
                     <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                         <h4 className="section-title mb-0">Historial Reproductivo</h4>
                         {canEdit && (
-                            <Button className="btn-vigia-success btn-sm px-3" onClick={openNuevoEstadoModal}>
+                            <Button variant="vigia" size="sm" className="px-3" onClick={openNuevoEstadoModal}>
                                 <i className="bi bi-plus-lg me-1" /> Registrar estado
                             </Button>
                         )}
                     </div>
 
                     {loadingHistorial ? (
-                        <div className="text-center py-3">
-                            <Spinner animation="border" size="sm" style={{ color: '#1E3A5F' }} />
-                        </div>
+                        <PageSpinner size="sm" className="py-3" />
                     ) : historial.length === 0 ? (
                         <p className="text-muted text-center py-3">Sin registros reproductivos aún.</p>
                     ) : (
@@ -258,12 +253,8 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
             </Card>
 
             {/* ── Modal Registrar / Editar Estado Reproductivo ── */}
-            <Modal show={showEstadoModal} onHide={() => setShowEstadoModal(false)} centered dialogClassName="modal-nuevo-animal">
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        {editingEstado ? 'Editar Estado Reproductivo' : 'Registrar Estado Reproductivo'}
-                    </Modal.Title>
-                </Modal.Header>
+            <VigiaModal show={showEstadoModal} onHide={() => setShowEstadoModal(false)}
+                title={editingEstado ? 'Editar Estado Reproductivo' : 'Registrar Estado Reproductivo'}>
                 <Modal.Body>
                     {estadoFormError && <Alert variant="danger">{estadoFormError}</Alert>}
                     {estadoSuccess && <Alert variant="success">{estadoSuccess}</Alert>}
@@ -283,7 +274,7 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
                                 name="fechaUltimoParto"
                                 value={estadoForm.fechaUltimoParto ?? ''}
                                 onChange={handleEstadoFormChange}
-                                max={new Date().toISOString().split('T')[0]}
+                                max={hoyIso()}
                             />
                         </Form.Group>
                         <Form.Group className="mb-3">
@@ -293,7 +284,7 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
                                 name="fechaUltimaInseminacion"
                                 value={estadoForm.fechaUltimaInseminacion ?? ''}
                                 onChange={handleEstadoFormChange}
-                                max={new Date().toISOString().split('T')[0]}
+                                max={hoyIso()}
                             />
                         </Form.Group>
                     </Form>
@@ -303,7 +294,7 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
                         type="submit"
                         form="form-estado-reproductivo"
                         disabled={submittingEstado || !!estadoSuccess}
-                        className="btn-guardar-animal"
+                        variant="vigia"
                     >
                         {submittingEstado
                             ? <Spinner as="span" animation="border" size="sm" />
@@ -311,7 +302,7 @@ export default function ReproduccionTab({ animal, rol, onAnimalUpdated }: Props)
                         }
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
         </>
     );
 }

@@ -12,7 +12,6 @@ import { getRodeoLotes, type RodeoLoteResponse } from '../api/rodeoLotesApi';
 import { useAuthStore } from '../store/authStore';
 import { formatBateria, formatUltimaSenial } from '../utils/caravanaTelemetria';
 import './AnimalDetailPage.css';
-import './AnimalesPage.css';
 import ActividadTab from './ActividadTab';
 import ReproduccionTab from './ReproduccionTab';
 import HistorialClinicoTab from './HistorialClinicoTab';
@@ -23,6 +22,7 @@ import CohesionIndiceCard from '../components/CohesionIndiceCard';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
 import type { AlertaResponse } from '../api/alertaApi';
 import SexoIcono from '../components/SexoIcono';
+import PageSpinner from '../components/ui/PageSpinner';
 import ProgenitoresModal from '../components/ProgenitoresModal';
 import type { IndividuoResumen } from '../api/genealogiaApi';
 import { mensajeDeError } from '../utils/errores';
@@ -152,8 +152,7 @@ export default function AnimalDetailPage() {
                 }
 
             } catch (err) {
-                const e = err as { response?: { data?: { message?: string } } };
-                setError(e.response?.data?.message || 'Error al cargar la ficha del animal.');
+                setError(mensajeDeError(err, 'Error al cargar la ficha del animal.'));
             } finally {
                 setLoading(false);
             }
@@ -198,18 +197,14 @@ export default function AnimalDetailPage() {
     };
 
     if (loading) {
-        return (
-            <div className="text-center mt-5">
-                <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-            </div>
-        );
+        return <PageSpinner />;
     }
 
     if (error) {
         return (
             <Container className="mt-4">
                 <Alert variant="danger">{error}</Alert>
-                <Button variant="secondary" onClick={() => navigate('/animales')}>
+                <Button variant="vigia-outline" onClick={() => navigate('/animales')}>
                     Volver al listado
                 </Button>
             </Container>
@@ -244,7 +239,8 @@ export default function AnimalDetailPage() {
                     <div className="d-flex align-items-center gap-2 flex-shrink-0">
                         {rol === 'PRODUCTOR' && !isEditing && tab === 'ficha' && (
                             <Button
-                                className="btn-vigia-primary px-4"
+                                variant="vigia"
+                                className="px-4"
                                 onClick={() => setIsEditing(true)}
                             >
                                 <i className="bi bi-pencil me-2" /> Editar
@@ -252,7 +248,7 @@ export default function AnimalDetailPage() {
                         )}
                         {isEditing && (
                             <>
-                                <Button variant="secondary" className="px-4" onClick={() => {
+                                <Button variant="vigia-outline" className="px-4" onClick={() => {
                                     setIsEditing(false);
                                     setFormError(null);
                                     setForm({
@@ -268,7 +264,7 @@ export default function AnimalDetailPage() {
                                 }}>
                                     Cancelar
                                 </Button>
-                                <Button className="btn-vigia-success px-4" onClick={handleSave} disabled={submitting}>
+                                <Button variant="vigia" className="px-4" onClick={handleSave} disabled={submitting}>
                                     {submitting ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
                                 </Button>
                             </>

@@ -539,30 +539,7 @@
   background: #e5e7eb;
 }
 
-.cfg-btn-save {
-  background-color: #8CC63F;
-  color: #fff;
-}
-
-.cfg-btn-save:hover:not(:disabled) {
-  background-color: #7ab332;
-}
-
-.cfg-btn-save:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* ── Spinners ───────────────────────────────────────────────────────────── */
-.cfg-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #e5e7eb;
-  border-top-color: #1E3A5F;
-  border-radius: 50%;
-  animation: cfg-spin 0.8s linear infinite;
-}
-
+/* ── Spinner del botón Guardar ── */
 .cfg-spinner-sm {
   display: inline-block;
   width: 14px;
@@ -692,5 +669,26 @@
   .cfg-badge-info,
   .cfg-hide-mobile {
     display: none;
+  }
+}
+
+/* Guardar es un .btn-vigia (index.css): acá solo el mismo tamaño que .cfg-btn, contando su borde. */
+.cfg-savebar .btn-vigia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(0.65rem - 1px) 1.6rem;
+  font-size: 0.93rem;
+}
+
+.cfg-savebar .btn-vigia .cfg-spinner-sm {
+  border-color: rgba(30, 58, 95, 0.3);
+  border-top-color: #1E3A5F;
+}
+
+@media (max-width: 900px) {
+  .cfg-savebar .btn-vigia {
+    flex: 1;
+    padding: calc(0.65rem - 1px) 1rem;
   }
 }

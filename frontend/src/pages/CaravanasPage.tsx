@@ -5,13 +5,18 @@ import type { CaravanaRequest, CaravanaResponse, EstadoSensor } from '../api/car
 import { getEstablecimientos } from '../api/establecimientosApi';
 import type { EstablecimientoResponse } from '../api/establecimientosApi';
 import { ESTADO_SENSOR_LABEL, formatBateria, formatUltimaSenial } from '../utils/caravanaTelemetria';
+import { mensajeDeError } from '../utils/errores';
+import EstadoBadge from '../components/ui/EstadoBadge';
+import PageSpinner from '../components/ui/PageSpinner';
+import TableMessage from '../components/ui/TableMessage';
+import VigiaModal from '../components/ui/VigiaModal';
 import './CaravanasPage.css';
 
-function estadoBadgeClass(estado: string) {
-    if (estado === 'DISPONIBLE') return 'estado-caravana-disponible';
-    if (estado === 'VINCULADO') return 'estado-caravana-vinculado';
-    return 'estado-caravana-inactivo';
-}
+const ESTADO_SENSOR_TONO = {
+    DISPONIBLE: 'verde',
+    VINCULADO: 'navy',
+    INACTIVO: 'rojo',
+} as const;
 
 export default function CaravanasPage() {
     const [establecimientos, setEstablecimientos] = useState<EstablecimientoResponse[]>([]);
@@ -48,8 +53,7 @@ export default function CaravanasPage() {
                     setLoading(false);
                 }
             } catch (err) {
-                const e = err as { response?: { data?: { message?: string } } };
-                setError(e.response?.data?.message || 'Error al cargar establecimientos.');
+                setError(mensajeDeError(err, 'Error al cargar establecimientos.'));
                 setLoading(false);
             }
         })();
@@ -74,8 +78,7 @@ export default function CaravanasPage() {
                 );
                 setCaravanas(data);
             } catch (err) {
-                const e = err as { response?: { data?: { message?: string } } };
-                setError(e.response?.data?.message || 'Error al cargar las caravanas.');
+                setError(mensajeDeError(err, 'Error al cargar las caravanas.'));
             } finally {
                 setLoading(false);
             }
@@ -116,8 +119,7 @@ export default function CaravanasPage() {
                 setFormSuccess(null);
             }, 1200);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormError(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al registrar la caravana.');
+            setFormError(mensajeDeError(err, 'Error al registrar la caravana.'));
         } finally {
             setSubmitting(false);
         }
@@ -132,8 +134,7 @@ export default function CaravanasPage() {
             setCaravanas(prev => prev.map(c => c.id === actualizada.id ? actualizada : c));
             setBajaTarget(null);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setAccionError(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al dar de baja la caravana.');
+            setAccionError(mensajeDeError(err, 'Error al dar de baja la caravana.'));
         } finally {
             setAccionSubmitting(false);
         }
@@ -148,8 +149,7 @@ export default function CaravanasPage() {
             setCaravanas(prev => prev.map(c => c.id === actualizada.id ? actualizada : c));
             setReactivarTarget(null);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setAccionError(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al reactivar la caravana.');
+            setAccionError(mensajeDeError(err, 'Error al reactivar la caravana.'));
         } finally {
             setAccionSubmitting(false);
         }
@@ -165,7 +165,7 @@ export default function CaravanasPage() {
             <Container>
                 <div className="vigia-page-header">
                     <h2 className="vigia-page-title">Caravanas</h2>
-                    <Button className="btn-vigia-success text-nowrap" onClick={openModal}>
+                    <Button variant="vigia" className="text-nowrap" onClick={openModal}>
                         <i className="bi bi-plus-lg me-2" /> Nueva caravana
                     </Button>
                 </div>
@@ -216,9 +216,7 @@ export default function CaravanasPage() {
                 {error && <Alert variant="danger">{error}</Alert>}
 
                 {loading ? (
-                    <div className="text-center mt-5">
-                        <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-                    </div>
+                    <PageSpinner />
                 ) : (
                     <div className="vigia-table-wrapper">
                         <table className="vigia-table">
@@ -236,11 +234,7 @@ export default function CaravanasPage() {
                             </thead>
                             <tbody>
                                 {caravanas.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={8} className="text-center py-4 text-muted">
-                                            No se encontraron caravanas para este establecimiento.
-                                        </td>
-                                    </tr>
+                                    <TableMessage colSpan={8}>No se encontraron caravanas para este establecimiento.</TableMessage>
                                 ) : (
                                     caravanas.map(c => {
                                         const bateria = formatBateria(c.bateria);
@@ -252,7 +246,7 @@ export default function CaravanasPage() {
                                                 <td>{c.alias || '—'}</td>
                                                 <td className="col-mobile-hide">{establecimientoNombre}</td>
                                                 <td className="text-center">
-                                                    <div className={`estado-badge-caravana ${estadoBadgeClass(c.estadoSensor)}`}>{ESTADO_SENSOR_LABEL[c.estadoSensor]}</div>
+                                                    <EstadoBadge tono={ESTADO_SENSOR_TONO[c.estadoSensor]}>{ESTADO_SENSOR_LABEL[c.estadoSensor]}</EstadoBadge>
                                                     <div style={{ fontSize: '0.7rem', color: '#9aa5b1' }}>{c.estadoSensor}</div>
                                                 </td>
                                                 <td style={{ color: bateria.amber ? '#8a6a00' : undefined }}>
@@ -284,10 +278,7 @@ export default function CaravanasPage() {
                 )}
             </Container>
 
-            <Modal show={showModal} onHide={() => setShowModal(false)} centered dialogClassName="modal-nuevo-animal">
-                <Modal.Header closeButton>
-                    <Modal.Title>Nueva Caravana</Modal.Title>
-                </Modal.Header>
+            <VigiaModal show={showModal} onHide={() => setShowModal(false)} title="Nueva Caravana">
                 <Modal.Body>
                     {formError && <Alert variant="danger">{formError}</Alert>}
                     {formSuccess && <Alert variant="success">{formSuccess}</Alert>}
@@ -318,36 +309,30 @@ export default function CaravanasPage() {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button type="submit" form="form-nueva-caravana" disabled={submitting} className="btn-guardar-animal">
+                    <Button variant="vigia" type="submit" form="form-nueva-caravana" disabled={submitting}>
                         {submitting ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
 
-            <Modal show={!!bajaTarget} onHide={() => setBajaTarget(null)} centered dialogClassName="modal-nuevo-animal">
-                <Modal.Header closeButton>
-                    <Modal.Title>Dar de baja la caravana</Modal.Title>
-                </Modal.Header>
+            <VigiaModal show={!!bajaTarget} onHide={() => setBajaTarget(null)} title="Dar de baja la caravana">
                 <Modal.Body>
                     {accionError && <Alert variant="danger">{accionError}</Alert>}
                     <p className="text-center mb-2" style={{ color: '#9fb6cf', fontSize: '0.85rem' }}>
                         {bajaTarget?.codigo}{bajaTarget?.animalAlias ? ` · vinculada a ${bajaTarget.animalAlias}` : ''}
                     </p>
                 </Modal.Body>
-                <Modal.Footer className="gap-3">
-                    <Button className="btn-guardar-animal" style={{ flex: 1 }} onClick={() => setBajaTarget(null)} disabled={accionSubmitting}>
+                <Modal.Footer>
+                    <Button variant="vigia-cancel" onClick={() => setBajaTarget(null)} disabled={accionSubmitting}>
                         Cancelar
                     </Button>
-                    <Button className="btn-confirmar-desvincular" style={{ flex: 1 }} onClick={handleConfirmBaja} disabled={accionSubmitting}>
+                    <Button variant="vigia-danger" onClick={handleConfirmBaja} disabled={accionSubmitting}>
                         {accionSubmitting ? <Spinner as="span" animation="border" size="sm" /> : 'Dar de baja'}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
 
-            <Modal show={!!reactivarTarget} onHide={() => setReactivarTarget(null)} centered dialogClassName="modal-nuevo-animal">
-                <Modal.Header closeButton>
-                    <Modal.Title>Reactivar la caravana</Modal.Title>
-                </Modal.Header>
+            <VigiaModal show={!!reactivarTarget} onHide={() => setReactivarTarget(null)} title="Reactivar la caravana">
                 <Modal.Body>
                     {accionError && <Alert variant="danger">{accionError}</Alert>}
                     <p className="text-center mb-2" style={{ color: '#9fb6cf', fontSize: '0.85rem' }}>{reactivarTarget?.codigo}</p>
@@ -355,15 +340,15 @@ export default function CaravanasPage() {
                         La caravana vuelve a <strong>LIBRE</strong> y queda lista para vincular. <strong>No</strong> se restaura el animal que tenía antes de la baja: eso se hace de nuevo desde Animales.
                     </div>
                 </Modal.Body>
-                <Modal.Footer className="gap-3">
-                    <Button className="btn-guardar-animal" style={{ flex: 1 }} onClick={() => setReactivarTarget(null)} disabled={accionSubmitting}>
+                <Modal.Footer>
+                    <Button variant="vigia-cancel" onClick={() => setReactivarTarget(null)} disabled={accionSubmitting}>
                         Cancelar
                     </Button>
-                    <Button className="btn-confirmar-reactivar" style={{ flex: 1 }} onClick={handleConfirmReactivar} disabled={accionSubmitting}>
+                    <Button variant="vigia" onClick={handleConfirmReactivar} disabled={accionSubmitting}>
                         {accionSubmitting ? <Spinner as="span" animation="border" size="sm" /> : 'Reactivar'}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </VigiaModal>
         </div>
     );
 }

@@ -233,13 +233,13 @@ export default function ApareamientosPage() {
           <div role="alert" className="apa-estado apa-estado-error">
             <strong>Error al calcular el ranking</strong>
             <span>{error} La vaca elegida se mantiene.</span>
-            <button type="button" className="btn btn-vigia-success apa-boton" onClick={reintentar}>Reintentar</button>
+            <button type="button" className="btn btn-vigia apa-boton" onClick={reintentar}>Reintentar</button>
           </div>
         ) : filas?.length === 0 ? (
           <div className="apa-estado">
             <strong>No hay toros candidatos para esta vaca</strong>
             <span>Cargá un toro de IA con semen disponible o registrá un macho del campo de 12 meses o más.</span>
-            <button type="button" className="btn btn-vigia-success apa-boton" onClick={() => irA('toros')}>
+            <button type="button" className="btn btn-vigia apa-boton" onClick={() => irA('toros')}>
               Ir a toros externos
             </button>
           </div>

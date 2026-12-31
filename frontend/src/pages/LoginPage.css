@@ -282,20 +282,16 @@ body,
   }
 }
 
-/* ── Botón principal ── */
-.login-btn {
+/* ── Botón principal ──
+   Solo tamaño y tipografía: los colores son de .btn-vigia (index.css). Con .btn gana a Bootstrap, que carga después. */
+.btn.login-btn {
   width: 392px;
   max-width: 100%;
   height: clamp(40px, 6vh, 48px);
   padding: 0;
   margin-top: 8px;
-  background-color: #94C11E;
-  color: #1B344D;
-  border: none;
-  border-radius: 8px;
   font-family: 'Outfit', sans-serif;
   font-size: 20px;
-  font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.02em;
   transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
@@ -308,8 +304,6 @@ body,
 }
 
 .login-btn:hover:not(:disabled) {
-  background-color: #a8d420;
-  box-shadow: 0 4px 16px rgba(148, 193, 30, 0.35);
   transform: translateY(-1px);
 }
 

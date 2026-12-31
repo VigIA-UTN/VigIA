@@ -223,6 +223,19 @@
   transform: scale(0.96);
 }
 
+/* Sobre un <Button>: mismo tamaño que los .est-btn sin borde (el borde de 1px sale del padding) */
+.btn.est-btn {
+  --bs-btn-padding-y: calc(0.5rem - 1px);
+  --bs-btn-padding-x: calc(0.9rem - 1px);
+  --bs-btn-font-size: 0.83rem;
+  padding: var(--bs-btn-padding-y) var(--bs-btn-padding-x);
+  border: 1px solid var(--bs-btn-border-color);
+}
+
+.btn.est-btn:hover {
+  border-color: var(--bs-btn-hover-border-color);
+}
+
 /* Botón config: icono cuadrado */
 .est-btn-cfg {
   background: #f0f4f8;
@@ -256,89 +269,6 @@
 
 .est-btn-link:hover {
   background: #dce6f0;
-}
-
-/* Desactivar */
-.est-btn-danger {
-  background: #F44336;
-  color: #fff;
-}
-
-.est-btn-danger:hover {
-  background: #d32f2f;
-}
-
-/* Cancelar (popover de confirmación) */
-.est-btn-cancel {
-  background: #f0f4f8;
-  color: #1E3A5F;
-}
-
-.est-btn-cancel:hover {
-  background: #dce6f0;
-}
-
-/* Activar */
-.est-btn-success {
-  background: #8CC63F;
-  color: #fff;
-}
-
-.est-btn-success:hover {
-  background: #7ab332;
-}
-
-/* ── Estilos legacy (usados en modales) ─────────────────────────────────── */
-.btn-vigia-primary {
-  background-color: #8CC63F !important;
-  border: none !important;
-  color: white !important;
-  font-weight: bold !important;
-  border-radius: 5px !important;
-  padding: 0.5rem 1.5rem !important;
-}
-
-.btn-vigia-primary:hover {
-  background-color: #7ab332 !important;
-}
-
-.btn-vigia-success {
-  background-color: #8CC63F !important;
-  border: none !important;
-  color: white !important;
-  font-weight: bold !important;
-  border-radius: 5px !important;
-  padding: 0.5rem 1.5rem !important;
-}
-
-.btn-vigia-success:hover {
-  background-color: #7ab332 !important;
-}
-
-.btn-vigia-danger {
-  background-color: #F44336 !important;
-  border: none !important;
-  color: white !important;
-  font-weight: bold !important;
-  border-radius: 5px !important;
-  padding: 0.5rem 1.5rem !important;
-}
-
-.btn-vigia-danger:hover {
-  background-color: #d32f2f !important;
-}
-
-.btn-vigia-secondary {
-  background-color: #1E3A5F !important;
-  border: none !important;
-  color: white !important;
-  font-weight: bold !important;
-  border-radius: 5px !important;
-  padding: 0.5rem 1.5rem !important;
-}
-
-.btn-vigia-secondary:hover {
-  background-color: #152b47 !important;
 }
 
 .establishment-map {

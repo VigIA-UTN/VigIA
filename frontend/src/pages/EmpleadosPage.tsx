@@ -5,7 +5,12 @@ import type { UsuarioResponse } from '../api/usuariosApi';
 import { useAuthStore } from '../store/authStore';
 import type { EstablecimientoResponse } from '../api/establecimientosApi';
 import EstablecimientoPersonalNav from '../components/EstablecimientoPersonalNav';
+import PageSpinner from '../components/ui/PageSpinner';
+import SortableTh from '../components/ui/SortableTh';
+import TableMessage from '../components/ui/TableMessage';
+import { useSort } from '../components/ui/useSort';
 import { showAlert, showConfirm } from '../store/dialogStore';
+import { mensajeDeError } from '../utils/errores';
 import './EmpleadosPage.css';
 
 export default function EmpleadosPage({ establecimiento }: { establecimiento: EstablecimientoResponse }) {
@@ -27,8 +32,7 @@ export default function EmpleadosPage({ establecimiento }: { establecimiento: Es
                 const data = await getEmpleados(establecimientoId);
                 setEmpleados(data);
             } catch (err) {
-                const axiosError = err as { response?: { data?: { message?: string } } };
-                setError(axiosError.response?.data?.message || 'Error al cargar empleados');
+                setError(mensajeDeError(err, 'Error al cargar empleados'));
             } finally {
                 setLoading(false);
             }
@@ -52,27 +56,9 @@ export default function EmpleadosPage({ establecimiento }: { establecimiento: Es
             await removerEmpleado(id, establecimientoId);
             setEmpleados(prev => prev.filter(e => e.id !== id));
         } catch (err) {
-            const axiosError = err as { response?: { data?: { message?: string } } };
-            showAlert(axiosError.response?.data?.message || 'Error al remover el empleado', { variant: 'error' });
+            showAlert(mensajeDeError(err, 'Error al remover el empleado'), { variant: 'error' });
         } finally {
             setTogglingId(null);
-        }
-    };
-
-    const [sortField, setSortField] = useState<string | null>(null);
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-
-    const handleSort = (field: string) => {
-        if (sortField === field) {
-            if (sortDirection === 'asc') {
-                setSortDirection('desc');
-            } else {
-                setSortField(null);
-                setSortDirection('asc');
-            }
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
         }
     };
 
@@ -86,23 +72,7 @@ export default function EmpleadosPage({ establecimiento }: { establecimiento: Es
         return matchesSearch && matchesRole;
     });
 
-    const sortedEmpleados = [...filteredEmpleados].sort((a, b) => {
-        if (!sortField) return 0;
-        let valA = a[sortField as keyof UsuarioResponse] as string | number | null;
-        let valB = b[sortField as keyof UsuarioResponse] as string | number | null;
-
-        if (sortField === 'nombre') {
-            valA = `${a.nombre} ${a.apellido}`;
-            valB = `${b.nombre} ${b.apellido}`;
-        }
-
-        if (valA === null || valA === undefined) valA = '';
-        if (valB === null || valB === undefined) valB = '';
-
-        if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-        if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
+    const { ordenadas, orden } = useSort(filteredEmpleados, { nombre: u => `${u.nombre} ${u.apellido}` });
 
     return (
         <div className="vigia-page-container">
@@ -132,29 +102,23 @@ export default function EmpleadosPage({ establecimiento }: { establecimiento: Es
                 {error && <Alert variant="danger">{error}</Alert>}
 
                 {loading ? (
-                    <div className="text-center mt-5">
-                        <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-                    </div>
+                    <PageSpinner />
                 ) : (
                     <div className="vigia-table-wrapper">
                         <table className="vigia-table empleados-table">
                             <thead>
                                 <tr>
-                                    <th onClick={() => handleSort('nombre')} style={{cursor: 'pointer'}}>Nombre Completo {sortField === 'nombre' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                                    <th onClick={() => handleSort('email')} style={{cursor: 'pointer'}}>Email {sortField === 'email' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                                    <th onClick={() => handleSort('rol')} style={{cursor: 'pointer'}}>Rol {sortField === 'rol' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
+                                    <SortableTh campo="nombre" orden={orden}>Nombre Completo</SortableTh>
+                                    <SortableTh campo="email" orden={orden}>Email</SortableTh>
+                                    <SortableTh campo="rol" orden={orden}>Rol</SortableTh>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {sortedEmpleados.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={4} className="text-center py-4 text-muted">
-                                            No se encontraron empleados que coincidan con la búsqueda.
-                                        </td>
-                                    </tr>
+                                {ordenadas.length === 0 ? (
+                                    <TableMessage colSpan={4}>No se encontraron empleados que coincidan con la búsqueda.</TableMessage>
                                 ) : (
-                                    sortedEmpleados.map((u) => (
+                                    ordenadas.map((u) => (
                                         <tr key={u.id}>
                                             <td className="fw-medium text-dark">
                                                 {u.nombre} {u.apellido}

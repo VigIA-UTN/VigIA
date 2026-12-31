@@ -732,26 +732,18 @@
 .cal-form-pie button {
     min-height: 42px;
     padding: 8px 12px;
-    border: 1px solid #1E3A5F;
     border-radius: 8px;
+    font-size: 16px;
+}
+
+/* Cancelar. Guardar es un .btn-vigia (index.css). */
+.cal-form-pie button:not(.btn) {
+    border: 1px solid #1E3A5F;
     background: #FFFFFF;
     color: #1E3A5F;
-    font-size: 16px;
     font-weight: 600;
 }
 
-/* Los colores de .btn-vigia-success. */
-.cal-form-pie .cal-form-guardar {
-    border-color: #8CC63F;
-    background: #8CC63F;
-    color: #FFFFFF;
-    font-weight: 700;
-}
-
-.cal-form-pie .cal-form-guardar:hover {
-    border-color: #7AB332;
-    background: #7AB332;
-}
 
 .cal-form-pie button:disabled {
     opacity: 0.65;
@@ -880,7 +872,7 @@
         transform-origin: 160px -8px; /* a la derecha de "Nuevo evento" */
     }
 
-    .cal-fila .btn-vigia-success {
+    .cal-fila .btn-vigia {
         height: 36px;
         display: inline-flex;
         align-items: center;

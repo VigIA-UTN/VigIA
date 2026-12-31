@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Alert, Container, Spinner } from 'react-bootstrap';
+import { Alert, Container } from 'react-bootstrap';
 import { getEstablecimientos } from '../api/establecimientosApi';
 import type { EstablecimientoResponse } from '../api/establecimientosApi';
+import PageSpinner from '../components/ui/PageSpinner';
 import { useAuthStore } from '../store/authStore';
 import EmpleadosPage from './EmpleadosPage';
-import InvitacionesEmpleadosPage from './InvitacionesEmpleadosPage';
 import InvitacionesPage from './InvitacionesPage';
 
 /** Empleados e invitaciones del establecimiento de la URL (no del elegido en la navbar). */
@@ -27,7 +27,7 @@ export default function EstablecimientoPersonalPage({ seccion }: { seccion: 'emp
       <div className="vigia-page-container">
         <Container>
           {!establecimientos && !error ? (
-            <div className="text-center mt-5"><Spinner animation="border" style={{ color: '#1E3A5F' }} /></div>
+            <PageSpinner />
           ) : (
             <Alert variant="danger">
               {error ? 'Error al cargar el establecimiento.' : 'No se encontró el establecimiento o no tenés acceso.'}{' '}
@@ -39,7 +39,12 @@ export default function EstablecimientoPersonalPage({ seccion }: { seccion: 'emp
     );
   }
 
-  const Seccion = seccion === 'empleados' ? EmpleadosPage
-    : rol === 'ADMINISTRADOR' ? InvitacionesPage : InvitacionesEmpleadosPage;
-  return <Seccion key={establecimiento.id} establecimiento={establecimiento} />;
+  if (seccion === 'empleados') return <EmpleadosPage key={establecimiento.id} establecimiento={establecimiento} />;
+  return (
+    <InvitacionesPage
+      key={establecimiento.id}
+      establecimiento={establecimiento}
+      tipo={rol === 'ADMINISTRADOR' ? 'productor' : 'empleado'}
+    />
+  );
 }

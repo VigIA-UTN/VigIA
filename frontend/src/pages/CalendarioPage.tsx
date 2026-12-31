@@ -18,7 +18,6 @@ import {
 } from '../utils/calendario';
 import { mensajeDeError } from '../utils/errores';
 import './DashboardPage.css'; // .dash-empty
-import './EstablecimientosPage.css'; // .btn-vigia-success
 import './CalendarioPage.css';
 
 const TIPOS: Record<TipoEvento, string> = { REPRODUCTIVO: 'Reproductivo', SANITARIO: 'Sanitario', MANEJO: 'Manejo' };
@@ -312,7 +311,7 @@ export default function CalendarioPage() {
             ))}
           </div>
           <div className="cal-acciones">
-            <Button className="btn-vigia-success" onClick={() => abrirForm(hoy)}>
+            <Button variant="vigia" className="px-4 py-2" onClick={() => abrirForm(hoy)}>
               <i className="bi bi-plus-lg" aria-hidden="true" /> Nuevo evento
             </Button>
             {conectado && <MenuGoogle conError={sinPersonales}>{tarjetaGoogle}</MenuGoogle>}
@@ -623,9 +622,9 @@ function Formulario({ evento, fecha: fechaInicial, ocupado, error, tituloRef, on
         </p>
       )}
       <div className="cal-form-pie">
-        <button type="submit" className="cal-form-guardar" disabled={ocupado}>
+        <Button type="submit" variant="vigia" disabled={ocupado}>
           <i className="bi bi-check2" aria-hidden="true" /> {evento ? 'Guardar cambios' : 'Crear y compartir'}
-        </button>
+        </Button>
         <button type="button" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
       </div>
     </form>

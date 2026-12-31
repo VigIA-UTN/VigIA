@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Spinner, Alert, Form, Button } from 'react-bootstrap';
 import { getMiPerfil, updateMiPerfil, cambiarPassword, type UsuarioResponse } from '../api/usuariosApi';
+import PageSpinner from '../components/ui/PageSpinner';
+import { mensajeDeError } from '../utils/errores';
 import './PerfilPage.css';
 
 export default function PerfilPage() {
@@ -32,8 +34,7 @@ export default function PerfilPage() {
                 setNombre(data.nombre || '');
                 setApellido(data.apellido || '');
             } catch (err: unknown) {
-                const error = err as { response?: { data?: { message?: string } } };
-                setError(error.response?.data?.message || 'Error al cargar tu perfil.');
+                setError(mensajeDeError(err, 'Error al cargar tu perfil.'));
             } finally {
                 setLoading(false);
             }
@@ -53,8 +54,7 @@ export default function PerfilPage() {
             setSuccessMsg('Perfil actualizado correctamente.');
             setTimeout(() => setSuccessMsg(null), 3000);
         } catch (err: unknown) {
-            const error = err as { response?: { data?: { message?: string } } };
-            setError(error.response?.data?.message || 'Error al actualizar perfil.');
+            setError(mensajeDeError(err, 'Error al actualizar perfil.'));
         } finally {
             setSavingPerfil(false);
         }
@@ -79,8 +79,7 @@ export default function PerfilPage() {
             setConfirmarPassword('');
             setTimeout(() => setPwdSuccess(null), 3000);
         } catch (err: unknown) {
-            const error = err as { response?: { data?: { message?: string } } };
-            setPwdError(error.response?.data?.message || 'Error al cambiar contraseña.');
+            setPwdError(mensajeDeError(err, 'Error al cambiar contraseña.'));
         } finally {
             setSavingPassword(false);
         }
@@ -89,7 +88,7 @@ export default function PerfilPage() {
     if (loading) {
         return (
             <div className="perfil-page d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
-                <Spinner animation="border" style={{ color: '#1E3A5F' }} />
+                <PageSpinner className="" />
             </div>
         );
     }
@@ -171,7 +170,7 @@ export default function PerfilPage() {
                                 </Form.Group>
 
                                 <div className="d-flex justify-content-end mt-4">
-                                    <Button type="submit" className="btn-vigia-primary" disabled={savingPerfil}>
+                                    <Button type="submit" variant="vigia" disabled={savingPerfil}>
                                         {savingPerfil ? <Spinner size="sm" animation="border" /> : 'Guardar Cambios'}
                                     </Button>
                                 </div>

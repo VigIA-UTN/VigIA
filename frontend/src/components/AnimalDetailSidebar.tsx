@@ -5,6 +5,7 @@ import { getAnimalById, type AnimalResponse } from '../api/animalesApi';
 import { alertasVigentes, severidadParaAnimal, volvioAlGrupo, type AlertaResponse } from '../api/alertaApi';
 import AlertNotificationCard from './AlertNotificationCard';
 import { useAuthStore } from '../store/authStore';
+import { formatDateTime, formatFechaLocal } from '../utils/fechas';
 
 interface AnimalDetailSidebarProps {
   animalMapa: AnimalMapa;
@@ -70,20 +71,6 @@ export default function AnimalDetailSidebar({ animalMapa, onClose, onAlertClick,
       statusColor = '#D69E2E'; // Yellow/Orange
     }
   }
-
-  const formatFecha = (iso: string | undefined | null) => {
-    if (!iso) return '--';
-    const date = new Date(iso);
-    return date.toLocaleDateString();
-  };
-
-  const formatHora = (iso: string | null) => {
-    if (!iso) return '--:--';
-    // El backend manda LocalDateTime en hora local (sin zona): no forzar UTC.
-    return new Date(iso).toLocaleString('es-AR', {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-    });
-  };
 
   return (
     <div
@@ -160,7 +147,7 @@ export default function AnimalDetailSidebar({ animalMapa, onClose, onAlertClick,
                 </div>
                 <div className="d-flex justify-content-between">
                   <span className="text-muted">Nacimiento</span>
-                  <span className="fw-semibold">{formatFecha(animalDetail?.fechaNacimiento)}</span>
+                  <span className="fw-semibold">{animalDetail?.fechaNacimiento ? formatFechaLocal(animalDetail.fechaNacimiento) : '--'}</span>
                 </div>
                 <div className="d-flex justify-content-between">
                   <span className="text-muted">Estado Reproductivo</span>
@@ -182,7 +169,7 @@ export default function AnimalDetailSidebar({ animalMapa, onClose, onAlertClick,
                 <i className="bi bi-geo-alt-fill text-primary"></i> Última posición
               </span>
               <span className="fw-bold text-dark" style={{ fontSize: '0.9rem' }}>
-                {formatHora(animalMapa.tsUltimaPosicion)}
+                {animalMapa.tsUltimaPosicion ? formatDateTime(animalMapa.tsUltimaPosicion) : '--:--'}
               </span>
             </div>
             {animalMapa.sinDatosRecientes && (

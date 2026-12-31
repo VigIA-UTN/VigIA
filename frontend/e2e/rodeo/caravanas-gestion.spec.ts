@@ -79,7 +79,7 @@ test.describe('H0040 y H0041 - Gestión de caravanas (UI)', () => {
 
     await fila.locator('button[title="Desvincular"]').click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await page.locator('.btn-confirmar-desvincular').click();
+    await page.getByRole('dialog').getByRole('button', { name: /desvincular/i }).click();
 
     // Desvinculada: la fila vuelve a "Sin vincular" y aparece el toast con Deshacer
     await expect(fila.getByText('Sin vincular')).toBeVisible({ timeout: 10000 });
@@ -97,7 +97,7 @@ test.describe('H0040 y H0041 - Gestión de caravanas (UI)', () => {
     const caravana = await crearCaravana(request, ctx);
 
     const fila = await irACaravanasYBuscar(page, caravana.codigo);
-    await expect(fila.locator('.estado-caravana-disponible')).toBeVisible();
+    await expect(fila.getByText('LIBRE', { exact: true })).toBeVisible();
 
     await fila.getByRole('button', { name: 'Dar de baja' }).click();
     const dialogo = page.getByRole('dialog');
@@ -105,7 +105,7 @@ test.describe('H0040 y H0041 - Gestión de caravanas (UI)', () => {
     await dialogo.getByRole('button', { name: 'Dar de baja', exact: true }).click();
 
     await expect(dialogo).toHaveCount(0, { timeout: 10000 });
-    await expect(fila.locator('.estado-caravana-inactivo')).toBeVisible({ timeout: 10000 });
+    await expect(fila.getByText('BAJA', { exact: true })).toBeVisible({ timeout: 10000 });
     await expect(fila.getByRole('button', { name: 'Reactivar' })).toBeVisible();
   });
 
@@ -115,7 +115,7 @@ test.describe('H0040 y H0041 - Gestión de caravanas (UI)', () => {
     await darDeBajaCaravanaApi(request, ctx, caravana.id);
 
     const fila = await irACaravanasYBuscar(page, caravana.codigo);
-    await expect(fila.locator('.estado-caravana-inactivo')).toBeVisible();
+    await expect(fila.getByText('BAJA', { exact: true })).toBeVisible();
 
     await fila.getByRole('button', { name: 'Reactivar' }).click();
     const dialogo = page.getByRole('dialog');
@@ -123,7 +123,7 @@ test.describe('H0040 y H0041 - Gestión de caravanas (UI)', () => {
     await dialogo.getByRole('button', { name: 'Reactivar', exact: true }).click();
 
     await expect(dialogo).toHaveCount(0, { timeout: 10000 });
-    await expect(fila.locator('.estado-caravana-disponible')).toBeVisible({ timeout: 10000 });
+    await expect(fila.getByText('LIBRE', { exact: true })).toBeVisible({ timeout: 10000 });
     await expect(fila.getByRole('button', { name: 'Dar de baja' })).toBeVisible();
   });
 });

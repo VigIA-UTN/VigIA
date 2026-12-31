@@ -2,7 +2,6 @@ import { MapContainer, TileLayer, Marker, useMap, ZoomControl, Polygon, Popup, u
 import 'leaflet/dist/leaflet.css';
 import './MapPage.css';
 import L from 'leaflet';
-import axios from 'axios';
 import { Modal, Button, Alert } from 'react-bootstrap';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
@@ -34,6 +33,8 @@ import { useHeatPoints } from '../components/heatmap/useHeatPoints';
 import { defaultHeatFilter, perimetrosDeRodeo } from '../components/heatmap/heatmapFilters';
 import type { HeatAnimal, HeatFilter } from '../components/heatmap/types';
 import { determinarIcono } from '../utils/animalPins';
+import { mensajeDeError } from '../utils/errores';
+import VigiaModal from '../components/ui/VigiaModal';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -480,11 +481,7 @@ export default function MapPage() {
       setShowConfirmDeletePerimetro(false);
     } catch (err) {
       console.error("Error al eliminar perímetro", err);
-      setErrorEliminarPerimetro(
-        axios.isAxiosError(err) && typeof err.response?.data === 'string'
-          ? err.response.data
-          : 'No se pudo eliminar el perímetro.'
-      );
+      setErrorEliminarPerimetro(mensajeDeError(err, 'No se pudo eliminar el perímetro.'));
     } finally {
       setIsDeletingPerimetro(false);
     }
@@ -611,15 +608,17 @@ export default function MapPage() {
                       Vértice #{idx + 1}
                     </div>
                     {coordenadasEditadas.length > 3 ? (
-                      <button
+                      <Button
+                        variant="vigia-danger"
+                        size="sm"
                         onClick={() => {
                           setCoordenadasEditadas(prev => prev.filter((_, i) => i !== idx));
                         }}
-                        className="btn btn-sm btn-danger py-1 px-2"
+                        className="py-1 px-2"
                         style={{ fontSize: '0.78rem' }}
                       >
                         <i className="bi bi-trash3-fill"></i> Eliminar punto
-                      </button>
+                      </Button>
                     ) : (
                       <span style={{ fontSize: '0.75rem', color: '#666' }}>
                         Mínimo 3 vértices requeridos
@@ -798,18 +797,16 @@ export default function MapPage() {
       ) : null}
 
       {/* Modal Confirmar Eliminación de Perímetro */}
-      <Modal
+      <VigiaModal
+        title="Eliminar Perímetro"
+        closeButton={!isDeletingPerimetro}
         show={showConfirmDeletePerimetro}
         onHide={handleCloseDeletePerimetro}
         onExited={() => {
           setPerimetroAEliminar(null);
           setErrorEliminarPerimetro(null);
         }}
-        centered
       >
-        <Modal.Header closeButton={!isDeletingPerimetro}>
-          <Modal.Title>Eliminar Perímetro</Modal.Title>
-        </Modal.Header>
         <Modal.Body>
           ¿Estás seguro de que deseas eliminar el perímetro <strong>{perimetroAEliminar?.nombre}</strong>? Esta acción no se puede deshacer.
           {errorEliminarPerimetro && (
@@ -819,14 +816,14 @@ export default function MapPage() {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={handleCloseDeletePerimetro} disabled={isDeletingPerimetro}>
+          <Button variant="vigia-cancel" onClick={handleCloseDeletePerimetro} disabled={isDeletingPerimetro}>
             Cancelar
           </Button>
-          <Button variant="danger" onClick={handleConfirmDeletePerimetro} disabled={isDeletingPerimetro}>
+          <Button variant="vigia-danger" onClick={handleConfirmDeletePerimetro} disabled={isDeletingPerimetro}>
             {isDeletingPerimetro ? 'Eliminando...' : 'Eliminar'}
           </Button>
         </Modal.Footer>
-      </Modal>
+      </VigiaModal>
 
       {/* Sidebar de Intervención */}
       {isIntervencionOpen && intervencionAlerta && (

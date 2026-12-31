@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { Button } from 'react-bootstrap';
 import type { PerimetroResponse, CoordenadaDTO } from '../api/perimetrosApi';
 import type { RodeoLoteResponse } from '../api/rodeoLotesApi';
+import { mensajeDeError } from '../utils/errores';
 import MultiSelectRodeos from './MultiSelectRodeos';
 
 interface PerimetroEditPanelProps {
@@ -48,7 +50,7 @@ export default function PerimetroEditPanel({
       await onSave(nombre.trim(), selectedRodeoIds, isPerimetroEstricto, tolerancia, descripcion.trim() || undefined);
     } catch (e: unknown) {
       if (axios.isAxiosError(e) && e.response?.data) {
-        setError(typeof e.response.data === 'string' ? e.response.data : 'Error guardando perímetro');
+        setError(mensajeDeError(e, 'Error guardando perímetro'));
       } else if (e instanceof Error) {
         setError(e.message);
       } else {
@@ -231,35 +233,12 @@ export default function PerimetroEditPanel({
 
       {/* Botones Terminado y Cancelar */}
       <div className="d-flex flex-column gap-2 mt-2">
-        <button
-          onClick={handleFinish}
-          disabled={isSaving}
-          className="btn fw-bold w-100 py-2"
-          style={{
-            backgroundColor: '#94C11E',
-            color: '#FFFFFF',
-            border: 'none',
-            borderRadius: '10px',
-            fontSize: '1rem',
-            boxShadow: '0 2px 6px rgba(148, 193, 30, 0.4)',
-            transition: 'all 0.15s ease',
-          }}
-        >
+        <Button variant="vigia" className="w-100 py-2" onClick={handleFinish} disabled={isSaving}>
           {isSaving ? 'Guardando...' : 'Terminado'}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={isSaving}
-          className="btn btn-outline-secondary w-100 py-2 fw-semibold"
-          style={{
-            borderRadius: '10px',
-            fontSize: '1rem',
-            borderColor: '#94A3B8',
-            color: '#334155',
-          }}
-        >
+        </Button>
+        <Button variant="vigia-outline" className="w-100 py-2" onClick={onCancel} disabled={isSaving}>
           Cancelar
-        </button>
+        </Button>
         {onDelete && perimetro.id !== 0 && (
           <button
             onClick={() => onDelete(perimetro)}

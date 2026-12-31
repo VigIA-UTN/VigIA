@@ -10,12 +10,16 @@
   --lt-celeste: #66C6EB;
   --lt-verde: #8CC63F;
 
-  --lt-alta: #e53e3e;
-  --lt-alta-bg: rgba(229, 62, 62, 0.12);
-  --lt-media: #dd6b20;
-  --lt-media-bg: rgba(221, 107, 32, 0.12);
-  --lt-baja: #38a169;
-  --lt-baja-bg: rgba(56, 161, 105, 0.12);
+  /* Severidad: los valores de SEVERIDAD (utils/severidadColores.ts) */
+  --lt-alta: #D50000;
+  --lt-alta-bg: #FDE6E6;
+  --lt-alta-fg: #B00000;
+  --lt-media: #FFC700;
+  --lt-media-bg: #FFF4D1;
+  --lt-media-fg: #8A6A00;
+  --lt-baja: #00BA4A;
+  --lt-baja-bg: #E0F6EA;
+  --lt-baja-fg: #00753B;
 
   --lt-intervencion: #6b46c1;
   --lt-estado: #0d9488;
@@ -350,15 +354,17 @@
 
 /* Colores de nodo según severidad/tipo */
 .lt-nodo--alerta.sev-alta {
-  background: #e53e3e;
+  background: var(--lt-alta);
 }
 
 .lt-nodo--alerta.sev-media {
-  background: #ed8936;
+  background: var(--lt-media);
+  /* El blanco no se lee sobre el amarillo */
+  color: var(--lt-azul-oscuro);
 }
 
 .lt-nodo--alerta.sev-baja {
-  background: #48bb78;
+  background: var(--lt-baja);
 }
 
 .lt-nodo--alerta.sev-none {
@@ -526,6 +532,7 @@
 
 .lt-popup-icon-wrap--alerta.sev-media {
   background: var(--lt-media);
+  color: var(--lt-azul-oscuro);
 }
 
 .lt-popup-icon-wrap--alerta.sev-baja {
@@ -574,20 +581,20 @@
 /* Severidad chips */
 .lt-chip--sev.sev-alta {
   background: var(--lt-alta-bg);
-  color: var(--lt-alta);
-  border: 1px solid rgba(229, 62, 62, 0.3);
+  color: var(--lt-alta-fg);
+  border: 1px solid rgba(213, 0, 0, 0.3);
 }
 
 .lt-chip--sev.sev-media {
   background: var(--lt-media-bg);
-  color: var(--lt-media);
-  border: 1px solid rgba(221, 107, 32, 0.3);
+  color: var(--lt-media-fg);
+  border: 1px solid rgba(255, 199, 0, 0.6);
 }
 
 .lt-chip--sev.sev-baja {
   background: var(--lt-baja-bg);
-  color: var(--lt-baja);
-  border: 1px solid rgba(56, 161, 105, 0.3);
+  color: var(--lt-baja-fg);
+  border: 1px solid rgba(0, 186, 74, 0.3);
 }
 
 .lt-chip--sev.sev-none {

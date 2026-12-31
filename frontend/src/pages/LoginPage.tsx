@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -196,7 +197,7 @@ export default function LoginPage() {
           </div>
 
           {/* Botón */}
-          <button type="submit" className="login-btn" disabled={isLoading} id="btn-login">
+          <Button type="submit" variant="vigia" className="login-btn" disabled={isLoading} id="btn-login">
             {isLoading ? (
               <>
                 <span className="spinner" />
@@ -205,7 +206,7 @@ export default function LoginPage() {
             ) : (
               'Iniciar Sesión'
             )}
-          </button>
+          </Button>
 
           <div className="login-divider">
             <span>o continuá con</span>

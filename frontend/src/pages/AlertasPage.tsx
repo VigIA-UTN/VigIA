@@ -1,31 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Container, Spinner, Alert, Form, Button } from 'react-bootstrap';
+import { Container, Alert, Form, Button } from 'react-bootstrap';
 import { getAlertas, esAnestro, aplicarAlertaEnLista, combinarAlerta, identificadorAnimal, type AlertaResponse } from '../api/alertaApi';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { useAlertasStream } from '../hooks/useAlertasStream';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import DatoDesactualizadoBadge from '../components/DatoDesactualizadoBadge';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
+import PageSpinner from '../components/ui/PageSpinner';
+import SeveridadBadge from '../components/ui/SeveridadBadge';
+import SortableTh from '../components/ui/SortableTh';
+import TableMessage from '../components/ui/TableMessage';
+import { useSort } from '../components/ui/useSort';
+import { mensajeDeError } from '../utils/errores';
+import { formatDateTime } from '../utils/fechas';
 import './AnimalesPage.css'; // For common vigia styles
 import './AlertasPage.css';
-
-function formatFecha(iso: string | null) {
-    if (!iso) return '—';
-    const date = new Date(iso);
-    return date.toLocaleString([], {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
-
-function getSeveridadClass(severidad?: string) {
-    if (severidad === 'ALTA') return 'severidad-alta';
-    if (severidad === 'MEDIA') return 'severidad-media';
-    return 'severidad-baja';
-}
 
 function getEstadoClass(estado: string) {
     if (estado === 'CONFIRMADA') return 'estado-confirmada';
@@ -45,10 +34,6 @@ export default function AlertasPage() {
     const [filtroTipo, setFiltroTipo] = useState<string>('');
     const [filtroSeveridad, setFiltroSeveridad] = useState<string>('');
 
-    // Table Sorting (client side based on fetched data, backend already returns sorted by severidad DESC)
-    const [sortField, setSortField] = useState<string | null>(null);
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-
     // Sidebar overlay
     const [selectedAlerta, setSelectedAlerta] = useState<AlertaResponse | null>(null);
     const [isIntervencionOpen, setIsIntervencionOpen] = useState(false);
@@ -67,8 +52,7 @@ export default function AlertasPage() {
             );
             setAlertas(data);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } } };
-            setError(e.response?.data?.message || 'Error al cargar las alertas.');
+            setError(mensajeDeError(err, 'Error al cargar las alertas.'));
         } finally {
             setLoading(false);
         }
@@ -102,32 +86,8 @@ export default function AlertasPage() {
         });
     };
 
-    const handleSort = (field: string) => {
-        if (sortField === field) {
-            if (sortDirection === 'asc') {
-                setSortDirection('desc');
-            } else {
-                setSortField(null);
-                setSortDirection('asc');
-            }
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
-        }
-    };
-
-    const sortedAlertas = [...alertas].sort((a, b) => {
-        if (!sortField) return 0; // Default sort from backend
-        let valA = a[sortField as keyof AlertaResponse] as string | number | null | undefined;
-        let valB = b[sortField as keyof AlertaResponse] as string | number | null | undefined;
-        
-        if (valA === null || valA === undefined) valA = '';
-        if (valB === null || valB === undefined) valB = '';
-
-        if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-        if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
+    // Sin orden elegido queda el del backend: severidad DESC
+    const { ordenadas, orden } = useSort(alertas);
 
     return (
         <>
@@ -139,7 +99,7 @@ export default function AlertasPage() {
                         </div>
                         <div className="d-flex align-items-center gap-2 flex-shrink-0">
                             {/* text-nowrap: en mobile el título apretaba el botón y "Refrescar" partía en 2 líneas */}
-                            <Button className="btn-vigia-success text-nowrap" onClick={fetchAlertas} title="Actualizar">
+                            <Button variant="vigia" className="text-nowrap" onClick={fetchAlertas} title="Actualizar">
                                 <i className="bi bi-arrow-clockwise" /> Refrescar
                             </Button>
                         </div>
@@ -190,51 +150,25 @@ export default function AlertasPage() {
                     {error && <Alert variant="danger" className="mt-3">{error}</Alert>}
 
                     {loading && alertas.length === 0 ? (
-                        <div className="text-center mt-5">
-                            <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-                        </div>
+                        <PageSpinner />
                     ) : (
                         <div className="vigia-table-wrapper">
                             <table className="vigia-table alerta-row">
                                 <thead>
                                     <tr>
-                                        <th onClick={() => handleSort('animalId')} style={{ cursor: 'pointer' }}>
-                                            <div className="d-flex align-items-center justify-content-start">
-                                                ID Animal <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'animalId' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                            </div>
-                                        </th>
-                                        <th onClick={() => handleSort('tipo')} style={{ cursor: 'pointer' }}>
-                                            <div className="d-flex align-items-center justify-content-start">
-                                                Tipo <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'tipo' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                            </div>
-                                        </th>
-                                        <th onClick={() => handleSort('severidad')} style={{ cursor: 'pointer' }}>
-                                            <div className="d-flex align-items-center justify-content-center">
-                                                Severidad <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'severidad' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                            </div>
-                                        </th>
-                                        <th onClick={() => handleSort('tsGeneracion')} style={{ cursor: 'pointer' }}>
-                                            <div className="d-flex align-items-center justify-content-start">
-                                                Fecha <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'tsGeneracion' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                            </div>
-                                        </th>
-                                        <th onClick={() => handleSort('estado')} style={{ cursor: 'pointer' }}>
-                                            <div className="d-flex align-items-center justify-content-center">
-                                                Estado <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'estado' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                            </div>
-                                        </th>
+                                        <SortableTh campo="animalId" orden={orden}>ID Animal</SortableTh>
+                                        <SortableTh campo="tipo" orden={orden}>Tipo</SortableTh>
+                                        <SortableTh campo="severidad" orden={orden} className="text-center">Severidad</SortableTh>
+                                        <SortableTh campo="tsGeneracion" orden={orden}>Fecha</SortableTh>
+                                        <SortableTh campo="estado" orden={orden} className="text-center">Estado</SortableTh>
                                         <th className="text-center">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {sortedAlertas.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={6} className="text-center py-4 text-muted">
-                                                No se encontraron alertas que coincidan con los filtros.
-                                            </td>
-                                        </tr>
+                                    {ordenadas.length === 0 ? (
+                                        <TableMessage colSpan={6}>No se encontraron alertas que coincidan con los filtros.</TableMessage>
                                     ) : (
-                                        sortedAlertas.map((a) => {
+                                        ordenadas.map((a) => {
                                             // Fallback gravedad to severidad mapping just in case backend still sends gravedad
                                             const sev = a.severidad ?? (a.gravedad as 'ALTA' | 'MEDIA' | 'BAJA') ?? (a.tipo === 'CELO' ? 'MEDIA' : 'ALTA');
                                             const tipoLower = esAnestro(a) ? 'anestro' : (a.tipo || 'CELO').toLowerCase();
@@ -254,11 +188,9 @@ export default function AlertasPage() {
                                                         </div>
                                                     </td>
                                                     <td className="text-center">
-                                                        <span className={`severidad-badge ${getSeveridadClass(sev)}`}>
-                                                            {sev}
-                                                        </span>
+                                                        <SeveridadBadge severidad={sev} pill />
                                                     </td>
-                                                    <td>{formatFecha(a.tsGeneracion)}</td>
+                                                    <td>{formatDateTime(a.tsGeneracion)}</td>
                                                     <td className="text-center">
                                                         <span className={`estado-alerta-badge ${getEstadoClass(a.estado)}`}>
                                                             {a.estado}

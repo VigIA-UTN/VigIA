@@ -689,12 +689,6 @@
     padding: 8px 0;
 }
 
-.dash-loading-center {
-    display: flex;
-    justify-content: center;
-    padding: 20px;
-}
-
 .dash-empty {
     background: #ffffff;
     border: 1px solid #E2E8F0;

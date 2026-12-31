@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Form, InputGroup } from 'react-bootstrap';
+import { Alert, Button, Form, InputGroup } from 'react-bootstrap';
 import { MapContainer, TileLayer, Marker, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import MapInvalidator from '../components/MapInvalidator';
+import PageSpinner from '../components/ui/PageSpinner';
+import { mensajeDeError } from '../utils/errores';
 import { SEVERIDAD } from '../utils/severidadColores';
 import {
   getConfigAnestro, updateConfigAnestro,
@@ -46,9 +48,9 @@ const SEVERIDAD_OPCION = {
 } as const;
 
 function mensajeError(err: unknown, accion: 'ver' | 'editar') {
-  const e = err as { response?: { status?: number; data?: { message?: string } } };
+  const e = err as { response?: { status?: number } };
   if (e.response?.status === 403) return `No tenés permiso para ${accion} la configuración de este establecimiento.`;
-  return e.response?.data?.message || (accion === 'ver' ? 'Error al cargar la configuración.' : 'Error al guardar los cambios.');
+  return mensajeDeError(err, accion === 'ver' ? 'Error al cargar la configuración.' : 'Error al guardar los cambios.');
 }
 
 // Centro del mapa si el establecimiento no tiene coordenadas válidas al cargar.
@@ -270,7 +272,7 @@ export default function ConfiguracionEstablecimientoPage() {
     return (
       <div className="cfg-page">
         <div className="cfg-loading">
-          <div className="cfg-spinner" />
+          <PageSpinner className="" />
           <p>Cargando configuración…</p>
         </div>
       </div>
@@ -639,13 +641,9 @@ export default function ConfiguracionEstablecimientoPage() {
             >
               Volver
             </button>
-            <button
-              type="submit"
-              className="cfg-btn cfg-btn-save"
-              disabled={!puedeGuardar}
-            >
+            <Button type="submit" variant="vigia" disabled={!puedeGuardar}>
               {saving ? <><span className="cfg-spinner-sm" />Guardando…</> : 'Guardar Cambios'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

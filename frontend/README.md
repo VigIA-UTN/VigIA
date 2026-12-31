@@ -7,7 +7,7 @@ Aplicación web para la plataforma VigIA, que permite a los productores ganadero
 - **TypeScript**
 - **Vite**
 - **React Router** para navegación
-- **TailwindCSS** / **CSS** para estilos (según aplique)
+- **React Bootstrap** y **CSS** para estilos; los componentes compartidos están en `src/components/ui/`
 
 ## Requisitos Previos
 - Node.js >= 20.x

@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Button } from 'react-bootstrap';
 import type { DiagnosticoResponse } from '../api/diagnosticoApi';
 import { crearDiagnostico, getDiagnosticos, mensajeErrorDiagnostico } from '../api/diagnosticoApi';
+import { formatDateTime } from '../utils/fechas';
 
 interface DiagnosticoSectionProps {
   alertaId: number;
   animalId: number;
   /** Mostrar el formulario de carga (solo rol VETERINARIO). Los diagnósticos de la alerta siempre se muestran. */
   showForm: boolean;
-}
-
-function formatFecha(iso: string) {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '—';
-  return d.toLocaleString([], { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export default function DiagnosticoSection({ alertaId, animalId, showForm }: DiagnosticoSectionProps) {
@@ -102,14 +98,9 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
                   style={{ resize: 'none' }}
                 />
               </label>
-              <button
-                className="btn rounded-3 fw-semibold py-2"
-                style={{ backgroundColor: '#94C11E', color: 'white', border: '1px solid #94C11E' }}
-                onClick={handleSubmit}
-                disabled={enviando}
-              >
+              <Button variant="vigia" className="py-2" onClick={handleSubmit} disabled={enviando}>
                 {enviando ? 'Registrando...' : 'Registrar diagnóstico'}
-              </button>
+              </Button>
               {errorEnvio && <span role="alert" style={{ color: '#D50000', fontSize: '0.85rem' }}>{errorEnvio}</span>}
             </div>
           </div>
@@ -148,7 +139,7 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
             {historial.map((h) => (
               <div key={h.id} className="card border-0 shadow-sm rounded-4">
                 <div className="card-body d-flex flex-column gap-1">
-                  <small style={{ color: '#5A6670' }}>{formatFecha(h.fechaRegistro)} · {h.veterinarioNombre}</small>
+                  <small style={{ color: '#5A6670' }}>{formatDateTime(h.fechaRegistro)} · {h.veterinarioNombre}</small>
                   <span style={{ fontSize: '1.05rem', fontWeight: 500, color: '#1E3A5F' }}>{h.diagnostico}</span>
                   <p className="m-0" style={{ fontSize: '0.95rem', color: '#263238' }}>{h.tratamiento || '—'}</p>
                 </div>

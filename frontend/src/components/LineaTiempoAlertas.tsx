@@ -9,6 +9,7 @@ import {
 } from '../api/animalesApi';
 import { esAnestro, getAlertaDetalle, type AlertaResponse } from '../api/alertaApi';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
+import { formatDateTime, formatFecha, formatFechaLocal } from '../utils/fechas';
 import AlertDetailSidebar from './AlertDetailSidebar';
 import DateRangeCalendar from './heatmap/DateRangeCalendar';
 import { dayStart, lastDaysRange } from './heatmap/heatmapFilters';
@@ -53,21 +54,6 @@ const TIPO_INTERVENCION_ICON: Record<string, string> = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return d.toLocaleString('es-AR', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-}
-
-function formatDateOnly(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
-
 function severidadClass(sev: string | null): string {
   if (sev === 'ALTA') return 'sev-alta';
   if (sev === 'MEDIA') return 'sev-media';
@@ -84,8 +70,6 @@ function diaToIso(ts: number, finDelDia = false): string {
   const d = new Date(ts);
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${finDelDia ? '23:59:59' : '00:00:00'}`;
 }
-
-const fmtDia = (ts: number) => { const d = new Date(ts); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`; };
 
 /** Evento de la línea de tiempo: los del backend más los estados reproductivos registrados por el usuario. */
 type TimelineEvento = Omit<LineaTiempoEventoResponse, 'tipoEvento'> & {
@@ -178,8 +162,8 @@ function EventoPopup({ evento, onClose, position, onVerAlerta, abriendoAlertaId,
             </div>
           </div>
           <div className="lt-popup-desc">
-            Último parto: <strong>{formatDateOnly(evento.estadoRepro.fechaUltimoParto)}</strong><br />
-            Última inseminación: <strong>{formatDateOnly(evento.estadoRepro.fechaUltimaInseminacion)}</strong>
+            Último parto: <strong>{formatFechaLocal(evento.estadoRepro.fechaUltimoParto)}</strong><br />
+            Última inseminación: <strong>{formatFechaLocal(evento.estadoRepro.fechaUltimaInseminacion)}</strong>
           </div>
           {evento.interventor && (
             <div className="lt-popup-interventor">
@@ -323,7 +307,7 @@ function EventoNodo({ evento, position, index, ...verAlerta }: NodoProps) {
       {/* Label flotante */}
       <div className={labelClass} onClick={() => setOpen(o => !o)}>
         <span className="lt-nodo-label-type">{label}</span>
-        <span className="lt-nodo-label-time">{formatDateOnly(evento.fecha)}</span>
+        <span className="lt-nodo-label-time">{formatFecha(evento.fecha)}</span>
       </div>
 
       {/* Punto sobre la línea */}
@@ -380,7 +364,7 @@ function EventoFeedItem({ evento, onVerAlerta, abriendoAlertaId, alertaError }: 
 
         {repro && (
           <div className="lt-feed-meta">
-            Últ. parto: <strong>{formatDateOnly(repro.fechaUltimoParto)}</strong> · Últ. inseminación: <strong>{formatDateOnly(repro.fechaUltimaInseminacion)}</strong>
+            Últ. parto: <strong>{formatFechaLocal(repro.fechaUltimoParto)}</strong> · Últ. inseminación: <strong>{formatFechaLocal(repro.fechaUltimaInseminacion)}</strong>
           </div>
         )}
 
@@ -572,7 +556,7 @@ export default function LineaTiempoAlertas({ animalId, estados, onAlertaResuelta
         <div className="lt-filter-group" ref={calRef}>
           <button type="button" className="lt-date-btn" aria-expanded={calOpen} onClick={() => setCalOpen(o => !o)}>
             <i className="bi bi-calendar3" />
-            {desde == null && hasta == null ? 'Todo el historial' : `${desde != null ? fmtDia(desde) : '…'} → ${hasta != null ? fmtDia(hasta) : '…'}`}
+            {desde == null && hasta == null ? 'Todo el historial' : `${desde != null ? formatFecha(desde) : '…'} → ${hasta != null ? formatFecha(hasta) : '…'}`}
           </button>
           {calOpen && (
             <div className="hm-panel lt-cal-pop">
@@ -643,10 +627,10 @@ export default function LineaTiempoAlertas({ animalId, estados, onAlertaResuelta
 
             {/* Fecha inicio y fin del eje */}
             <div className="lt-axis-label lt-axis-label--start">
-              {formatDateOnly(eventos[0].fecha)}
+              {formatFecha(eventos[0].fecha)}
             </div>
             <div className="lt-axis-label lt-axis-label--end">
-              {formatDateOnly(eventos[eventos.length - 1].fecha)}
+              {formatFecha(eventos[eventos.length - 1].fecha)}
             </div>
           </div>
         </div>

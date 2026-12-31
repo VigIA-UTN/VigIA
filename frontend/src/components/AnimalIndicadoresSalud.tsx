@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Card, OverlayTrigger, Spinner, Tooltip } from 'react-bootstrap';
+import { Card, OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { getIndicadoresSalud, type EstadoIndicador, type IndicadorSaludResponse } from '../api/animalesApi';
+import PageSpinner from './ui/PageSpinner';
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -85,9 +86,7 @@ export default function AnimalIndicadoresSalud({ animalId }: Props) {
         <h4 className="section-title mb-3">Indicadores de Salud</h4>
 
         {loading ? (
-          <div className="text-center py-3">
-            <Spinner animation="border" size="sm" style={{ color: '#1E3A5F' }} />
-          </div>
+          <PageSpinner size="sm" className="py-3" />
         ) : indicadores.length === 0 ? (
           <p className="text-muted text-center py-3 mb-0">Sin indicadores de salud disponibles.</p>
         ) : (

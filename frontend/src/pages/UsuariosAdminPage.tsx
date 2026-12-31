@@ -2,8 +2,13 @@ import { useState, useEffect } from 'react';
 import { Container, Spinner, Alert, Button, Form } from 'react-bootstrap';
 import { getTodosUsuarios, toggleEstadoUsuario } from '../api/usuariosApi';
 import type { UsuarioResponse } from '../api/usuariosApi';
+import EstadoBadge from '../components/ui/EstadoBadge';
+import PageSpinner from '../components/ui/PageSpinner';
+import SortableTh from '../components/ui/SortableTh';
+import TableMessage from '../components/ui/TableMessage';
+import { useSort } from '../components/ui/useSort';
 import { showAlert } from '../store/dialogStore';
-import './UsuariosAdminPage.css';
+import { mensajeDeError } from '../utils/errores';
 
 export default function UsuariosAdminPage() {
   const [usuarios, setUsuarios] = useState<UsuarioResponse[]>([]);
@@ -22,8 +27,7 @@ export default function UsuariosAdminPage() {
         const data = await getTodosUsuarios();
         setUsuarios(data);
       } catch (err) {
-        const axiosError = err as { response?: { data?: { message?: string } } };
-        setError(axiosError.response?.data?.message || 'Error al cargar usuarios');
+        setError(mensajeDeError(err, 'Error al cargar usuarios'));
       } finally {
         setLoading(false);
       }
@@ -38,28 +42,10 @@ export default function UsuariosAdminPage() {
       await toggleEstadoUsuario(id);
       setUsuarios(prev => prev.map(u => u.id === id ? { ...u, activo: !u.activo } : u));
     } catch (err) {
-      const axiosError = err as { response?: { data?: { message?: string } } };
-      showAlert(axiosError.response?.data?.message || 'Error al cambiar el estado del usuario', { variant: 'error' });
+      showAlert(mensajeDeError(err, 'Error al cambiar el estado del usuario'), { variant: 'error' });
     } finally {
       setTogglingId(null);
     }
-  };
-
-  const [sortField, setSortField] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-
-  const handleSort = (field: string) => {
-      if (sortField === field) {
-          if (sortDirection === 'asc') {
-              setSortDirection('desc');
-          } else {
-              setSortField(null);
-              setSortDirection('asc');
-          }
-      } else {
-          setSortField(field);
-          setSortDirection('asc');
-      }
   };
 
   const filteredUsuarios = usuarios.filter(u => {
@@ -72,23 +58,7 @@ export default function UsuariosAdminPage() {
     return matchesSearch && matchesRole;
   });
 
-  const sortedUsuarios = [...filteredUsuarios].sort((a, b) => {
-      if (!sortField) return 0;
-      let valA = a[sortField as keyof UsuarioResponse] as string | number | null;
-      let valB = b[sortField as keyof UsuarioResponse] as string | number | null;
-
-      if (sortField === 'nombre') {
-          valA = `${a.nombre} ${a.apellido}`;
-          valB = `${b.nombre} ${b.apellido}`;
-      }
-
-      if (valA === null || valA === undefined) valA = '';
-      if (valB === null || valB === undefined) valB = '';
-
-      if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-      if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-      return 0;
-  });
+  const { ordenadas, orden } = useSort(filteredUsuarios, { nombre: u => `${u.nombre} ${u.apellido}` });
 
   return (
     <div className="vigia-page-container">
@@ -121,30 +91,24 @@ export default function UsuariosAdminPage() {
         {error && <Alert variant="danger">{error}</Alert>}
 
         {loading ? (
-          <div className="text-center mt-5">
-            <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-          </div>
+          <PageSpinner />
         ) : (
           <div className="vigia-table-wrapper">
             <table className="vigia-table">
               <thead>
                 <tr>
-                  <th onClick={() => handleSort('nombre')} style={{cursor: 'pointer'}}>Nombre Completo {sortField === 'nombre' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('email')} style={{cursor: 'pointer'}}>Email {sortField === 'email' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('rol')} style={{cursor: 'pointer'}}>Rol {sortField === 'rol' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('activo')} style={{cursor: 'pointer'}}>Estado {sortField === 'activo' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
+                  <SortableTh campo="nombre" orden={orden}>Nombre Completo</SortableTh>
+                  <SortableTh campo="email" orden={orden}>Email</SortableTh>
+                  <SortableTh campo="rol" orden={orden}>Rol</SortableTh>
+                  <SortableTh campo="activo" orden={orden}>Estado</SortableTh>
                   <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {sortedUsuarios.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="text-center py-4 text-muted">
-                      No se encontraron usuarios que coincidan con la búsqueda.
-                    </td>
-                  </tr>
+                {ordenadas.length === 0 ? (
+                  <TableMessage colSpan={5}>No se encontraron usuarios que coincidan con la búsqueda.</TableMessage>
                 ) : (
-                  sortedUsuarios.map((u) => (
+                  ordenadas.map((u) => (
                     <tr key={u.id}>
                       <td className="fw-medium text-dark">{u.nombre} {u.apellido}</td>
                       <td>
@@ -154,9 +118,7 @@ export default function UsuariosAdminPage() {
                       </td>
                       <td>{u.rol}</td>
                       <td>
-                        <span className={`estado-badge ${u.activo ? 'badge-activo' : 'badge-inactivo'}`}>
-                          {u.activo ? 'ACTIVO' : 'INACTIVO'}
-                        </span>
+                        <EstadoBadge tono={u.activo ? 'navy' : 'gris'}>{u.activo ? 'ACTIVO' : 'INACTIVO'}</EstadoBadge>
                       </td>
                       <td>
                         <Button

@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Button } from 'react-bootstrap';
 import { intervenirAlerta, identificadorAnimal } from '../api/alertaApi';
 import type { AlertaResponse, TipoIntervencion, TipoEstadoSaludResultante } from '../api/alertaApi';
+import { mensajeDeError } from '../utils/errores';
 
 const TIPO_LABELS: Record<TipoIntervencion, string> = {
   TRATAMIENTO: 'Tratamiento',
@@ -63,10 +65,7 @@ export default function IntervencionFormPanel({
       onSuccess(resultado);
       handleClose();
     } catch (err) {
-      const e = err as { response?: { data?: string | { message?: string } } };
-      const data = e?.response?.data;
-      const msg = typeof data === 'string' ? data : data?.message;
-      setError(msg || 'Ocurrió un error al registrar la intervención.');
+      setError(mensajeDeError(err, 'Ocurrió un error al registrar la intervención.'));
       setLoading(false);
     }
   };
@@ -301,18 +300,14 @@ export default function IntervencionFormPanel({
         className="p-4 bg-white border-top d-flex gap-3"
         style={{ zIndex: 10, borderRadius: '0 0 0 12px' }}
       >
-        <button
-          className="btn rounded-3 fw-semibold flex-grow-1 py-2 d-flex justify-content-center align-items-center gap-2"
-          style={{
-            color: '#6B7280',
-            backgroundColor: 'white',
-            border: '1px solid #D1D5DB',
-          }}
+        <Button
+          variant="vigia-outline"
+          className="flex-grow-1 py-2 d-flex justify-content-center align-items-center gap-2"
           onClick={handleClose}
           disabled={loading}
         >
           <i className="bi bi-x-circle"></i> Cancelar
-        </button>
+        </Button>
 
         <button
           className="btn rounded-3 fw-semibold flex-grow-1 py-2 d-flex justify-content-center align-items-center gap-2"

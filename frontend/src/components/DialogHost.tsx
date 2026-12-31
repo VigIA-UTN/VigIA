@@ -1,6 +1,7 @@
 import { Modal, Button } from 'react-bootstrap';
 import { useDialogStore } from '../store/dialogStore';
 import type { DialogVariant } from '../store/dialogStore';
+import VigiaModal from './ui/VigiaModal';
 import './DialogHost.css';
 
 const ICONOS: Record<DialogVariant, { icon: string; color: string }> = {
@@ -32,31 +33,21 @@ export default function DialogHost() {
   const handleHide = () => close(dialog.id, false);
 
   return (
-    <Modal
-      key={dialog.id}
-      show
-      onHide={handleHide}
-      centered
-      dialogClassName="modal-dialog-vigia"
-      backdrop={esConfirm ? 'static' : true}
-    >
-      <Modal.Header closeButton>
-        <Modal.Title>{titulo}</Modal.Title>
-      </Modal.Header>
+    <VigiaModal key={dialog.id} show onHide={handleHide} title={titulo} backdrop={esConfirm ? 'static' : true}>
       <Modal.Body>
         <div className="text-center">
           <i className={`bi ${icon} dialog-vigia-icon`} style={{ color }} />
           <p className="dialog-vigia-message mb-0">{dialog.message}</p>
         </div>
       </Modal.Body>
-      <Modal.Footer className="gap-3">
+      <Modal.Footer>
         {esConfirm ? (
           <>
-            <Button className="btn-dialog-vigia btn-dialog-vigia-cancel" onClick={handleHide}>
+            <Button variant="vigia-cancel" onClick={handleHide}>
               {dialog.cancelText ?? 'Cancelar'}
             </Button>
             <Button
-              className={`btn-dialog-vigia ${dialog.danger ? 'btn-dialog-vigia-danger' : 'btn-dialog-vigia-ok'}`}
+              variant={dialog.danger ? 'vigia-danger' : 'vigia'}
               onClick={() => close(dialog.id, true)}
               autoFocus
             >
@@ -64,11 +55,11 @@ export default function DialogHost() {
             </Button>
           </>
         ) : (
-          <Button className="btn-dialog-vigia btn-dialog-vigia-ok" onClick={() => close(dialog.id, true)} autoFocus>
+          <Button variant="vigia" onClick={() => close(dialog.id, true)} autoFocus>
             {dialog.confirmText ?? 'Aceptar'}
           </Button>
         )}
       </Modal.Footer>
-    </Modal>
+    </VigiaModal>
   );
 }

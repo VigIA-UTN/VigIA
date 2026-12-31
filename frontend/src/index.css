@@ -466,3 +466,258 @@ body {
    Bootstrap pone todos los modales en 1055 y los fondos en 1050, así que el de abajo quedaba sin oscurecer. */
 .modal-apilado { z-index: 1065; }
 .modal-apilado-backdrop { z-index: 1060; }
+
+/* ── Botones VigIA ──
+   <Button variant="vigia"> acción principal; "vigia-danger" acción destructiva; "vigia-cancel" cancelar sobre navy
+   (modales). Sobre fondo claro, el secundario es "vigia-outline". Respetan size="sm" y disabled. */
+.btn.btn-vigia {
+  --bs-btn-color: #1E3A5F;
+  --bs-btn-bg: #94C11E;
+  --bs-btn-border-color: #94C11E;
+  --bs-btn-hover-color: #1E3A5F;
+  --bs-btn-hover-bg: #82B70C;
+  --bs-btn-hover-border-color: #82B70C;
+  --bs-btn-focus-shadow-rgb: 148, 193, 30;
+  --bs-btn-active-color: #1E3A5F;
+  --bs-btn-active-bg: #82B70C;
+  --bs-btn-active-border-color: #82B70C;
+  --bs-btn-disabled-color: #1E3A5F;
+  --bs-btn-disabled-bg: #94C11E;
+  --bs-btn-disabled-border-color: #94C11E;
+  --bs-btn-border-radius: 8px;
+  --bs-btn-font-weight: 700;
+}
+
+.btn.btn-vigia-danger {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #D50000;
+  --bs-btn-border-color: #D50000;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #B00000;
+  --bs-btn-hover-border-color: #B00000;
+  --bs-btn-focus-shadow-rgb: 213, 0, 0;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #B00000;
+  --bs-btn-active-border-color: #B00000;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #D50000;
+  --bs-btn-disabled-border-color: #D50000;
+  --bs-btn-border-radius: 8px;
+  --bs-btn-font-weight: 700;
+}
+
+.btn.btn-vigia-cancel {
+  --bs-btn-color: #4DD0E1;
+  --bs-btn-border-color: #4DD0E1;
+  --bs-btn-hover-color: #4DD0E1;
+  --bs-btn-hover-bg: rgba(77, 208, 225, 0.12);
+  --bs-btn-hover-border-color: #4DD0E1;
+  --bs-btn-focus-shadow-rgb: 77, 208, 225;
+  --bs-btn-active-color: #4DD0E1;
+  --bs-btn-active-bg: rgba(77, 208, 225, 0.2);
+  --bs-btn-active-border-color: #4DD0E1;
+  --bs-btn-disabled-color: #4DD0E1;
+  --bs-btn-disabled-border-color: #4DD0E1;
+  --bs-btn-border-radius: 8px;
+  --bs-btn-font-weight: 700;
+}
+
+/* Acción principal de una página: el mismo tamaño en todas. */
+.vigia-page-header .btn-vigia,
+.apa-toros-header .btn-vigia {
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 1.5rem;
+}
+
+/* ── Modal VigIA (components/ui/VigiaModal) ── */
+.modal-vigia .modal-content {
+  background-color: #1E3A5F;
+  border: 2px solid #4DD0E1;
+  border-radius: 16px;
+  color: white;
+}
+
+.modal-vigia .modal-header {
+  border-bottom: none;
+  padding: 1rem 3rem 0;
+  justify-content: center;
+}
+
+.modal-vigia .modal-title {
+  color: white;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+  width: 100%;
+}
+
+.modal-vigia .btn-close {
+  filter: invert(1);
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  margin: 0;
+}
+
+.modal-vigia .modal-body {
+  padding: 16px 28px 8px;
+}
+
+/* Los botones se reparten el ancho: uno solo lo ocupa entero, dos van a la par y del mismo alto. */
+.modal-vigia .modal-footer {
+  border-top: none;
+  padding: 8px 28px 24px;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.modal-vigia .modal-footer > * {
+  margin: 0;
+}
+
+.modal-vigia .modal-footer > .btn {
+  --bs-btn-border-radius: 10px;
+  --bs-btn-font-size: 1.05rem;
+  --bs-btn-padding-y: 10px;
+  --bs-btn-padding-x: 10px;
+  flex: 1;
+}
+
+.modal-vigia .form-label {
+  color: #cde;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.modal-vigia .form-control,
+.modal-vigia .form-select {
+  background-color: white;
+  color: #1E3A5F;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+}
+
+.modal-vigia .form-select {
+  padding-right: 2.25rem;
+}
+
+.modal-vigia .form-control:focus,
+.modal-vigia .form-select:focus {
+  border-color: #4DD0E1;
+  box-shadow: none;
+  outline: none;
+}
+
+.modal-vigia .form-control.is-invalid,
+.modal-vigia .form-select.is-invalid {
+  border-color: #ff6b6b;
+}
+
+.modal-vigia .invalid-feedback {
+  color: #ff9d9d;
+}
+
+/* El rojo y el azul de Bootstrap no se leen sobre navy. */
+.modal-vigia .text-danger {
+  color: #ff9d9d !important;
+}
+
+.modal-vigia .btn-link {
+  --bs-btn-color: #4DD0E1;
+  --bs-btn-hover-color: #cde;
+  --bs-btn-active-color: #cde;
+}
+
+.modal-vigia .form-control::placeholder {
+  color: #767676;
+}
+
+@media (max-width: 575.98px) {
+  .modal-vigia .modal-body {
+    padding: 12px 20px 8px;
+  }
+
+  .modal-vigia .modal-footer {
+    padding: 8px 20px 20px;
+  }
+
+  .modal-vigia .modal-footer > .btn {
+    --bs-btn-font-size: 0.95rem;
+  }
+}
+
+/* ── Encabezado que ordena (components/ui/SortableTh) ── */
+.th-orden {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+}
+
+th.text-center .th-orden {
+  justify-content: center;
+}
+
+.th-orden:focus-visible {
+  outline: 2px solid #1E3A5F;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* El hueco de la flecha está siempre, así la columna no cambia de ancho al ordenar. */
+.th-orden-flecha {
+  flex-shrink: 0;
+  width: 16px;
+  margin-left: 4px;
+  text-align: left;
+}
+
+/* ── Estado de una fila (components/ui/EstadoBadge) ── */
+.estado-badge {
+  display: inline-block;
+  min-width: 80px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.estado-badge.estado-badge--navy { color: #1E3A5F; }
+.estado-badge.estado-badge--verde { color: #2f7d3b; }
+.estado-badge.estado-badge--ambar { color: #b45309; }
+.estado-badge.estado-badge--rojo { color: #B00000; }
+.estado-badge.estado-badge--gris { color: #6b7280; }
+
+.estado-badge.estado-badge--pill {
+  min-width: 0;
+  padding: 0.35em 0.75em;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.estado-badge--pill.estado-badge--verde { background: #d1fae5; }
+.estado-badge--pill.estado-badge--ambar { background: #fef3c7; }
+.estado-badge--pill.estado-badge--rojo { background: #fee2e2; }
+.estado-badge--pill.estado-badge--navy,
+.estado-badge--pill.estado-badge--gris { background: #EEF3F8; }
+
+/* Severidad con fondo (components/ui/SeveridadBadge) */
+.severidad-pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

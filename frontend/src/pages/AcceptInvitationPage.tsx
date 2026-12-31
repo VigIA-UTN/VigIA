@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Button } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +11,7 @@ import { useAuthStore } from '../store/authStore';
 import logoImg from '../assets/logo.png';
 import loginImage from '../assets/login_image.jpg';
 import { empezarLoginGoogle } from '../utils/loginGoogle';
+import { mensajeDeError } from '../utils/errores';
 import './AcceptInvitationPage.css';
 
 const backendBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/api\/v1\/?$/, '');
@@ -66,9 +68,7 @@ export default function AcceptInvitationPage() {
       } catch (err) {
         if (axios.isAxiosError(err)) {
           if (err.response?.status === 400 || err.response?.status === 404) {
-            const data = err.response.data;
-            const msg = typeof data === 'string' ? data : (data?.message || 'El enlace de invitación es inválido o ha expirado.');
-            setError(msg);
+            setError(mensajeDeError(err, 'El enlace de invitación es inválido o ha expirado.'));
           } else {
             setError('Error al validar la invitación. Intentá de nuevo más tarde.');
           }
@@ -91,9 +91,7 @@ export default function AcceptInvitationPage() {
       setTimeout(() => navigate('/'), 2000);
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        const data = err.response?.data;
-        const msg = typeof data === 'string' ? data : (data?.message || 'Error al procesar tu invitación. Quizás ya fue usada o está expirada.');
-        setError(msg);
+        setError(mensajeDeError(err, 'Error al procesar tu invitación. Quizás ya fue usada o está expirada.'));
       } else {
         setError('Error al conectar con el servidor.');
       }
@@ -118,9 +116,7 @@ export default function AcceptInvitationPage() {
       navigate('/');
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        const data = err.response?.data;
-        const msg = typeof data === 'string' ? data : (data?.message || 'Error al completar el registro.');
-        setError(msg);
+        setError(mensajeDeError(err, 'Error al completar el registro.'));
       } else {
         setError('Error inesperado.');
       }
@@ -166,7 +162,7 @@ export default function AcceptInvitationPage() {
           <img src={logoImg} alt="VigIA Logo" className="logo" />
           <h2>Algo salió mal</h2>
           <div className="error-message">⚠️ {error}</div>
-          <button className="back-btn" onClick={() => navigate('/login')}>Ir al Login</button>
+          <Button variant="vigia" className="back-btn" onClick={() => navigate('/login')}>Ir al Login</Button>
         </div>
       </div>
     );
@@ -192,22 +188,24 @@ export default function AcceptInvitationPage() {
                 Ya iniciaste sesión como <strong>{loggedInEmail}</strong>. ¿Qué deseas hacer con esta invitación?
               </p>
               <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
-                <button 
-                  className="submit-btn" 
+                <Button
+                  variant="vigia"
+                  className="submit-btn"
                   onClick={handleAcceptToken}
                   disabled={isSubmitting}
                   style={{ flex: 1 }}
                 >
                   {isSubmitting ? 'Procesando...' : 'Aceptar Invitación'}
-                </button>
-                <button 
-                  className="back-btn" 
+                </Button>
+                <Button
+                  variant="vigia-danger"
+                  className="back-btn"
                   onClick={() => navigate('/')}
                   disabled={isSubmitting}
-                  style={{ flex: 1, margin: 0, backgroundColor: '#e74c3c', color: 'white' }}
+                  style={{ flex: 1, margin: 0 }}
                 >
                   Rechazar o Ignorar
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -218,13 +216,14 @@ export default function AcceptInvitationPage() {
               <p style={{ marginBottom: '24px', fontSize: '1.1rem', color: '#c8d9ed' }}>
                 Para poder aceptarla, debés cerrar tu sesión actual.
               </p>
-              <button 
-                className="submit-btn" 
+              <Button
+                variant="vigia-danger"
+                className="submit-btn"
                 onClick={() => logout()}
-                style={{ backgroundColor: '#e74c3c', marginTop: '10px' }}
+                style={{ marginTop: '10px' }}
               >
                 Cerrar sesión
-              </button>
+              </Button>
             </div>
           )
         ) : (
@@ -304,13 +303,13 @@ export default function AcceptInvitationPage() {
                 </div>
               </div>
 
-              <button type="submit" className="submit-btn" disabled={isSubmitting}>
+              <Button type="submit" variant="vigia" className="submit-btn" disabled={isSubmitting}>
                 {isSubmitting ? (
                   <><span className="spinner small" /> Confirmando...</>
                 ) : (
                   'Registrarme y Aceptar'
                 )}
-              </button>
+              </Button>
             </form>
           </>
         )}

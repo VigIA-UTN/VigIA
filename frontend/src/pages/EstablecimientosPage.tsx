@@ -19,6 +19,10 @@ import './EstablecimientosPage.css';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { useAuthStore } from '../store/authStore';
 import { showAlert } from '../store/dialogStore';
+import { mensajeDeError } from '../utils/errores';
+import { formatFecha } from '../utils/fechas';
+import PageSpinner from '../components/ui/PageSpinner';
+import VigiaModal from '../components/ui/VigiaModal';
 import { datosEstablecimientoSchema } from './configuracionEstablecimientoSchema';
 
 type FormData = z.infer<typeof datosEstablecimientoSchema>;
@@ -58,8 +62,7 @@ export default function EstablecimientosPage() {
         const data = await getEstablecimientos();
         setEstablecimientos(data);
       } catch (err) {
-        const axiosError = err as { response?: { data?: { message?: string } } };
-        setError(axiosError.response?.data?.message || 'Error al cargar establecimientos');
+        setError(mensajeDeError(err, 'Error al cargar establecimientos'));
       } finally {
         setLoading(false);
       }
@@ -76,8 +79,7 @@ export default function EstablecimientosPage() {
       setEstablecimientos([...establecimientos, nuevo]);
       handleCloseModal();
     } catch (err) {
-      const axiosError = err as { response?: { data?: { message?: string } } };
-      setError(axiosError.response?.data?.message || 'Error al crear establecimiento');
+      setError(mensajeDeError(err, 'Error al crear establecimiento'));
     } finally {
       setSubmitting(false);
     }
@@ -90,8 +92,7 @@ export default function EstablecimientosPage() {
       setEstablecimientos(prev => prev.map(e => e.id === est.id ? actualizado : e));
       setUndoToast({ id: est.id, nombre: est.nombre });
     } catch (err) {
-      const axiosError = err as { response?: { data?: { message?: string } } };
-      showAlert(axiosError.response?.data?.message || 'Error al desactivar establecimiento', { variant: 'error' });
+      showAlert(mensajeDeError(err, 'Error al desactivar establecimiento'), { variant: 'error' });
     }
   };
 
@@ -100,8 +101,7 @@ export default function EstablecimientosPage() {
       const actualizado = await activarEstablecimiento(id);
       setEstablecimientos(establecimientos.map(e => e.id === id ? actualizado : e));
     } catch (err) {
-      const axiosError = err as { response?: { data?: { message?: string } } };
-      showAlert(axiosError.response?.data?.message || 'Error al activar el establecimiento', { variant: 'error' });
+      showAlert(mensajeDeError(err, 'Error al activar el establecimiento'), { variant: 'error' });
     }
   };
 
@@ -137,7 +137,7 @@ export default function EstablecimientosPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             {rol === 'ADMINISTRADOR' && (
-              <Button className="btn-vigia-success text-nowrap" onClick={handleShowModal}>
+              <Button variant="vigia" className="text-nowrap" onClick={handleShowModal}>
                 <i className="bi bi-plus-lg me-2" /> Nuevo
               </Button>
             )}
@@ -147,9 +147,7 @@ export default function EstablecimientosPage() {
         {error && <Alert variant="danger">{error}</Alert>}
 
         {loading ? (
-          <div className="text-center mt-5">
-            <Spinner animation="border" variant="primary" />
-          </div>
+          <PageSpinner />
         ) : (() => {
           const filtered = establecimientos.filter(est => {
             if (searchTerm === '') return true;
@@ -251,23 +249,23 @@ export default function EstablecimientosPage() {
                                 <Popover.Body>
                                   <p className="mb-2">¿Desactivar <strong>{est.nombre}</strong>?</p>
                                   <div className="d-flex justify-content-center gap-2">
-                                    <button className="est-btn est-btn-cancel" onClick={() => setConfirmDesactivarId(null)}>
+                                    <Button variant="vigia-outline" className="est-btn" onClick={() => setConfirmDesactivarId(null)}>
                                       Cancelar
-                                    </button>
-                                    <button className="est-btn est-btn-danger" onClick={() => handleDesactivar(est)}>
+                                    </Button>
+                                    <Button variant="vigia-danger" className="est-btn" onClick={() => handleDesactivar(est)}>
                                       Desactivar
-                                    </button>
+                                    </Button>
                                   </div>
                                 </Popover.Body>
                               </Popover>
                             }
                           >
-                            <button className="est-btn est-btn-danger">Desactivar</button>
+                            <Button variant="vigia-danger" className="est-btn">Desactivar</Button>
                           </OverlayTrigger>
                         ) : (
-                          <button className="est-btn est-btn-success" onClick={() => handleActivar(est.id)}>
+                          <Button variant="vigia" className="est-btn" onClick={() => handleActivar(est.id)}>
                             Activar
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -286,10 +284,7 @@ export default function EstablecimientosPage() {
       </Container>
 
       {/* Modal Alta */}
-      <Modal show={showModal} onHide={handleCloseModal} centered>
-        <Modal.Header closeButton style={{ backgroundColor: '#1E3A5F', color: 'white' }}>
-          <Modal.Title>Crear establecimiento</Modal.Title>
-        </Modal.Header>
+      <VigiaModal show={showModal} onHide={handleCloseModal} title="Crear establecimiento">
         <Form onSubmit={handleSubmit(onSubmit)}>
           <Modal.Body>
             <Form.Group controlId="establecimiento-nombre" className="mb-3">
@@ -334,23 +329,20 @@ export default function EstablecimientosPage() {
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={handleCloseModal}>
+            <Button variant="vigia-cancel" onClick={handleCloseModal}>
               Cancelar
             </Button>
-            <Button type="submit" className="btn-vigia-primary" disabled={submitting}>
+            <Button variant="vigia" type="submit" disabled={submitting}>
               {submitting ? <Spinner size="sm" animation="border" /> : 'Confirmar'}
             </Button>
           </Modal.Footer>
         </Form>
-      </Modal>
+      </VigiaModal>
 
       {/* Modal Detalle */}
       {establecimientoDetail && (
-        <Modal show={showDetailModal} onHide={() => setShowDetailModal(false)} centered size="lg">
-          <Modal.Header closeButton style={{ backgroundColor: '#1E3A5F', color: 'white' }}>
-            <Modal.Title>Detalle establecimiento</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
+        <VigiaModal show={showDetailModal} onHide={() => setShowDetailModal(false)} size="lg" title="Detalle establecimiento">
+          <Modal.Body className="pb-4">
             <p><strong>Nombre:</strong> {establecimientoDetail.nombre}</p>
             <div className="location pb-2">
               <i className="bi bi-geo-alt-fill me-2"></i>
@@ -374,7 +366,8 @@ export default function EstablecimientosPage() {
 
             {puedeConfigurar && (
               <Button
-                className="btn-vigia-secondary"
+                variant="vigia-cancel"
+                className="px-4 py-2"
                 onClick={() => navigate(`/establecimientos/${establecimientoDetail.id}/configuracion`)}
               >
                 <i className="bi bi-gear-fill me-2" />
@@ -401,8 +394,7 @@ export default function EstablecimientosPage() {
                 setLotesDetalle([...lotesDetalle, nuevo]);
                 setNuevoLoteNombre('');
               } catch (err) {
-                const axiosError = err as { response?: { data?: string } };
-                setErrorLote(axiosError.response?.data || 'Error al crear lote');
+                setErrorLote(mensajeDeError(err, 'Error al crear lote'));
               } finally {
                 setCreandoLote(false);
               }
@@ -414,16 +406,16 @@ export default function EstablecimientosPage() {
                 onChange={e => setNuevoLoteNombre(e.target.value)}
                 disabled={creandoLote}
               />
-              <Button type="submit" className="btn-vigia-primary text-nowrap" disabled={creandoLote || !nuevoLoteNombre.trim()}>
+              <Button variant="vigia" type="submit" className="text-nowrap px-4 py-2" disabled={creandoLote || !nuevoLoteNombre.trim()}>
                 {creandoLote ? <Spinner size="sm" animation="border" /> : '+ Nuevo Lote'}
               </Button>
             </Form>
             )}
 
             {loadingLotes ? (
-              <div className="text-center py-3"><Spinner animation="border" variant="primary" /></div>
+              <div className="text-center py-3"><Spinner animation="border" style={{ color: '#4DD0E1' }} /></div>
             ) : lotesDetalle.length === 0 ? (
-              <p className="text-muted text-center py-2">No hay lotes en este establecimiento.</p>
+              <p className="text-center py-2" style={{ color: '#cde' }}>No hay lotes en este establecimiento.</p>
             ) : (
               <ul className="list-group">
                 {lotesDetalle.map(lote => (
@@ -436,13 +428,13 @@ export default function EstablecimientosPage() {
                         <span className="badge bg-secondary ms-2">Inactivo</span>
                       )}
                     </div>
-                    <span className="text-muted small">Alta: {new Date(lote.fechaAlta).toLocaleDateString()}</span>
+                    <span className="text-muted small">Alta: {formatFecha(lote.fechaAlta)}</span>
                   </li>
                 ))}
               </ul>
             )}
           </Modal.Body>
-        </Modal>
+        </VigiaModal>
       )}
 
       {/* Undo toast — disponible 5s tras desactivar */}

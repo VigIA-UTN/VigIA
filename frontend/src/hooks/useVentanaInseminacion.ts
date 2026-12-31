@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getVentanaInseminacion, archivarAlertaPorVencimiento } from '../api/alertaApi';
 import type { VentanaInseminacionResponse } from '../api/alertaApi';
+import { mensajeDeError } from '../utils/errores';
 import { useAlertasStream } from './useAlertasStream';
 
 /**
@@ -136,10 +137,8 @@ export function useVentanaInseminacion(
       }
     } catch (err) {
       if (!isMountedRef.current) return;
-      const e = err as { response?: { data?: string | { message?: string } }; message?: string };
-      const responseData = e?.response?.data;
-      const msg = typeof responseData === 'string' ? responseData : responseData?.message ?? e?.message ?? 'Error al obtener ventana de inseminacion.';
-      setError(msg);
+      const { message } = (err ?? {}) as { message?: string };
+      setError(mensajeDeError(err, message ?? 'Error al obtener ventana de inseminacion.'));
     } finally {
       if (isMountedRef.current) setLoading(false);
     }

@@ -8,7 +8,7 @@ import type { RodeoLoteResponse } from '../api/rodeoLotesApi';
 import { getCaravanasDisponibles } from '../api/caravanasApi';
 import type { CaravanaResponse } from '../api/caravanasApi';
 import { compararParaManga, formatBateria, formatUltimaSenial, labelCaravanaOpcion, nombreSensorAnimal } from '../utils/caravanaTelemetria';
-import { hoyIso } from '../utils/fechas';
+import { formatFechaLocal, hoyIso } from '../utils/fechas';
 import { guardarArchivo } from '../utils/descargas';
 import './AnimalesPage.css';
 import './EstablecimientosPage.css';
@@ -22,21 +22,18 @@ import AlertDetailSidebar from '../components/AlertDetailSidebar';
 import IntervencionFormPanel from '../components/IntervencionFormPanel';
 import SexoIcono from '../components/SexoIcono';
 import ProgenitorSelect from '../components/ProgenitorSelect';
+import EstadoBadge from '../components/ui/EstadoBadge';
+import PageSpinner from '../components/ui/PageSpinner';
+import SortableTh from '../components/ui/SortableTh';
+import TableMessage from '../components/ui/TableMessage';
+import VigiaModal from '../components/ui/VigiaModal';
+import { useSort } from '../components/ui/useSort';
 import { mensajeDeError } from '../utils/errores';
 
-function formatFecha(iso: string | null) {
-    if (!iso) return '—';
-    const [y, m, d] = iso.split('-');
-    if (d) {
-        return `${d.substring(0, 2)}/${m}/${y}`;
-    }
-    return `${m}/${y}`;
-}
-
-function estadoClass(e: string) {
-    if (e === 'ACTIVO') return 'badge-activo';
-    if (e === 'CON_ALERTA') return 'badge-con-alerta';
-    return 'badge-inactivo';
+function estadoTono(e: string) {
+    if (e === 'ACTIVO') return 'navy';
+    if (e === 'CON_ALERTA') return 'ambar';
+    return 'gris';
 }
 
 export default function AnimalesPage() {
@@ -83,9 +80,6 @@ export default function AnimalesPage() {
     const [formErrorUploadEstados, setFormErrorUploadEstados] = useState<string | null>(null);
     const [fileUploadEstados, setFileUploadEstados] = useState<File | null>(null);
     const [reporteCargaEstados, setReporteCargaEstados] = useState<CargaMasivaEstadoResponse | null>(null);
-
-    const [sortField, setSortField] = useState<string | null>(null);
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
     const [vincularModalAnimal, setVincularModalAnimal] = useState<AnimalResponse | null>(null);
     const [caravanasDisponibles, setCaravanasDisponibles] = useState<CaravanaResponse[]>([]);
@@ -174,8 +168,7 @@ export default function AnimalesPage() {
             await desactivarAnimal(id);
             setAnimales(prev => prev.filter(a => a.id !== id));
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } } };
-            showAlert(e.response?.data?.message || 'Error al dar de baja el animal.', { variant: 'error' });
+            showAlert(mensajeDeError(err, 'Error al dar de baja el animal.'), { variant: 'error' });
         }
     };
 
@@ -204,8 +197,7 @@ export default function AnimalesPage() {
             setAnimales(prev => prev.map(a => a.id === actualizado.id ? actualizado : a));
             setVincularModalAnimal(null);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormErrorCaravana(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al vincular la caravana.');
+            setFormErrorCaravana(mensajeDeError(err, 'Error al vincular la caravana.'));
         } finally {
             setSubmittingCaravana(false);
         }
@@ -228,8 +220,7 @@ export default function AnimalesPage() {
             setDesvincularModalAnimal(null);
             setUndoToast({ animalId: animal.id, caravanaId, alias: animal.alias || animal.idCaravanaOficial || 'el animal' });
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormErrorDesvincular(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al desvincular la caravana.');
+            setFormErrorDesvincular(mensajeDeError(err, 'Error al desvincular la caravana.'));
         } finally {
             setDesvinculandoId(null);
         }
@@ -287,8 +278,7 @@ export default function AnimalesPage() {
                 setResultadoAsignacion([...asignados].sort(compararParaManga));
             }
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormErrorAsignarAuto(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al asignar las caravanas.');
+            setFormErrorAsignarAuto(mensajeDeError(err, 'Error al asignar las caravanas.'));
         } finally {
             setAsignandoAuto(false);
         }
@@ -315,8 +305,7 @@ export default function AnimalesPage() {
                 const animales = await getAnimales(selectedId);
                 setAnimales(animales);
             } catch (err) {
-                const e = err as { response?: { data?: { message?: string } } };
-                setError(e.response?.data?.message || 'Error al cargar animales.');
+                setError(mensajeDeError(err, 'Error al cargar animales.'));
             } finally {
                 setLoading(false);
             }
@@ -383,8 +372,7 @@ export default function AnimalesPage() {
             setRodeoLotes(prev => [nuevo, ...prev]);
             setCreateRodeoModal(false);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormErrorRodeo(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al crear el rodeo.');
+            setFormErrorRodeo(mensajeDeError(err, 'Error al crear el rodeo.'));
         } finally {
             setSubmittingRodeo(false);
         }
@@ -408,8 +396,7 @@ export default function AnimalesPage() {
             setReporteCarga(result);
             setAnimales(prev => [...prev, ...result.animales]);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormErrorUpload(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al cargar los animales.');
+            setFormErrorUpload(mensajeDeError(err, 'Error al cargar los animales.'));
         } finally {
             setSubmittingUpload(false);
         }
@@ -449,8 +436,7 @@ export default function AnimalesPage() {
             setReporteCargaEstados(result);
             await fetchAnimales();
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } | string } };
-            setFormErrorUploadEstados(typeof e.response?.data === 'string' ? e.response.data : e.response?.data?.message || 'Error al cargar los estados.');
+            setFormErrorUploadEstados(mensajeDeError(err, 'Error al cargar los estados.'));
         } finally {
             setSubmittingUploadEstados(false);
         }
@@ -461,20 +447,6 @@ export default function AnimalesPage() {
         setReporteCargaEstados(null);
         setFileUploadEstados(null);
         setFormErrorUploadEstados(null);
-    };
-
-    const handleSort = (field: string) => {
-        if (sortField === field) {
-            if (sortDirection === 'asc') {
-                setSortDirection('desc');
-            } else {
-                setSortField(null);
-                setSortDirection('asc');
-            }
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
-        }
     };
 
     const filteredAnimales = animales.filter(a => {
@@ -514,17 +486,7 @@ export default function AnimalesPage() {
         }
     };
 
-    const sortedAnimales = [...filteredAnimales].sort((a, b) => {
-        if (!sortField) return 0;
-        let valA = a[sortField as keyof AnimalResponse] as string | number | null;
-        let valB = b[sortField as keyof AnimalResponse] as string | number | null;
-        if (valA === null || valA === undefined) valA = '';
-        if (valB === null || valB === undefined) valB = '';
-
-        if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-        if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
+    const { ordenadas: sortedAnimales, orden } = useSort(filteredAnimales);
 
     const openModal = async () => {
         setForm({ idCaravanaOficial: '', alias: '', fechaNacimiento: '', raza: '', sexo: 'HEMBRA', rodeoLoteId: null, estadoActual: 'ACTIVO', pesoInicial: null, caravanaId: null });
@@ -545,11 +507,9 @@ export default function AnimalesPage() {
         <>
             <div className="vigia-page-container">
                 <Container>
-                    {/* animales-top: en desktop no cambia nada; en mobile junta pestañas y acciones en una fila (ver CSS) */}
+                    <h2 className="vigia-page-title mb-2 mb-sm-3">Animales</h2>
                     <div className="animales-top">
-                    <div className="vigia-page-header animales-header-mobile">
                         <div className="d-flex align-items-center gap-2 flex-wrap">
-                            <h2 className="vigia-page-title">Animales</h2>
                             <button className={`btn-filter${activeTab === 'general' ? ' active' : ''}`} onClick={() => setActiveTab('general')} title="General" aria-label="General">
                                 <i className="bi bi-list" /><span className="col-mobile-hide"> General</span>
                             </button>
@@ -560,13 +520,11 @@ export default function AnimalesPage() {
                                 <i className="bi bi-heart" /><span className="col-mobile-hide"> Salud</span>
                             </button>
                         </div>
-
-                    </div>
                     <div className="animales-acciones">
                         {(esProductor || (puedeGestionarCaravanas && selectedId)) && (
                             <div className="d-flex justify-content-end align-items-center gap-2">
                                 {esProductor && (
-                                    <Button className="btn-vigia-success" onClick={openModal}>
+                                    <Button variant="vigia" onClick={openModal}>
                                         <i className="bi bi-plus-lg" /> Animal
                                     </Button>
                                 )}
@@ -659,68 +617,31 @@ export default function AnimalesPage() {
 
                     {
                         loading ? (
-                            <div className="text-center mt-5">
-                                <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-                            </div>
+                            <PageSpinner />
                         ) : (
                             <div className="vigia-table-wrapper animales-table-wrapper">
                                 <table className="vigia-table">
                                     <thead>
                                         <tr>
-                                            <th onClick={() => handleSort('idCaravanaOficial')} style={{ cursor: 'pointer' }}>
-                                                <div className="d-flex align-items-center justify-content-center">
-                                                    ID <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px', textAlign: 'left' }}>{sortField === 'idCaravanaOficial' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                </div>
-                                            </th>
-                                            <th onClick={() => handleSort('alias')} style={{ cursor: 'pointer' }}>
-                                                <div className="d-flex align-items-center justify-content-center">
-                                                    Nombre <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px', textAlign: 'left' }}>{sortField === 'alias' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                </div>
-                                            </th>
+                                            <SortableTh campo="idCaravanaOficial" orden={orden} className="text-center">ID</SortableTh>
+                                            <SortableTh campo="alias" orden={orden} className="text-center">Nombre</SortableTh>
                                             <th className="col-mobile-hide text-center">Caravana</th>
                                             {activeTab === 'celo' ? (
                                                 <>
-                                                    <th onClick={() => handleSort('estadoReproductivo')} style={{ cursor: 'pointer' }}>
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            <span className="d-none d-sm-inline">Estado Reproductivo</span>
-                                                            {/* En xs "Reproductivo" era lo más ancho de la columna y forzaba scroll lateral */}
-                                                            <span className="d-sm-none">Estado</span>
-                                                            <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'estadoReproductivo' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
-                                                    <th onClick={() => handleSort('fechaUltimoParto')} style={{ cursor: 'pointer' }} className="col-mobile-hide">
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            Fecha Último Parto <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'fechaUltimoParto' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
-                                                    <th onClick={() => handleSort('fechaUltimaInseminacion')} style={{ cursor: 'pointer' }} className="col-mobile-hide">
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            Fecha Última Inseminación <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px' }}>{sortField === 'fechaUltimaInseminacion' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
+                                                    <SortableTh campo="estadoReproductivo" orden={orden} className="text-center">
+                                                        <span className="d-none d-sm-inline">Estado Reproductivo</span>
+                                                        {/* En xs "Reproductivo" era lo más ancho de la columna y forzaba scroll lateral */}
+                                                        <span className="d-sm-none">Estado</span>
+                                                    </SortableTh>
+                                                    <SortableTh campo="fechaUltimoParto" orden={orden} className="col-mobile-hide text-center">Fecha Último Parto</SortableTh>
+                                                    <SortableTh campo="fechaUltimaInseminacion" orden={orden} className="col-mobile-hide text-center">Fecha Última Inseminación</SortableTh>
                                                 </>
                                             ) : (
                                                 <>
-                                                    <th onClick={() => handleSort('rodeoLoteNombre')} style={{ cursor: 'pointer' }} className="col-mobile-hide">
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            Rodeo <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px', textAlign: 'left' }}>{sortField === 'rodeoLoteNombre' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
-                                                    <th onClick={() => handleSort('estadoActual')} style={{ cursor: 'pointer' }}>
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            Estado <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px', textAlign: 'left' }}>{sortField === 'estadoActual' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
-                                                    <th onClick={() => handleSort('estadoSalud')} style={{ cursor: 'pointer' }} className="col-mobile-hide">
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            Salud <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px', textAlign: 'left' }}>{sortField === 'estadoSalud' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
-                                                    <th onClick={() => handleSort('estadoReproductivo')} style={{ cursor: 'pointer' }} className="col-mobile-hide">
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            Reproductivo <span style={{ width: '16px', display: 'inline-block', marginLeft: '4px', textAlign: 'left' }}>{sortField === 'estadoReproductivo' && (sortDirection === 'asc' ? '↑' : '↓')}</span>
-                                                        </div>
-                                                    </th>
+                                                    <SortableTh campo="rodeoLoteNombre" orden={orden} className="col-mobile-hide text-center">Rodeo</SortableTh>
+                                                    <SortableTh campo="estadoActual" orden={orden} className="text-center">Estado</SortableTh>
+                                                    <SortableTh campo="estadoSalud" orden={orden} className="col-mobile-hide text-center">Salud</SortableTh>
+                                                    <SortableTh campo="estadoReproductivo" orden={orden} className="col-mobile-hide text-center">Reproductivo</SortableTh>
                                                 </>
                                             )}
                                             <th className="text-center">Acciones</th>
@@ -728,11 +649,7 @@ export default function AnimalesPage() {
                                     </thead >
                                     <tbody>
                                         {sortedAnimales.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={8} className="text-center py-4 text-muted">
-                                                    No se encontraron animales.
-                                                </td>
-                                            </tr >
+                                            <TableMessage colSpan={8}>No se encontraron animales.</TableMessage>
                                         ) : (
                                             sortedAnimales.map(a => (
                                                 <tr key={a.id} className="animal-row">
@@ -797,13 +714,13 @@ export default function AnimalesPage() {
                                                                         }`}>{ESTADO_REPRODUCTIVO_LABEL[a.estadoReproductivo] ?? a.estadoReproductivo}</span>
                                                                 ) : '—'}
                                                             </td>
-                                                            <td className="col-mobile-hide">{formatFecha(a.fechaUltimoParto ?? null)}</td>
-                                                            <td className="col-mobile-hide">{formatFecha(a.fechaUltimaInseminacion ?? null)}</td>
+                                                            <td className="col-mobile-hide">{formatFechaLocal(a.fechaUltimoParto)}</td>
+                                                            <td className="col-mobile-hide">{formatFechaLocal(a.fechaUltimaInseminacion)}</td>
                                                         </>
                                                     ) : (
                                                         <>
                                                             <td className="col-mobile-hide">{a.rodeoLoteNombre || '—'}</td>
-                                                            <td className="text-center"><span className={`estado-badge ${estadoClass(a.estadoActual)}`}>{a.estadoActual}</span></td>
+                                                            <td className="text-center"><EstadoBadge tono={estadoTono(a.estadoActual)}>{a.estadoActual}</EstadoBadge></td>
                                                             <td className="text-center col-mobile-hide">
                                                                 {a.estadoSalud ? (
                                                                     <span className={`badge ${a.estadoSalud === 'SANO' ? 'bg-success' :
@@ -859,10 +776,7 @@ export default function AnimalesPage() {
                     }
                 </Container >
 
-                <Modal show={showModal} onHide={() => setShowModal(false)} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Nuevo Animal</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={showModal} onHide={() => setShowModal(false)} title="Nuevo Animal">
                     <Modal.Body>
                         {formError && <Alert variant="danger">{formError}</Alert>}
                         {formSuccess && <Alert variant="success">{formSuccess}</Alert>}
@@ -944,16 +858,13 @@ export default function AnimalesPage() {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button type="submit" form="form-nuevo-animal" disabled={submitting} className="btn-guardar-animal">
+                        <Button variant="vigia" type="submit" form="form-nuevo-animal" disabled={submitting}>
                             {submitting ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
                         </Button>
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
 
-                <Modal show={createRodeoModal} onHide={() => setCreateRodeoModal(false)} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Nuevo Rodeo</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={createRodeoModal} onHide={() => setCreateRodeoModal(false)} title="Nuevo Rodeo">
                     <Modal.Body>
                         {formErrorRodeo && <Alert variant="danger">{formErrorRodeo}</Alert>}
                         <Form onSubmit={handleSubmitRodeo} id="form-nuevo-rodeo">
@@ -964,16 +875,13 @@ export default function AnimalesPage() {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button type="submit" form="form-nuevo-rodeo" disabled={submittingRodeo} className="btn-guardar-animal">
+                        <Button variant="vigia" type="submit" form="form-nuevo-rodeo" disabled={submittingRodeo}>
                             {submittingRodeo ? <Spinner as="span" animation="border" size="sm" /> : 'Guardar'}
                         </Button>
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
 
-                <Modal show={uploadModal} onHide={handleCloseUploadModal} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Cargar Animales con Excel</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={uploadModal} onHide={handleCloseUploadModal} title="Cargar Animales con Excel">
                     <Modal.Body>
                         {formErrorUpload && <Alert variant="danger">{formErrorUpload}</Alert>}
                         {reporteCarga ? (
@@ -1042,20 +950,17 @@ export default function AnimalesPage() {
                     </Modal.Body>
                     <Modal.Footer>
                         {reporteCarga ? (
-                            <Button onClick={handleCloseUploadModal} className="btn-guardar-animal">
+                            <Button variant="vigia" onClick={handleCloseUploadModal}>
                                 Cerrar
                             </Button>
                         ) : (
-                            <Button type="submit" form="form-cargar-animales" disabled={submittingUpload} className="btn-guardar-animal">
+                            <Button variant="vigia" type="submit" form="form-cargar-animales" disabled={submittingUpload}>
                                 {submittingUpload ? <Spinner as="span" animation="border" size="sm" /> : 'Subir Archivo'}
                             </Button>
                         )}
                     </Modal.Footer>
-                </Modal>
-                <Modal show={uploadEstadosModal} onHide={handleCloseUploadEstadosModal} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Cargar Estados Reproductivos</Modal.Title>
-                    </Modal.Header>
+                </VigiaModal>
+                <VigiaModal show={uploadEstadosModal} onHide={handleCloseUploadEstadosModal} title="Cargar Estados Reproductivos">
                     <Modal.Body>
                         {formErrorUploadEstados && <Alert variant="danger">{formErrorUploadEstados}</Alert>}
                         {reporteCargaEstados ? (
@@ -1106,21 +1011,18 @@ export default function AnimalesPage() {
                     </Modal.Body>
                     <Modal.Footer>
                         {reporteCargaEstados ? (
-                            <Button onClick={handleCloseUploadEstadosModal} className="btn-guardar-animal">
+                            <Button variant="vigia" onClick={handleCloseUploadEstadosModal}>
                                 Cerrar
                             </Button>
                         ) : (
-                            <Button type="submit" form="form-cargar-estados" disabled={submittingUploadEstados} className="btn-guardar-animal">
+                            <Button variant="vigia" type="submit" form="form-cargar-estados" disabled={submittingUploadEstados}>
                                 {submittingUploadEstados ? <Spinner as="span" animation="border" size="sm" /> : 'Subir Archivo'}
                             </Button>
                         )}
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
 
-                <Modal show={!!vincularModalAnimal} onHide={() => setVincularModalAnimal(null)} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Vincular caravana</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={!!vincularModalAnimal} onHide={() => setVincularModalAnimal(null)} title="Vincular caravana">
                     <Modal.Body>
                         {formErrorCaravana && <Alert variant="danger">{formErrorCaravana}</Alert>}
                         <Form onSubmit={handleVincularSubmit} id="form-vincular-caravana">
@@ -1144,16 +1046,13 @@ export default function AnimalesPage() {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button type="submit" form="form-vincular-caravana" disabled={submittingCaravana || caravanasDisponibles.length === 0} className="btn-guardar-animal">
+                        <Button variant="vigia" type="submit" form="form-vincular-caravana" disabled={submittingCaravana || caravanasDisponibles.length === 0}>
                             {submittingCaravana ? <Spinner as="span" animation="border" size="sm" /> : 'Vincular'}
                         </Button>
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
 
-                <Modal show={!!desvincularModalAnimal} onHide={() => { setDesvincularModalAnimal(null); setFormErrorDesvincular(null); }} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Desvincular caravana</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={!!desvincularModalAnimal} onHide={() => { setDesvincularModalAnimal(null); setFormErrorDesvincular(null); }} title="Desvincular caravana">
                     <Modal.Body>
                         {formErrorDesvincular && <Alert variant="danger">{formErrorDesvincular}</Alert>}
                         <p className="text-center mb-0" style={{ color: '#cde' }}>
@@ -1163,30 +1062,25 @@ export default function AnimalesPage() {
                             </strong>?
                         </p>
                     </Modal.Body>
-                    <Modal.Footer className="gap-3">
+                    <Modal.Footer>
                         <Button
-                            className="btn-guardar-animal"
-                            style={{ flex: 1 }}
+                            variant="vigia-cancel"
                             onClick={() => setDesvincularModalAnimal(null)}
                             disabled={desvinculandoId === desvincularModalAnimal?.id}
                         >
                             Cancelar
                         </Button>
                         <Button
-                            className="btn-confirmar-desvincular"
-                            style={{ flex: 1 }}
+                            variant="vigia-danger"
                             onClick={handleConfirmDesvincular}
                             disabled={desvinculandoId === desvincularModalAnimal?.id}
                         >
                             {desvinculandoId === desvincularModalAnimal?.id ? <Spinner as="span" animation="border" size="sm" /> : 'Sí, desvincular'}
                         </Button>
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
 
-                <Modal show={asignarAutoModal} onHide={() => setAsignarAutoModal(false)} centered dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Asignar caravanas automáticamente</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={asignarAutoModal} onHide={() => setAsignarAutoModal(false)} title="Asignar caravanas automáticamente">
                     <Modal.Body>
                         {formErrorAsignarAuto && <Alert variant="danger">{formErrorAsignarAuto}</Alert>}
                         <Form.Group className="mb-3">
@@ -1226,30 +1120,25 @@ export default function AnimalesPage() {
                             )}
                         </div>
                     </Modal.Body>
-                    <Modal.Footer className="gap-3">
+                    <Modal.Footer>
                         <Button
-                            className="btn-guardar-animal"
-                            style={{ flex: 1 }}
+                            variant="vigia-cancel"
                             onClick={() => setAsignarAutoModal(false)}
                             disabled={asignandoAuto}
                         >
                             Cancelar
                         </Button>
                         <Button
-                            className="btn-guardar-animal"
-                            style={{ flex: 1 }}
+                            variant="vigia"
                             onClick={handleConfirmAsignarAuto}
                             disabled={asignandoAuto || caravanasAAsignar === 0}
                         >
                             {asignandoAuto ? <Spinner as="span" animation="border" size="sm" /> : 'Asignar'}
                         </Button>
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
 
-                <Modal show={!!resultadoAsignacion} onHide={() => setResultadoAsignacion(null)} centered size="lg" dialogClassName="modal-nuevo-animal">
-                    <Modal.Header closeButton>
-                        <Modal.Title>Caravanas asignadas</Modal.Title>
-                    </Modal.Header>
+                <VigiaModal show={!!resultadoAsignacion} onHide={() => setResultadoAsignacion(null)} size="lg" title="Caravanas asignadas">
                     <Modal.Body>
                         {errorDescargaAsignacion && <Alert variant="danger">{errorDescargaAsignacion}</Alert>}
                         <p className="mb-3" style={{ color: '#cde' }}>
@@ -1280,18 +1169,16 @@ export default function AnimalesPage() {
                             </table>
                         </div>
                     </Modal.Body>
-                    <Modal.Footer className="gap-3">
+                    <Modal.Footer>
                         <Button
-                            className="btn-guardar-animal"
-                            style={{ flex: 1 }}
+                            variant="vigia-cancel"
                             onClick={() => setResultadoAsignacion(null)}
                             disabled={descargandoAsignacion}
                         >
                             Cerrar
                         </Button>
                         <Button
-                            className="btn-guardar-animal"
-                            style={{ flex: 1 }}
+                            variant="vigia"
                             onClick={handleDescargarAsignacion}
                             disabled={descargandoAsignacion}
                         >
@@ -1300,7 +1187,7 @@ export default function AnimalesPage() {
                                 : <><i className="bi bi-file-earmark-excel" /> Descargar Excel</>}
                         </Button>
                     </Modal.Footer>
-                </Modal>
+                </VigiaModal>
             </div>
 
             {/* Alert detail overlay — rendered at page root so position:fixed works correctly */}

@@ -1,35 +1,65 @@
 import { useState, useEffect } from 'react';
-import { Container, Button, Modal, Form, Spinner, Alert, Badge } from 'react-bootstrap';
-import { useForm } from 'react-hook-form';
+import { Container, Button, Modal, Form, Spinner, Alert } from 'react-bootstrap';
+import { useForm, type Resolver } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   getInvitacionesProductor,
+  getInvitacionesEmpleado,
   crearInvitacionProductor,
+  crearInvitacionEmpleado,
   eliminarInvitacionRequest,
 } from '../api/invitacionesApi';
 import type { InvitacionResponse } from '../api/invitacionesApi';
 import type { EstablecimientoResponse } from '../api/establecimientosApi';
 import EstablecimientoPersonalNav from '../components/EstablecimientoPersonalNav';
+import EstadoBadge from '../components/ui/EstadoBadge';
+import PageSpinner from '../components/ui/PageSpinner';
+import SortableTh from '../components/ui/SortableTh';
+import TableMessage from '../components/ui/TableMessage';
+import VigiaModal from '../components/ui/VigiaModal';
+import { useSort } from '../components/ui/useSort';
+import { showConfirm } from '../store/dialogStore';
+import { mensajeDeError } from '../utils/errores';
 import './InvitacionesPage.css';
 
-const schema = z.object({
+type Tipo = 'productor' | 'empleado';
+
+const schemaProductor = z.object({
   email: z.string().email('Debe ser un email válido'),
 });
 
-type FormData = z.infer<typeof schema>;
+const schemaEmpleado = schemaProductor.extend({
+  rol: z.enum(['VETERINARIO', 'CAMPERO'], { message: 'Debe ser un rol válido' }),
+});
 
-const ESTADO_CONFIG: Record<string, { label: string; className: string }> = {
-  PENDIENTE: { label: 'PENDIENTE', className: 'badge-pendiente' },
-  USADA: { label: 'USADA', className: 'badge-usada' },
-  EXPIRADA: { label: 'EXPIRADA', className: 'badge-expirada' },
+// Un productor se invita sin rol: su esquema no lo pide ni lo manda.
+type FormData = z.infer<typeof schemaProductor> & Partial<z.infer<typeof schemaEmpleado>>;
+
+const TEXTOS = {
+  productor: { titulo: 'Productores Invitados', modal: 'Invitar Productor', email: 'Email del Productor', enviar: 'Invitar' },
+  empleado: { titulo: 'Personal Invitado', modal: 'Nuevo Empleado', email: 'Email del Empleado', enviar: 'Generar Invitación' },
+};
+
+const TONO_ESTADO: Record<string, 'ambar' | 'verde' | 'rojo'> = {
+  PENDIENTE: 'ambar',
+  USADA: 'verde',
+  EXPIRADA: 'rojo',
 };
 
 // La API devuelve las invitaciones a productores de todos los establecimientos.
-const getInvitacionesDe = async (establecimientoId: number) =>
-  (await getInvitacionesProductor()).filter(inv => inv.establecimientoId === establecimientoId);
+const getInvitacionesDe = async (tipo: Tipo, establecimientoId: number) =>
+  tipo === 'empleado'
+    ? getInvitacionesEmpleado(establecimientoId)
+    : (await getInvitacionesProductor()).filter(inv => inv.establecimientoId === establecimientoId);
 
-export default function InvitacionesPage({ establecimiento }: { establecimiento: EstablecimientoResponse }) {
+interface Props {
+  establecimiento: EstablecimientoResponse;
+  tipo: Tipo;
+}
+
+export default function InvitacionesPage({ establecimiento, tipo }: Props) {
+  const textos = TEXTOS[tipo];
   const establecimientoId = establecimiento.id;
   const [invitaciones, setInvitaciones] = useState<InvitacionResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,86 +67,75 @@ export default function InvitacionesPage({ establecimiento }: { establecimiento:
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [showConfirmDelete, setShowConfirmDelete] = useState(false);
-  const [invitationToDelete, setInvitationToDelete] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
 
   const [emailFilter, setEmailFilter] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('');
-  const [sortField, setSortField] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  const handleSort = (field: string) => {
-      if (sortField === field) {
-          if (sortDirection === 'asc') {
-              setSortDirection('desc');
-          } else {
-              setSortField(null);
-              setSortDirection('asc');
-          }
-      } else {
-          setSortField(field);
-          setSortDirection('asc');
-      }
-  };
+  const filteredInvitaciones = invitaciones.filter(inv => {
+    const matchesEmail = emailFilter === '' || inv.emailDestino.toLowerCase().includes(emailFilter.toLowerCase());
+    const matchesEstado = estadoFilter === '' || inv.estado === estadoFilter;
+    return matchesEmail && matchesEstado;
+  });
+  const { ordenadas, orden } = useSort(filteredInvitaciones);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: tipo === 'empleado' ? zodResolver(schemaEmpleado) as Resolver<FormData> : zodResolver(schemaProductor),
   });
 
   useEffect(() => {
     const load = async () => {
       try {
         setLoading(true);
-        setInvitaciones(await getInvitacionesDe(establecimientoId));
+        setInvitaciones(await getInvitacionesDe(tipo, establecimientoId));
       } catch (err) {
-        const axiosError = err as { response?: { data?: { message?: string } } };
-        setError(axiosError.response?.data?.message || 'Error al cargar datos');
+        setError(mensajeDeError(err, 'Error al cargar datos'));
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [establecimientoId]);
+  }, [tipo, establecimientoId]);
 
   const onSubmit = async (data: FormData) => {
     try {
       setSubmitting(true);
       setError(null);
-      const nueva = await crearInvitacionProductor({ ...data, establecimientoId });
-      if (nueva.estado === 'USADA') {
+      const nueva = tipo === 'empleado'
+        ? await crearInvitacionEmpleado({ ...schemaEmpleado.parse(data), establecimientoId })
+        : await crearInvitacionProductor({ ...data, establecimientoId });
+      if (tipo === 'productor' && nueva.estado === 'USADA') {
         setSuccessMsg('El usuario ya estaba registrado y fue asociado al establecimiento. Se le envió un email de notificación.');
       } else {
         setSuccessMsg(`Invitación enviada correctamente a ${nueva.emailDestino}.`);
       }
       // Recargar la lista de invitaciones
-      const invActualizadas = await getInvitacionesDe(establecimientoId);
+      const invActualizadas = await getInvitacionesDe(tipo, establecimientoId);
       setInvitaciones(invActualizadas);
       handleCloseModal();
     } catch (err) {
-      const axiosError = err as { response?: { data?: { message?: string } } };
-      setError(axiosError.response?.data?.message || 'Error al generar invitación');
+      setError(mensajeDeError(err, 'Error al generar invitación'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleEliminar = async () => {
-    if (!invitationToDelete) return;
+  const handleEliminar = async (id: number) => {
+    const confirmado = await showConfirm('¿Estás seguro de que deseas eliminar esta invitación? Esta acción no se puede deshacer.', {
+      title: 'Eliminar Invitación',
+      confirmText: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmado) return;
     try {
-      setDeletingId(invitationToDelete);
+      setDeletingId(id);
       setError(null);
-      await eliminarInvitacionRequest(invitationToDelete);
+      await eliminarInvitacionRequest(id);
       setSuccessMsg('Invitación eliminada correctamente.');
-      const invActualizadas = await getInvitacionesDe(establecimientoId);
+      const invActualizadas = await getInvitacionesDe(tipo, establecimientoId);
       setInvitaciones(invActualizadas);
-      setShowConfirmDelete(false);
-      setInvitationToDelete(null);
     } catch (err) {
-      const axiosError = err as { response?: { data?: { message?: string } } };
-      setError(axiosError.response?.data?.message || 'Error al eliminar invitación');
-      setShowConfirmDelete(false);
-      setInvitationToDelete(null);
+      setError(mensajeDeError(err, 'Error al eliminar invitación'));
     } finally {
       setDeletingId(null);
     }
@@ -133,9 +152,9 @@ export default function InvitacionesPage({ establecimiento }: { establecimiento:
       <Container>
         <EstablecimientoPersonalNav establecimiento={establecimiento} />
         <div className="vigia-page-header invitaciones-header">
-          <h2 className="vigia-page-title">Productores Invitados</h2>
+          <h2 className="vigia-page-title">{textos.titulo}</h2>
           <Button
-            className="btn-vigia-success"
+            variant="vigia"
             onClick={() => setShowModal(true)}
             disabled={!establecimiento.activo}
           >
@@ -177,99 +196,62 @@ export default function InvitacionesPage({ establecimiento }: { establecimiento:
 
         {/* Tabla */}
         {loading ? (
-          <div className="text-center mt-5">
-            <Spinner animation="border" style={{ color: '#1E3A5F' }} />
-          </div>
+          <PageSpinner />
         ) : (
           <div className="vigia-table-wrapper">
             <table className="vigia-table invitaciones-table">
               <thead>
                 <tr>
-                  <th onClick={() => handleSort('nombreCompleto')} style={{cursor: 'pointer'}}>Nombre Completo {sortField === 'nombreCompleto' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('emailDestino')} style={{cursor: 'pointer'}}>Email {sortField === 'emailDestino' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('estado')} style={{cursor: 'pointer'}}>Invitación {sortField === 'estado' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
+                  <SortableTh campo="nombreCompleto" orden={orden}>Nombre Completo</SortableTh>
+                  <SortableTh campo="emailDestino" orden={orden}>Email</SortableTh>
+                  <SortableTh campo="estado" orden={orden}>Invitación</SortableTh>
                 </tr>
               </thead>
               <tbody>
-                {(() => {
-                  const filteredInvitaciones = invitaciones.filter(inv => {
-                      const matchesEmail = emailFilter === '' || inv.emailDestino.toLowerCase().includes(emailFilter.toLowerCase());
-                      const matchesEstado = estadoFilter === '' || inv.estado === estadoFilter;
-                      return matchesEmail && matchesEstado;
-                  });
-
-                  const sortedInvitaciones = [...filteredInvitaciones].sort((a, b) => {
-                      if (!sortField) return 0;
-                      let valA = a[sortField as keyof InvitacionResponse] as string | number | null;
-                      let valB = b[sortField as keyof InvitacionResponse] as string | number | null;
-
-                      if (valA === null || valA === undefined) valA = '';
-                      if (valB === null || valB === undefined) valB = '';
-
-                      if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
-                      if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
-                      return 0;
-                  });
-
-                  if (sortedInvitaciones.length === 0) {
-                    return (
-                      <tr>
-                        <td colSpan={3} className="text-center text-muted py-4">
-                          No se encontraron invitaciones que coincidan con la búsqueda.
-                        </td>
-                      </tr>
-                    );
-                  }
-
-                  return sortedInvitaciones.map((inv, idx) => {
-                    const estadoConf = ESTADO_CONFIG[inv.estado] ?? { label: inv.estado, className: '' };
-                    return (
-                      <tr key={inv.id ?? idx}>
-                        <td>
-                          <div className="productor-info">
-                            <div className="productor-avatar">
-                              {inv.nombreCompleto
-                                ? inv.nombreCompleto.charAt(0).toUpperCase()
-                                : inv.emailDestino.charAt(0).toUpperCase()}
-                            </div>
-                            <span>{inv.nombreCompleto ?? '—'}</span>
+                {ordenadas.length === 0 ? (
+                  <TableMessage colSpan={3}>No se encontraron invitaciones que coincidan con la búsqueda.</TableMessage>
+                ) : (
+                  ordenadas.map((inv, idx) => (
+                    <tr key={inv.id ?? idx}>
+                      <td>
+                        <div className="productor-info">
+                          <div className="productor-avatar">
+                            {inv.nombreCompleto
+                              ? inv.nombreCompleto.charAt(0).toUpperCase()
+                              : inv.emailDestino.charAt(0).toUpperCase()}
                           </div>
-                        </td>
-                        <td>
-                          <a href={`mailto:${inv.emailDestino}`} className="email-link">
-                            {inv.emailDestino}
-                          </a>
-                        </td>
-                        <td>
-                          <div className="d-flex align-items-center justify-content-between gap-2">
-                            <Badge className={`estado-badge ${estadoConf.className}`}>
-                              {estadoConf.label}
-                            </Badge>
-                            {inv.estado === 'PENDIENTE' && inv.id && (
-                              <Button 
-                                variant="outline-danger" 
-                                size="sm" 
-                                onClick={() => {
-                                  setInvitationToDelete(inv.id as number);
-                                  setShowConfirmDelete(true);
-                                }}
-                                disabled={deletingId === inv.id}
-                                title="Eliminar invitación"
-                                style={{ padding: '0.2rem 0.5rem' }}
-                              >
-                                {deletingId === inv.id ? (
-                                  <Spinner animation="border" size="sm" />
-                                ) : (
-                                  <i className="bi bi-trash"></i>
-                                )}
-                              </Button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  });
-                })()}
+                          <span>{inv.nombreCompleto ?? '—'}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <a href={`mailto:${inv.emailDestino}`} className="email-link">
+                          {inv.emailDestino}
+                        </a>
+                      </td>
+                      <td>
+                        <div className="d-flex align-items-center justify-content-between gap-2">
+                          <EstadoBadge tono={TONO_ESTADO[inv.estado] ?? 'gris'} pill>{inv.estado}</EstadoBadge>
+                          {inv.estado === 'PENDIENTE' && inv.id && (
+                            <Button 
+                              variant="outline-danger" 
+                              size="sm" 
+                              onClick={() => handleEliminar(inv.id as number)}
+                              disabled={deletingId === inv.id}
+                              title="Eliminar invitación"
+                              style={{ padding: '0.2rem 0.5rem' }}
+                            >
+                              {deletingId === inv.id ? (
+                                <Spinner animation="border" size="sm" />
+                              ) : (
+                                <i className="bi bi-trash"></i>
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -277,16 +259,13 @@ export default function InvitacionesPage({ establecimiento }: { establecimiento:
       </Container>
 
       {/* Modal Nueva Invitación */}
-      <Modal show={showModal} onHide={handleCloseModal} centered dialogClassName="modal-productor">
-        <Modal.Header closeButton>
-          <Modal.Title>Invitar Productor</Modal.Title>
-        </Modal.Header>
+      <VigiaModal show={showModal} onHide={handleCloseModal} title={textos.modal}>
         <Form onSubmit={handleSubmit(onSubmit)}>
           <Modal.Body>
             {error && <Alert variant="danger" className="mb-3">{error}</Alert>}
 
             <Form.Group controlId="invitacion-email" className="mb-3">
-              <Form.Label>Email del Productor</Form.Label>
+              <Form.Label>{textos.email}</Form.Label>
               <div>
                 <Form.Control
                   type="email"
@@ -300,45 +279,31 @@ export default function InvitacionesPage({ establecimiento }: { establecimiento:
               </div>
             </Form.Group>
 
+            {tipo === 'empleado' && (
+              <Form.Group className="mb-4">
+                <Form.Label>Rol</Form.Label>
+                <Form.Select
+                  {...register('rol')}
+                  isInvalid={!!errors.rol}
+                  defaultValue=""
+                >
+                  <option value="" disabled>Seleccioná el rol</option>
+                  <option value="VETERINARIO">Veterinario</option>
+                  <option value="CAMPERO">Campero</option>
+                </Form.Select>
+                <Form.Control.Feedback type="invalid">
+                  {errors.rol?.message}
+                </Form.Control.Feedback>
+              </Form.Group>
+            )}
           </Modal.Body>
           <Modal.Footer>
-            <button type="submit" className="btn-generar" disabled={submitting}>
-              {submitting ? <Spinner size="sm" animation="border" /> : 'Invitar'}
-            </button>
+            <Button type="submit" variant="vigia" disabled={submitting}>
+              {submitting ? <Spinner size="sm" animation="border" /> : textos.enviar}
+            </Button>
           </Modal.Footer>
         </Form>
-      </Modal>
-
-      {/* Modal Confirmar Eliminación */}
-      <Modal 
-        show={showConfirmDelete} 
-        onHide={() => {
-          setShowConfirmDelete(false);
-          setInvitationToDelete(null);
-        }} 
-        centered
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>Eliminar Invitación</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          ¿Estás seguro de que deseas eliminar esta invitación? Esta acción no se puede deshacer.
-        </Modal.Body>
-        <Modal.Footer>
-          <Button 
-            variant="secondary" 
-            onClick={() => {
-              setShowConfirmDelete(false);
-              setInvitationToDelete(null);
-            }}
-          >
-            Cancelar
-          </Button>
-          <Button variant="danger" onClick={handleEliminar}>
-            Eliminar
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      </VigiaModal>
     </div>
   );
 }

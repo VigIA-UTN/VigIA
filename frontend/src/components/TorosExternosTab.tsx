@@ -3,6 +3,7 @@ import { Alert, Button } from 'react-bootstrap';
 import { editarExterno, getExternos, type Externo } from '../api/genealogiaApi';
 import { mensajeDeError } from '../utils/errores';
 import ExternoFormModal from './ExternoFormModal';
+import TableMessage from './ui/TableMessage';
 
 interface Props {
   establecimientoId: number;
@@ -61,7 +62,7 @@ export default function TorosExternosTab({ establecimientoId, rol, onCambio }: P
     <>
       {puedeEditar && (
         <div className="apa-toros-header">
-          <Button className="btn-vigia-success" onClick={() => setEnModal(null)}>
+          <Button variant="vigia" onClick={() => setEnModal(null)}>
             <i className="bi bi-plus-lg me-1" /> Registrar toro
           </Button>
         </div>
@@ -81,13 +82,11 @@ export default function TorosExternosTab({ establecimientoId, rol, onCambio }: P
           </thead>
           <tbody>
             {!toros ? (
-              <tr><td colSpan={5} className="text-center py-4 text-muted">Cargando toros...</td></tr>
+              <TableMessage colSpan={5}>Cargando toros...</TableMessage>
             ) : toros.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="text-center py-4 text-muted">
-                  No hay toros externos cargados.{puedeEditar && ' Registrá un toro de IA con su código NAAB.'}
-                </td>
-              </tr>
+              <TableMessage colSpan={5}>
+                No hay toros externos cargados.{puedeEditar && ' Registrá un toro de IA con su código NAAB.'}
+              </TableMessage>
             ) : toros.map(t => (
               <tr key={t.id}>
                 <td className="apa-toros-nombre">
