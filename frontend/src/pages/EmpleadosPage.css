@@ -28,11 +28,10 @@
 }
 
 /* ── Mobile: tabla → tarjetas ──────────────────────────────────────────────
-   Columnas: 1 Nombre · 2 Email · 3 Rol · 4 Establecimiento · 5 Acciones.
+   Columnas: 1 Nombre · 2 Email · 3 Rol · 4 Acciones.
    [Nombre (Vos)]   [Quitar]
    [email]
-   [ROL]
-   Establecimiento se oculta: la lista ya está filtrada por el establecimiento elegido en la navbar. */
+   [ROL] */
 @media (max-width: 767.98px) {
     .vigia-table.empleados-table thead {
         display: none;
@@ -80,10 +79,6 @@
     }
 
     .vigia-table.empleados-table tbody td:nth-child(4) {
-        display: none;
-    }
-
-    .vigia-table.empleados-table tbody td:nth-child(5) {
         grid-column: 2;
         grid-row: 1 / span 3;
         align-self: center;

@@ -53,10 +53,16 @@ class AccesoCruzadoIT extends SeguridadItBase {
      */
     private static final Set<String> SIN_RECURSO_DE_ESTABLECIMIENTO = Set.of(
             "GET /api/v1/usuarios/me", "PUT /api/v1/usuarios/me", "PUT /api/v1/usuarios/me/password",
-            "GET /api/v1/invitaciones/mis-invitaciones", "GET /api/v1/establecimientos");
+            "GET /api/v1/invitaciones/mis-invitaciones", "GET /api/v1/establecimientos",
+            // La conexión de cada usuario con su Google (GoogleCalendarIT prueba que nadie ve la de otro).
+            "GET /api/v1/google-calendar", "PATCH /api/v1/google-calendar", "DELETE /api/v1/google-calendar",
+            "POST /api/v1/google-calendar/autorizacion", "POST /api/v1/google-calendar/conexion",
+            "GET /api/v1/google-calendar/eventos");
 
     private static final String EXTERNO = "{\"nombre\":\"Toro IT\",\"sexo\":\"MACHO\"}";
     private static final String PESO = "{\"valorKg\":400,\"unidad\":\"KG\",\"fecha\":\"2026-01-01\"}";
+    private static final String EVENTO = "{\"titulo\":\"Evento IT\",\"fecha\":\"2026-01-01\",\"tipo\":\"MANEJO\","
+            + "\"version\":0}";
     private static final String INTERVENCION = "{\"descripcion\":\"Revisión\",\"tipo\":\"REVISION_VETERINARIA\"}";
 
     private static String animal(String est, String rodeo) {
@@ -237,6 +243,13 @@ class AccesoCruzadoIT extends SeguridadItBase {
         t.add(a("DELETE", "/api/v1/rodeo-lotes/{id}", "/api/v1/rodeo-lotes/{rodeoB}"));
         t.add(a("GET", "/api/v1/rodeo-lotes/{id}", "/api/v1/rodeo-lotes/{rodeoB}"));
 
+        // Calendario
+        t.add(a("GET", "/api/v1/establecimientos/{id}/eventos",
+                "/api/v1/establecimientos/{estB}/eventos?desde=2026-01-01&hasta=2026-01-31"));
+        t.add(a("POST", "/api/v1/establecimientos/{id}/eventos", "/api/v1/establecimientos/{estB}/eventos", EVENTO));
+        t.add(a("PUT", "/api/v1/eventos/{id}", "/api/v1/eventos/{eventoB}", EVENTO));
+        t.add(a("DELETE", "/api/v1/eventos/{id}", "/api/v1/eventos/{eventoB}"));
+
         // Mapa de calor
         t.add(a("GET", "/api/v1/mapa-calor", "/api/v1/mapa-calor?establecimientoId={estB}"));
 
@@ -338,6 +351,11 @@ class AccesoCruzadoIT extends SeguridadItBase {
                 + "VALUES (?, current_date, 380, 'kg', ?)", animalB, Timestamp.valueOf(LocalDateTime.now()));
         ids.put("pesoB", jdbcTemplate.queryForObject(
                 "SELECT max(id) FROM registros_peso WHERE animal_id = ?", Long.class, animalB));
+        // El evento lleva el nombre de B: si una respuesta lo expusiera, se vería en HUELLAS_DE_B.
+        ids.put("eventoB", jdbcTemplate.queryForObject("INSERT INTO eventos_calendario "
+                + "(establecimiento_id, titulo, tipo, fecha, creado_en, actualizado_en) "
+                + "VALUES (?, 'Evento de Fixture B', 'MANEJO', '2026-01-10', now(), now()) RETURNING id",
+                Long.class, idEstablecimiento(EST_B)));
         // Una invitación dirigida a productorB y otra creada por productorB: ninguna es de un usuario de A.
         String tokenAjeno = crearInvitacion("PRODUCTOR", "PRODUCTOR", email("productorB"), EST_A, "PENDIENTE",
                 LocalDateTime.now().plusDays(7));

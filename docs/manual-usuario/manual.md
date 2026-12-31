@@ -261,7 +261,7 @@ En el celular, las secciones se abren desde el ícono de tres líneas ("Abrir me
 
 Al ingresar, el productor ve el **Dashboard** en la pestaña "Centro de mando", con lo que requiere atención hoy (ver 4.12).
 
-Menú: "Establecimientos", "Empleados", "Animales", "Mapa", "Alertas" e "Invitaciones".
+Menú: "Establecimientos", "Animales", "Mapa" y "Alertas". Los empleados y las invitaciones se gestionan dentro de cada establecimiento.
 
 ![](img/10-dashboard-centro-de-mando.png)
 
@@ -285,7 +285,7 @@ El campero ingresa al Dashboard. Su menú es: "Animales", "Mapa", "Alertas" e "I
 
 ### 4.2.5. Administrador
 
-El administrador de la plataforma no trabaja dentro de un establecimiento: los administra a todos. Al ingresar ve la pantalla "Establecimientos". Su menú es: "Establecimientos", "Caravanas", "Usuarios" e "Invitaciones".
+El administrador de la plataforma no trabaja dentro de un establecimiento: los administra a todos. Al ingresar ve la pantalla "Establecimientos". Su menú es: "Establecimientos", "Caravanas" y "Usuarios". Las invitaciones se gestionan dentro de cada establecimiento.
 
 ![](img/90-admin-establecimientos.png)
 
@@ -430,9 +430,9 @@ La modificación del nombre y la ubicación se hace desde la configuración del 
 
 **Quién puede hacerlo:** el administrador.
 
-1. Presione "Invitaciones". Se abre "Productores Invitados".
+1. En "Establecimientos", presione "Invitaciones" en la tarjeta del establecimiento. Se abre "Productores Invitados".
 2. Presione "Nuevo".
-3. Complete "Email del Productor" y elija el "Nombre de Establecimiento".
+3. Complete "Email del Productor".
 4. Presione "Invitar".
 
 ![](img/96-invitar-productor.png)
@@ -442,15 +442,14 @@ La modificación del nombre y la ubicación se hace desde la configuración del 
 | Campo | Qué es | Obligatorio | Valores aceptados |
 |---|---|---|---|
 | "Email del Productor" | Correo de la persona a invitar. | Sí | Correo válido ("Debe ser un email válido"). |
-| "Nombre de Establecimiento" | Establecimiento que va a gestionar. | Sí | Un establecimiento existente ("Seleccione un establecimiento"). |
 
 **Resultado esperado:** "Invitación enviada correctamente a …". El productor recibe un correo con un enlace válido por 7 días. Si el correo ya pertenece a un productor registrado, VigIA lo asocia directamente: "El usuario ya estaba registrado y fue asociado al establecimiento. Se le envió un email de notificación.".
 
 ### 4.5.2. Alta de un empleado (invitación)
 
-**Quién puede hacerlo:** el productor, para el establecimiento elegido en la barra superior.
+**Quién puede hacerlo:** el productor.
 
-1. Presione "Invitaciones". Se abre "Personal Invitado".
+1. En "Establecimientos", presione "Empleados" en la tarjeta del establecimiento y elija la pestaña "Invitaciones". Se abre "Personal Invitado".
 2. Presione "Nuevo".
 3. Complete "Email del Empleado" y elija el "Rol": "Veterinario" o "Campero".
 4. Presione "Generar Invitación".
@@ -474,7 +473,7 @@ La modificación del nombre y la ubicación se hace desde la configuración del 
 
 ### 4.5.3. Visualización y baja de invitaciones
 
-1. En "Productores Invitados" (administrador) o "Personal Invitado" (productor), busque por correo en "Buscar por email..." y filtre por estado: "PENDIENTE", "USADA" o "EXPIRADA". El administrador también puede filtrar por establecimiento.
+1. En "Productores Invitados" (administrador) o "Personal Invitado" (productor), busque por correo en "Buscar por email..." y filtre por estado: "PENDIENTE", "USADA" o "EXPIRADA".
 2. Para eliminar una invitación pendiente, presione el ícono de papelera ("Eliminar invitación") y confirme con "Eliminar". Esta acción no se puede deshacer.
 
 ![](img/75-personal-invitado.png)
@@ -489,8 +488,8 @@ La modificación del nombre y la ubicación se hace desde la configuración del 
 
 **Quién puede hacerlo:** el productor.
 
-1. Presione "Empleados". Verá nombre, email, rol y establecimiento de cada persona. Su propio usuario se marca con "Vos".
-2. Use "Buscar por nombre, email o establecimiento..." y el filtro de roles para encontrar a alguien.
+1. En "Establecimientos", presione "Empleados" en la tarjeta del establecimiento. Verá nombre, email y rol de cada persona. Su propio usuario se marca con "Vos".
+2. Use "Buscar por nombre o email..." y el filtro de roles para encontrar a alguien.
 3. Para quitar a un veterinario o campero del establecimiento, presione "Quitar" y confirme con "Sí, quitar".
 
 ![](img/74-empleados.png)

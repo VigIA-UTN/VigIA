@@ -1,0 +1,904 @@
+/* ── Calendario (prototipo "VigIA · Calendario") ─────
+   Navy #1E3A5F, texto #263238, cian #13D4FB, lima #94C11E. Radio 12px, chips 10px.
+   Outfit; Inter en botones y campos. El panel y el detalle van en un portal: repiten lo que heredaría la página. */
+.cal-page,
+.cal-drawer,
+.cal-detalle {
+    color: #263238;
+    font-family: 'Outfit', sans-serif;
+}
+
+.cal-page {
+    flex: 1 0 auto;
+    padding: 32px 24px 40px;
+}
+
+/* index.css le pone cursor propio a cada elemento, también al texto adentro de un botón. */
+.cal-page button *,
+.cal-drawer button *,
+.cal-detalle button * {
+    cursor: inherit;
+}
+
+.cal-page :focus-visible,
+.cal-drawer :focus-visible,
+.cal-detalle button:focus-visible {
+    outline: 2px solid #13D4FB;
+    outline-offset: 1px;
+}
+
+/* El cian no se ve sobre el fondo claro sin un borde oscuro que lo despegue. */
+.cal-page button:focus-visible,
+.cal-drawer button:focus-visible,
+.cal-detalle button:focus-visible {
+    box-shadow: 0 0 0 5px #1E3A5F;
+}
+
+.cal-contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 1257px;
+    margin: 0 auto;
+}
+
+.cal-page p,
+.cal-page h1,
+.cal-page h2,
+.cal-drawer p,
+.cal-drawer h2,
+.cal-detalle p,
+.cal-detalle h2 {
+    margin: 0;
+}
+
+.cal-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.cal-acciones {
+    position: relative; /* contiene a .cal-google-pop */
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+/* Como .animales-more-btn. */
+.cal-mas {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #1E3A5F;
+    font-size: 1.2rem;
+}
+
+.cal-mas:hover,
+.cal-mas[aria-expanded="true"] {
+    background: rgba(30, 58, 95, 0.08);
+}
+
+.cal-mas-error {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #B00020;
+}
+
+.cal-google-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    width: 340px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(30, 58, 95, 0.25);
+    transform-origin: calc(100% - 18px) -8px; /* los tres puntos */
+    transform: scale(0.1);
+    opacity: 0;
+}
+
+.cal-mas[aria-expanded="true"] + .cal-google-pop {
+    transform: none;
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cal-google-pop {
+        transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease-out, visibility 0.25s;
+    }
+}
+
+.cal-titulo {
+    font-size: 36px;
+    font-weight: 400;
+    line-height: 1;
+    color: #1E3A5F;
+}
+
+/* ── Botones ── */
+.cal-link {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+}
+
+/* ── Mes y filtros ── */
+.cal-nav {
+    display: flex;
+    align-items: center;
+}
+
+.cal-nav button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #1E3A5F;
+    font-size: 18px;
+}
+
+/* Ancho fijo: ni las flechas ni los filtros se corren al cambiar de mes. */
+.cal-page .cal-mes {
+    min-width: 200px;
+    font-size: 24px;
+    font-weight: 500;
+    text-align: center;
+    color: #1E3A5F;
+}
+
+/* Como la barra "Período" del historial clínico (.hc-presets). */
+.cal-filtros {
+    display: flex;
+    overflow: hidden;
+    border: 2px solid #1E3A5F;
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+.cal-filtros button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: #1E3A5F;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background .15s ease;
+}
+
+.cal-nav button:hover,
+.cal-filtros button:hover {
+    background: #EEF3F8;
+}
+
+.cal-filtros button.active {
+    background: #1E3A5F;
+    color: #FFFFFF;
+}
+
+/* Con dos seguidos activos, sin esto no se ve dónde termina uno. */
+.cal-filtros button + button {
+    border-left: 1px solid #7A9CC0;
+}
+
+/* El foco va por dentro: por fuera lo recorta el overflow. */
+.cal-page .cal-filtros button:focus-visible {
+    outline-color: #1E3A5F;
+    outline-offset: -5px;
+    box-shadow: none;
+}
+
+.cal-page .cal-filtros button.active:focus-visible {
+    outline-color: #13D4FB;
+}
+
+.cal-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    box-shadow: inset 0 0 0 1px #B00020;
+    color: #B00020;
+}
+
+/* ── Grilla ── */
+.cal-cuerpo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.cal-grilla-card {
+    flex: 999 1 640px;
+    min-width: 0;
+    overflow-x: auto;
+    border-radius: 12px;
+    background: #F9FAFB;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cal-grilla-ancho {
+    min-width: 700px;
+}
+
+.cal-semana,
+.cal-grilla {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-semana {
+    background: #1E3A5F;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.cal-semana span {
+    padding: 12px 10px;
+}
+
+.cal-grilla {
+    gap: 1px;
+    background: #E4E7EB;
+}
+
+.cal-dia {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 132px;
+    padding: 6px;
+    background: #F9FAFB;
+}
+
+.cal-dia-fuera {
+    background: #F1F3F6;
+}
+
+.cal-numero {
+    align-self: flex-start;
+    min-width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: #263238;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cal-dia-fuera .cal-numero {
+    color: #5A5A5A;
+}
+
+.cal-numero:hover {
+    background: #E4E7EB;
+}
+
+.cal-dia .cal-numero-elegido {
+    background: #13D4FB;
+    color: #072541;
+}
+
+/* Después del elegido: si es hoy, gana el verde. */
+.cal-dia .cal-numero[aria-current="date"] {
+    background: #94C11E;
+    color: #072541;
+}
+
+.cal-evento {
+    position: relative; /* contiene al .visually-hidden: si no, en mobile ensancha toda la página */
+    padding: 6px 7px;
+    border: 0;
+    border-radius: 8px;
+    background: #1E3A5F;
+    color: #FFFFFF;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.cal-evento:hover {
+    background: #2B5080;
+}
+
+.cal-evento strong {
+    font-weight: 600;
+}
+
+/* Los personales, de Google: con borde en vez de relleno. */
+.cal-evento-personal {
+    background: #FFFFFF;
+    box-shadow: inset 0 0 0 1px #949494;
+    color: #263238;
+}
+
+.cal-evento-personal:hover {
+    background: #E8E7E7;
+}
+
+.cal-page .cal-vacio {
+    padding: 14px 16px;
+    font-size: 15px;
+    color: #5A5A5A;
+}
+
+/* ── Costado ── */
+.cal-lateral {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ── Google Calendar: la tarjeta y el diálogo previo ── */
+.cal-google {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 3px solid #13D4FB;
+    border-radius: 12px;
+    background: #1E3A5F;
+    color: #FFFFFF;
+    overflow-wrap: anywhere;
+}
+
+/* Debajo del aviso de que falta elegir un establecimiento, con su mismo ancho. */
+.cal-google-solo {
+    max-width: 860px;
+    margin: 16px auto 0;
+}
+
+.cal-google h2 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.cal-google p {
+    font-size: 15px;
+    line-height: 1.45;
+    color: #A8C8E8;
+}
+
+.cal-google-opcion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 1.3;
+}
+
+.cal-google-opcion input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: #94C11E;
+}
+
+.cal-btn-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #263238;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.cal-btn-google:hover {
+    background: #E8E7E7;
+}
+
+.cal-btn-google:disabled,
+.cal-link:disabled {
+    opacity: 0.6;
+}
+
+.cal-google-desconectar {
+    align-self: flex-start;
+    min-height: 44px;
+    color: #A8C8E8;
+    font-family: 'Inter', sans-serif;
+}
+
+/* Rojo claro: el #B00020 del resto de la página no se lee sobre el navy. */
+.cal-google .cal-google-error,
+.cal-google-dialogo .cal-google-error {
+    font-size: 14px;
+    color: #FFB4AB;
+}
+
+.cal-detalle.cal-google-dialogo .modal-dialog {
+    max-width: 440px;
+}
+
+.cal-detalle.cal-google-dialogo .modal-content {
+    gap: 16px;
+    background: #1E3A5F;
+    color: #FFFFFF;
+}
+
+.cal-detalle.cal-google-dialogo h2 {
+    color: #FFFFFF;
+}
+
+.cal-google-dialogo p {
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+.cal-google-dialogo ul {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #A8C8E8;
+}
+
+.cal-google-ahora-no {
+    min-height: 44px;
+    color: #A8C8E8;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+}
+
+.cal-proximos {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cal-proximos h2 {
+    margin-bottom: 8px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1E3A5F;
+}
+
+.cal-proximos-vacio {
+    font-size: 15px;
+    color: #5A5A5A;
+}
+
+.cal-proximo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 0;
+    border: 0;
+    border-top: 1px solid #E8E7E7;
+    background: transparent;
+    color: #263238;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.cal-proximo span {
+    font-size: 13px;
+    color: #5A5A5A;
+}
+
+.cal-proximo strong {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.cal-proximo:hover strong {
+    text-decoration: underline;
+}
+
+/* ── Toast ── */
+.cal-toast-zona {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 1060;
+    transform: translateX(-50%);
+}
+
+.cal-toast.toast {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 12px;
+    background: #1E3A5F;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+/* Como "Deshacer" en .undo-toast. */
+.cal-toast .cal-link {
+    color: #8CC63F;
+    font-weight: 700;
+}
+
+.cal-toast .cal-link:hover {
+    color: #A6DC5F;
+}
+
+/* ── Panel de alta y edición: mismo aspecto que AlertDetailSidebar ── */
+.cal-drawer.offcanvas {
+    width: min(460px, 100vw);
+    border: 3px solid #13D4FB;
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    overflow: hidden;
+    background: #FAFAFA;
+    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cal-drawer.offcanvas {
+        transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+    }
+
+    .cal-drawer.offcanvas:not(.show, .showing),
+    .cal-drawer.offcanvas.hiding {
+        transform: translateX(20px);
+        opacity: 0;
+    }
+}
+
+.cal-form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.cal-form-head {
+    padding: 24px;
+    border-bottom: 1px solid #DEE2E6;
+    background: #FFFFFF;
+}
+
+.cal-form-head h2 {
+    margin-top: 12px;
+    font-size: 32px;
+    font-weight: 700;
+    color: #1E3A5F;
+}
+
+.cal-cerrar {
+    width: 32px;
+    height: 32px;
+    margin-left: -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #6C757D;
+    font-size: 20px;
+}
+
+.cal-form-cuerpo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.cal-form-cuerpo > * {
+    flex-shrink: 0;
+}
+
+.cal-form-fila {
+    position: relative; /* contiene a .cal-fecha-pop */
+    display: flex;
+    gap: 12px;
+}
+
+.cal-form-fila > * {
+    flex: 1;
+    min-width: 0;
+}
+
+.cal-form .form-label {
+    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1E3A5F;
+}
+
+.cal-form .form-control,
+.cal-form .form-select {
+    height: 48px;
+    padding-left: 16px;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.075);
+    color: #2D3748;
+    font-size: 16px;
+}
+
+.cal-form textarea.form-control {
+    height: auto;
+    padding-top: 12px;
+}
+
+.cal-fecha-campo {
+    position: relative;
+}
+
+.cal-fecha-campo input::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+.cal-fecha-campo button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #1E3A5F;
+}
+
+.cal-fecha-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+}
+
+/* En el teléfono entra un solo mes. */
+@media (max-width: 519.98px) {
+    .cal-fecha-pop .hm-cal-titles > :nth-child(2),
+    .cal-fecha-pop .hm-cal-months > :nth-child(2) {
+        display: none;
+    }
+}
+
+.cal-form-error {
+    display: flex;
+    gap: 8px;
+    padding: 16px 24px;
+    border-top: 1px solid #DEE2E6;
+    background: #FDECEA;
+    font-size: 14px;
+    color: #B71C1C;
+}
+
+.cal-form-pie {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    border-top: 1px solid #DEE2E6;
+    background: #FFFFFF;
+}
+
+.cal-form-pie button {
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #1E3A5F;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #1E3A5F;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Los colores de .btn-vigia-success. */
+.cal-form-pie .cal-form-guardar {
+    border-color: #8CC63F;
+    background: #8CC63F;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.cal-form-pie .cal-form-guardar:hover {
+    border-color: #7AB332;
+    background: #7AB332;
+}
+
+.cal-form-pie button:disabled {
+    opacity: 0.65;
+}
+
+/* ── Detalle ──
+   Por debajo de los diálogos (fondo 1050): "¿Eliminar?" se abre encima y tiene que oscurecerlo. */
+.cal-detalle-fondo.modal-backdrop {
+    z-index: 1040;
+}
+
+.cal-detalle.modal {
+    z-index: 1045;
+}
+
+.cal-detalle .modal-dialog {
+    max-width: 400px;
+}
+
+.cal-detalle .modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    border: 0;
+    border-radius: 12px;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.cal-detalle h2 {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1E3A5F;
+}
+
+.cal-detalle-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cal-detalle-head h2 {
+    min-width: 0;
+    padding-top: 4px;
+}
+
+.cal-detalle-acciones {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+    margin: 0 -8px 0 0;
+}
+
+.cal-detalle-acciones button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #1E3A5F;
+    font-size: 18px;
+}
+
+.cal-detalle-acciones button:hover {
+    background: rgba(30, 58, 95, 0.08);
+}
+
+.cal-detalle-acciones .cal-detalle-eliminar {
+    color: #B00020;
+}
+
+.cal-detalle-acciones .cal-detalle-eliminar:hover {
+    background: rgba(176, 0, 32, 0.08);
+}
+
+.cal-detalle-acciones button:disabled {
+    opacity: 0.6;
+}
+
+.cal-detalle-dato {
+    display: flex;
+    gap: 10px;
+    font-size: 16px;
+}
+
+.cal-detalle-dato i {
+    color: #1E3A5F;
+}
+
+.cal-detalle-dato span {
+    min-width: 0;
+}
+
+/* Respeta los renglones que se escribieron; si es larga, se desplaza adentro. */
+.cal-detalle-descripcion {
+    max-height: 40vh;
+    overflow-y: auto;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.cal-detalle-nota {
+    font-size: 15px;
+    line-height: 1.45;
+    color: #3F3F3F;
+}
+
+@media (max-width: 767.98px) {
+    .cal-page {
+        padding: 20px 14px 40px;
+    }
+
+    /* Como "+ Animal" en Animales. Va primero, debajo del título. */
+    .cal-acciones {
+        order: -1;
+        width: 100%;
+    }
+
+    .cal-google-pop {
+        left: 0;
+        width: auto;
+        transform-origin: 160px -8px; /* a la derecha de "Nuevo evento" */
+    }
+
+    .cal-fila .btn-vigia-success {
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .cal-nav,
+    .cal-filtros {
+        width: 100%;
+    }
+
+    .cal-page .cal-mes {
+        flex: 1;
+    }
+
+    .cal-filtros button {
+        flex: 1 1 0;
+        padding: 0 4px;
+        font-size: 13px;
+    }
+}

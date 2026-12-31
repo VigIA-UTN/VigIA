@@ -1,13 +1,21 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { tomarLoginGoogle } from '../utils/loginGoogle';
 
 export default function OAuth2CallbackPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const login = useAuthStore((s) => s.login);
 
+  const procesado = useRef(false);
+
   useEffect(() => {
+    // La marca sirve una sola vez, y StrictMode corre los efectos dos veces.
+    if (procesado.current) return;
+    procesado.current = true;
+    const empezadoAca = tomarLoginGoogle();
+
     const token = searchParams.get('token');
     const email = searchParams.get('email');
     const rol = searchParams.get('rol');
@@ -18,7 +26,11 @@ export default function OAuth2CallbackPage() {
       return;
     }
 
-    if (token && email) {
+    // Sin esto, un link armado con el token de otro iniciaría sesión en esa cuenta sin que se note.
+    if (token && email && !empezadoAca) {
+      const aviso = 'No pudimos comprobar que este inicio de sesión lo empezaste vos en esta pestaña. Iniciá sesión de nuevo.';
+      navigate(`/login?sso_error=${encodeURIComponent(aviso)}`, { replace: true });
+    } else if (token && email) {
       login(token, email, rol || 'PENDIENTE');
 
       if (rol === 'ADMINISTRADOR') {

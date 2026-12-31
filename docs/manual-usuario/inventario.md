@@ -35,8 +35,8 @@ Los desajustes entre lo que mostraba la pantalla y lo que permitía el servidor 
 | Buscar establecimientos y ver su detalle (mapa y lotes) | `/establecimientos` → ⋮ → "Ver detalle" | Adm, Prod | H0003 | `acceso/administrador.spec.ts` |
 | Desactivar / activar un establecimiento (con "Deshacer") | `/establecimientos` | Adm | H0003 | Sin e2e |
 | Editar nombre y ubicación del establecimiento | `/establecimientos/:id/configuracion` | Adm, Prod (el Vet la ve sin poder editar) | H0003 | `acceso/administrador.spec.ts` (H0003-05, H0003-07) |
-| Invitar a un productor | `/invitaciones` ("Productores Invitados") → "Nuevo" | Adm | H0032 | `acceso/administrador.spec.ts` (H0032-01, -03) |
-| Consultar y eliminar invitaciones de productores | `/invitaciones` | Adm | H0032 | Sin e2e |
+| Invitar a un productor | `/establecimientos/:id/invitaciones` ("Productores Invitados") → "Nuevo" | Adm | H0032 | `acceso/administrador.spec.ts` (H0032-01, -03) |
+| Consultar y eliminar invitaciones de productores | `/establecimientos/:id/invitaciones` | Adm | H0032 | Sin e2e |
 | Activar / desactivar usuarios | `/usuarios` | Adm | H0036 | `acceso/administrador.spec.ts` (H0036-02) |
 | Registrar caravanas | `/caravanas` → "Nueva caravana" | Adm | H0040 | Sin e2e de la pantalla |
 | Dar de baja y reactivar caravanas; filtros | `/caravanas` | Adm | H0040 | `rodeo/caravanas-gestion.spec.ts` (H0040-06, -07) |
@@ -45,9 +45,9 @@ Los desajustes entre lo que mostraba la pantalla y lo que permitía el servidor 
 
 | Funcionalidad | Pantalla/ruta | Roles que pueden usarla | Historia de Usuario relacionada | Cómo se prueba (test e2e) |
 |---|---|---|---|---|
-| Invitar a un veterinario o campero | `/invitaciones` ("Personal Invitado") → "Nuevo" | Prod | H0033 | Sin e2e de la creación (la aceptación está en `acceso/invitaciones.spec.ts` y `acceso/registro.spec.ts` H0001-02) |
-| Consultar y eliminar invitaciones de empleados | `/invitaciones` | Prod | H0033 | Sin e2e |
-| Ver empleados y quitarlos del establecimiento | `/empleados` → "Quitar" | Prod | H0033 | Sin e2e |
+| Invitar a un veterinario o campero | `/establecimientos/:id/invitaciones` ("Personal Invitado") → "Nuevo" | Prod | H0033 | Sin e2e de la creación (la aceptación está en `acceso/invitaciones.spec.ts` y `acceso/registro.spec.ts` H0001-02) |
+| Consultar y eliminar invitaciones de empleados | `/establecimientos/:id/invitaciones` | Prod | H0033 | Sin e2e |
+| Ver empleados y quitarlos del establecimiento | `/establecimientos/:id/empleados` → "Quitar" | Prod | H0033 | Sin e2e |
 
 ## Rodeo
 

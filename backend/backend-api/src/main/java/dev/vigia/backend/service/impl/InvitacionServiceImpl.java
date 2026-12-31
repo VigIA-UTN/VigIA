@@ -225,6 +225,9 @@ public class InvitacionServiceImpl implements InvitacionService {
                                                         .establecimiento(inv.getEstablecimiento() != null
                                                                         ? inv.getEstablecimiento().getNombre()
                                                                         : null)
+                                                        .establecimientoId(inv.getEstablecimiento() != null
+                                                                        ? inv.getEstablecimiento().getId()
+                                                                        : null)
                                                         .token(inv.getToken())
                                                         .fechaCreacion(inv.getFechaCreacion())
                                                         .fechaExpiracion(inv.getFechaExpiracion())

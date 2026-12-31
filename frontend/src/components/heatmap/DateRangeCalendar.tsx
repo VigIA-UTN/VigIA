@@ -8,16 +8,20 @@ interface Props {
     from: number;
     to: number;
     onChange: (from: number, to: number) => void;
+    /** Un solo día: cada clic elige ese día (from === to). */
+    single?: boolean;
 }
 
 /** Two-month range picker: first click sets the start, second the end (order-insensitive). */
-export default function DateRangeCalendar({ from, to, onChange }: Props) {
+export default function DateRangeCalendar({ from, to, onChange, single = false }: Props) {
     const [view, setView] = useState(() => new Date(from));
     const [pendingStart, setPendingStart] = useState<number | null>(null);
     const today = dayStart(new Date());
 
     const pick = (t: number) => {
-        if (pendingStart == null) {
+        if (single) {
+            onChange(t, t);
+        } else if (pendingStart == null) {
             setPendingStart(t);
             onChange(t, t);
         } else {

@@ -27,6 +27,11 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
   flyway:
     enabled: false
+  task:
+    scheduling:
+      pool:
+        # Igual que en main.
+        size: 3
   mail:
     host: localhost
     port: 1025
@@ -66,6 +71,9 @@ resilience4j:
 
 app:
   frontend-url: http://localhost:5173
+  google-calendar:
+    # Los tests corren la sincronización a mano: que no se dispare sola en el medio.
+    intervalo-ms: 86400000
   oauth2:
     redirect-uri: http://localhost:5173/oauth2/callback
   mail:

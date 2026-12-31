@@ -11,6 +11,13 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
+    # Vuelta de Google Calendar: la URL trae el código y el state, que no van a los logs ni al Referer.
+    location = /calendario/google {
+        access_log off;
+        add_header Referrer-Policy no-referrer;
+        try_files /index.html =404;
+    }
+
     location /assets/ {
         expires 1y;
         add_header Cache-Control "public, immutable";

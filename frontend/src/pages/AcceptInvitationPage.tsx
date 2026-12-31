@@ -9,6 +9,7 @@ import { aceptarInvitacionPorTokenRequest } from '../api/invitacionesApi';
 import { useAuthStore } from '../store/authStore';
 import logoImg from '../assets/logo.png';
 import loginImage from '../assets/login_image.jpg';
+import { empezarLoginGoogle } from '../utils/loginGoogle';
 import './AcceptInvitationPage.css';
 
 const backendBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/api\/v1\/?$/, '');
@@ -234,6 +235,7 @@ export default function AcceptInvitationPage() {
 
             <a
               href={googleOAuthUrl}
+              onClick={empezarLoginGoogle}
               className="login-sso-btn"
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', backgroundColor: 'white', color: '#333', padding: '12px', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold', border: '1px solid #ddd' }}
             >

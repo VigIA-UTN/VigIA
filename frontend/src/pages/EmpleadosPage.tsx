@@ -3,12 +3,13 @@ import { Container, Spinner, Alert, Button, Form, Badge } from 'react-bootstrap'
 import { getEmpleados, removerEmpleado } from '../api/usuariosApi';
 import type { UsuarioResponse } from '../api/usuariosApi';
 import { useAuthStore } from '../store/authStore';
-import { useEstablecimientoStore } from '../store/establecimientoStore';
+import type { EstablecimientoResponse } from '../api/establecimientosApi';
+import EstablecimientoPersonalNav from '../components/EstablecimientoPersonalNav';
 import { showAlert, showConfirm } from '../store/dialogStore';
 import './EmpleadosPage.css';
 
-export default function EmpleadosPage() {
-    const selectedId = useEstablecimientoStore((s) => s.selectedId);
+export default function EmpleadosPage({ establecimiento }: { establecimiento: EstablecimientoResponse }) {
+    const establecimientoId = establecimiento.id;
     const emailLogueado = useAuthStore((s) => s.email);
     const [empleados, setEmpleados] = useState<UsuarioResponse[]>([]);
     const [loading, setLoading] = useState(true);
@@ -23,11 +24,7 @@ export default function EmpleadosPage() {
             try {
                 setLoading(true);
                 setError(null);
-                if (!selectedId) {
-                    setEmpleados([]);
-                    return;
-                }
-                const data = await getEmpleados(selectedId);
+                const data = await getEmpleados(establecimientoId);
                 setEmpleados(data);
             } catch (err) {
                 const axiosError = err as { response?: { data?: { message?: string } } };
@@ -38,9 +35,9 @@ export default function EmpleadosPage() {
         };
 
         fetchUsuarios();
-    }, [selectedId]);
+    }, [establecimientoId]);
 
-    const handleRemoverEmpleado = async (id: number, establecimientoId: number) => {
+    const handleRemoverEmpleado = async (id: number) => {
         const confirmado = await showConfirm('¿Estás seguro de que querés quitar a este empleado del establecimiento?', {
             title: 'Quitar empleado',
             confirmText: 'Sí, quitar',
@@ -53,7 +50,7 @@ export default function EmpleadosPage() {
         try {
             setTogglingId(id);
             await removerEmpleado(id, establecimientoId);
-            setEmpleados(prev => prev.filter(e => !(e.id === id && e.establecimientoId === establecimientoId)));
+            setEmpleados(prev => prev.filter(e => e.id !== id));
         } catch (err) {
             const axiosError = err as { response?: { data?: { message?: string } } };
             showAlert(axiosError.response?.data?.message || 'Error al remover el empleado', { variant: 'error' });
@@ -80,12 +77,9 @@ export default function EmpleadosPage() {
     };
 
     const filteredEmpleados = empleados.filter(e => {
-        if (selectedId && e.establecimientoId !== selectedId) return false;
-
         const matchesSearch = searchTerm === '' ||
             `${e.nombre} ${e.apellido}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            e.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (e.establecimiento && e.establecimiento.toLowerCase().includes(searchTerm.toLowerCase()));
+            e.email.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesRole = roleFilter === '' || e.rol === roleFilter;
 
@@ -113,13 +107,14 @@ export default function EmpleadosPage() {
     return (
         <div className="vigia-page-container">
             <Container>
+                <EstablecimientoPersonalNav establecimiento={establecimiento} />
                 <div className="vigia-page-header">
                     <h2 className="vigia-page-title">Empleados</h2>
                 </div>
                 <div className="empleados-filtros d-flex flex-column flex-md-row justify-content-between mb-4 gap-3">
                     <Form.Control
                         type="text"
-                        placeholder="Buscar por nombre, email o establecimiento..."
+                        placeholder="Buscar por nombre o email..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -148,20 +143,19 @@ export default function EmpleadosPage() {
                                     <th onClick={() => handleSort('nombre')} style={{cursor: 'pointer'}}>Nombre Completo {sortField === 'nombre' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                                     <th onClick={() => handleSort('email')} style={{cursor: 'pointer'}}>Email {sortField === 'email' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                                     <th onClick={() => handleSort('rol')} style={{cursor: 'pointer'}}>Rol {sortField === 'rol' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                                    <th onClick={() => handleSort('establecimiento')} style={{cursor: 'pointer'}}>Establecimiento {sortField === 'establecimiento' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {sortedEmpleados.length === 0 ? (
                                     <tr>
-                                        <td colSpan={5} className="text-center py-4 text-muted">
+                                        <td colSpan={4} className="text-center py-4 text-muted">
                                             No se encontraron empleados que coincidan con la búsqueda.
                                         </td>
                                     </tr>
                                 ) : (
                                     sortedEmpleados.map((u) => (
-                                        <tr key={`${u.id}-${u.establecimientoId}`}>
+                                        <tr key={u.id}>
                                             <td className="fw-medium text-dark">
                                                 {u.nombre} {u.apellido}
                                                 {u.email === emailLogueado && <Badge bg="secondary" className="ms-2 fw-normal">Vos</Badge>}
@@ -172,7 +166,6 @@ export default function EmpleadosPage() {
                                                 </a>
                                             </td>
                                             <td>{u.rol}</td>
-                                            <td>{u.establecimiento}</td>
                                             <td>
                                                 {/* A los productores solo los da de baja el administrador. */}
                                                 {u.rol === 'PRODUCTOR' ? (
@@ -182,7 +175,7 @@ export default function EmpleadosPage() {
                                                         variant="outline-danger"
                                                         size="sm"
                                                         className="border-0 fw-semibold"
-                                                        onClick={() => u.establecimientoId && handleRemoverEmpleado(u.id, u.establecimientoId)}
+                                                        onClick={() => handleRemoverEmpleado(u.id)}
                                                         disabled={togglingId === u.id}
                                                     >
                                                         {togglingId === u.id ? (

@@ -102,11 +102,10 @@ test.describe('H0032 - Alta de productor (UI)', () => {
   test('H0032-01 - El administrador invita a un productor nuevo', async ({ page }) => {
     const email = emailUnico('productor');
     await loginPorRol(page, 'ADMINISTRADOR');
-    await page.getByRole('link', { name: 'Invitaciones', exact: true }).click();
+    await page.locator('.establecimiento-card', { hasText: 'Fixture A' }).getByRole('link', { name: 'Invitaciones' }).click();
 
     await page.getByRole('button', { name: /Nuevo/i }).click();
     await page.getByLabel('Email del Productor').fill(email);
-    await page.getByLabel('Nombre de Establecimiento').selectOption({ label: 'Fixture A' });
     await page.getByRole('button', { name: /^Invitar$/ }).click();
 
     await expect(page.getByRole('alert').filter({ hasText: email })).toContainText(/Invitación enviada correctamente/i);
@@ -116,11 +115,10 @@ test.describe('H0032 - Alta de productor (UI)', () => {
 
   test('H0032-03 - Invitar a un productor que ya pertenece al establecimiento', async ({ page }) => {
     await loginPorRol(page, 'ADMINISTRADOR');
-    await page.goto('/invitaciones');
+    await page.locator('.establecimiento-card', { hasText: 'Fixture A' }).getByRole('link', { name: 'Invitaciones' }).click();
 
     await page.getByRole('button', { name: /Nuevo/i }).click();
     await page.getByLabel('Email del Productor').fill(obtenerUsuarioPorClave('productorA').email);
-    await page.getByLabel('Nombre de Establecimiento').selectOption({ label: 'Fixture A' });
     await page.getByRole('button', { name: /^Invitar$/ }).click();
 
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText(/ya pertenece/i);

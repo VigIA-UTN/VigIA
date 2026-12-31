@@ -9,7 +9,8 @@ import {
   eliminarInvitacionRequest,
 } from '../api/invitacionesApi';
 import type { InvitacionResponse } from '../api/invitacionesApi';
-import { useEstablecimientoStore } from '../store/establecimientoStore';
+import type { EstablecimientoResponse } from '../api/establecimientosApi';
+import EstablecimientoPersonalNav from '../components/EstablecimientoPersonalNav';
 import './InvitacionesPage.css';
 
 const schema = z.object({
@@ -25,9 +26,9 @@ const ESTADO_CONFIG: Record<string, { label: string; className: string }> = {
   EXPIRADA: { label: 'EXPIRADA', className: 'badge-expirada' },
 };
 
-export default function InvitacionesEmpleadosPage() {
+export default function InvitacionesEmpleadosPage({ establecimiento }: { establecimiento: EstablecimientoResponse }) {
+  const establecimientoId = establecimiento.id;
   const [invitaciones, setInvitaciones] = useState<InvitacionResponse[]>([]);
-  const selectedId = useEstablecimientoStore((s) => s.selectedId);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -65,11 +66,7 @@ export default function InvitacionesEmpleadosPage() {
     const load = async () => {
       try {
         setLoading(true);
-        if (!selectedId) {
-          setInvitaciones([]);
-          return;
-        }
-        const inv = await getInvitacionesEmpleado(selectedId);
+        const inv = await getInvitacionesEmpleado(establecimientoId);
         setInvitaciones(inv);
       } catch (err) {
         const axiosError = err as { response?: { data?: { message?: string } } };
@@ -79,19 +76,15 @@ export default function InvitacionesEmpleadosPage() {
       }
     };
     load();
-  }, [selectedId]);
+  }, [establecimientoId]);
 
   const onSubmit = async (data: FormData) => {
-    if (!selectedId) {
-      setError('No hay establecimiento seleccionado.');
-      return;
-    }
     try {
       setSubmitting(true);
       setError(null);
-      const nueva = await crearInvitacionEmpleado({ ...data, establecimientoId: selectedId });
+      const nueva = await crearInvitacionEmpleado({ ...data, establecimientoId });
       setSuccessMsg(`Invitación enviada correctamente a ${nueva.emailDestino}.`);
-      const invActualizadas = await getInvitacionesEmpleado(selectedId);
+      const invActualizadas = await getInvitacionesEmpleado(establecimientoId);
       setInvitaciones(invActualizadas);
       handleCloseModal();
     } catch (err) {
@@ -109,10 +102,8 @@ export default function InvitacionesEmpleadosPage() {
       setError(null);
       await eliminarInvitacionRequest(invitationToDelete);
       setSuccessMsg('Invitación eliminada correctamente.');
-      if (selectedId) {
-        const invActualizadas = await getInvitacionesEmpleado(selectedId);
-        setInvitaciones(invActualizadas);
-      }
+      const invActualizadas = await getInvitacionesEmpleado(establecimientoId);
+      setInvitaciones(invActualizadas);
       setShowConfirmDelete(false);
       setInvitationToDelete(null);
     } catch (err) {
@@ -134,11 +125,13 @@ export default function InvitacionesEmpleadosPage() {
   return (
     <div className="vigia-page-container">
       <Container>
+        <EstablecimientoPersonalNav establecimiento={establecimiento} />
         <div className="vigia-page-header invitaciones-header">
           <h2 className="vigia-page-title">Personal Invitado</h2>
           <Button
             className="btn-vigia-success"
             onClick={() => setShowModal(true)}
+            disabled={!establecimiento.activo}
           >
             <i className="bi bi-person-plus-fill me-2"></i> Nuevo
           </Button>
@@ -188,7 +181,6 @@ export default function InvitacionesEmpleadosPage() {
                 <tr>
                   <th onClick={() => handleSort('nombreCompleto')} style={{cursor: 'pointer'}}>Nombre Completo {sortField === 'nombreCompleto' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                   <th onClick={() => handleSort('emailDestino')} style={{cursor: 'pointer'}}>Email {sortField === 'emailDestino' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
-                  <th onClick={() => handleSort('establecimiento')} style={{cursor: 'pointer'}}>Establecimiento Asociado {sortField === 'establecimiento' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                   <th onClick={() => handleSort('estado')} style={{cursor: 'pointer'}}>Invitación {sortField === 'estado' && (sortDirection === 'asc' ? '↑' : '↓')}</th>
                 </tr>
               </thead>
@@ -216,7 +208,7 @@ export default function InvitacionesEmpleadosPage() {
                   if (sortedInvitaciones.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={4} className="text-center text-muted py-4">
+                        <td colSpan={3} className="text-center text-muted py-4">
                           No se encontraron invitaciones que coincidan con la búsqueda.
                         </td>
                       </tr>
@@ -241,11 +233,6 @@ export default function InvitacionesEmpleadosPage() {
                           <a href={`mailto:${inv.emailDestino}`} className="email-link">
                             {inv.emailDestino}
                           </a>
-                        </td>
-                        <td>
-                          <span className="establecimiento-tag">
-                            {inv.establecimiento ?? '—'}
-                          </span>
                         </td>
                         <td>
                           <div className="d-flex align-items-center justify-content-between gap-2">
@@ -324,7 +311,7 @@ export default function InvitacionesEmpleadosPage() {
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <button type="submit" className="btn-generar" disabled={submitting || !selectedId}>
+            <button type="submit" className="btn-generar" disabled={submitting}>
               {submitting ? <Spinner size="sm" animation="border" /> : 'Generar Invitación'}
             </button>
           </Modal.Footer>

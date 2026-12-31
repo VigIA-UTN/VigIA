@@ -3,20 +3,20 @@ import LoginPage from './pages/LoginPage';
 import MapPage from './pages/MapPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import EstablecimientosPage from './pages/EstablecimientosPage';
-import InvitacionesPage from './pages/InvitacionesPage';
-import InvitacionesEmpleadosPage from './pages/InvitacionesEmpleadosPage';
 import InvitacionesPendientesPage from './pages/InvitacionesPendientesPage';
 import AcceptInvitationPage from './pages/AcceptInvitationPage';
 import OAuth2CallbackPage from './pages/OAuth2CallbackPage';
 import UsuariosAdminPage from './pages/UsuariosAdminPage';
 import CaravanasPage from './pages/CaravanasPage';
 import { useAuthStore } from './store/authStore';
-import EmpleadosPage from './pages/EmpleadosPage';
+import EstablecimientoPersonalPage from './pages/EstablecimientoPersonalPage';
 import AnimalesPage from './pages/AnimalesPage';
 import AnimalDetailPage from './pages/AnimalDetailPage';
 import ApareamientosPage from './pages/ApareamientosPage';
 import DiagnosticosPage from './pages/DiagnosticosPage';
 import AlertasPage from './pages/AlertasPage';
+import CalendarioPage from './pages/CalendarioPage';
+import GoogleCalendarCallbackPage from './pages/GoogleCalendarCallbackPage';
 import DashboardPage from './pages/DashboardPage';
 import PerfilPage from './pages/PerfilPage';
 import ConfiguracionEstablecimientoPage from './pages/ConfiguracionEstablecimientoPage';
@@ -25,8 +25,8 @@ import DialogHost from './components/DialogHost';
 
 function InvitacionesRouter() {
   const rol = useAuthStore(state => state.rol);
-  if (rol === 'ADMINISTRADOR') return <InvitacionesPage />;
-  if (rol === 'PRODUCTOR') return <InvitacionesEmpleadosPage />;
+  // Las invitaciones que envían están dentro de cada establecimiento.
+  if (rol === 'ADMINISTRADOR' || rol === 'PRODUCTOR') return <Navigate to="/establecimientos" replace />;
   if (rol === 'VETERINARIO' || rol === 'CAMPERO' || rol === 'PENDIENTE') return <InvitacionesPendientesPage />;
   return <Navigate to="/" replace />;
 }
@@ -103,10 +103,18 @@ function App() {
           }
         />
         <Route
-          path="/empleados"
+          path="/establecimientos/:id/empleados"
           element={
             <ProtectedRoute roles={['PRODUCTOR']}>
-              <EmpleadosPage />
+              <EstablecimientoPersonalPage seccion="empleados" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/establecimientos/:id/invitaciones"
+          element={
+            <ProtectedRoute roles={['ADMINISTRADOR', 'PRODUCTOR']}>
+              <EstablecimientoPersonalPage seccion="invitaciones" />
             </ProtectedRoute>
           }
         />
@@ -147,6 +155,22 @@ function App() {
           element={
             <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
               <AlertasPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendario"
+          element={
+            <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
+              <CalendarioPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendario/google"
+          element={
+            <ProtectedRoute roles={['PRODUCTOR', 'VETERINARIO', 'CAMPERO']}>
+              <GoogleCalendarCallbackPage />
             </ProtectedRoute>
           }
         />

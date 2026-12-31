@@ -24,11 +24,10 @@
 }
 
 .dash-header-left h2 {
-    font-size: 1.8rem;
-    font-weight: 500;
+    font-size: 36px;
+    font-weight: 400;
     color: #1A3558;
     margin: 0 0 4px;
-    letter-spacing: -0.01em;
 }
 
 /* ── Filtro de lote ──────────────────────────────────────────────────── */
