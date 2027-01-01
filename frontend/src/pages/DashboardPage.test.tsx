@@ -403,10 +403,12 @@ describe('DashboardPage', () => {
   it('la primera carga muestra el esqueleto al menos 250 ms; refrescar no espera', async () => {
     const inicio = performance.now();
     const { container } = abrir('/dashboard');
-    expect(container.querySelector('.dash-hueso')).toBeInTheDocument();
+    expect(container.querySelector('.esqueleto-hueso')).toBeInTheDocument();
     await screen.findByRole('link', { name: 'Lucero' });
     expect(performance.now() - inicio).toBeGreaterThanOrEqual(245);
-    expect(container.querySelector('.dash-hueso')).not.toBeInTheDocument();
+    // Se desvanece encima del contenido, sin tapárselo a nadie, y se va
+    expect(container.querySelector('.esqueleto-saliendo')).toHaveAttribute('inert');
+    await waitFor(() => expect(container.querySelector('.esqueleto-hueso')).not.toBeInTheDocument());
 
     mockMando.mockResolvedValue(mando('Aurora'));
     fireEvent.click(screen.getByRole('button', { name: 'Refrescar' }));

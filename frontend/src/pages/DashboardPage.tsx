@@ -39,6 +39,7 @@ import SortableTh from '../components/ui/SortableTh';
 import TableMessage from '../components/ui/TableMessage';
 import { useSort } from '../components/ui/useSort';
 import { mensajeDeError } from '../utils/errores';
+import { conEsqueletoMinimo } from '../utils/esqueleto';
 import DashboardEsqueleto from './DashboardEsqueleto';
 import './DashboardPage.css';
 
@@ -56,7 +57,6 @@ const GRUPOS_PESO = [
     { key: 'estable', label: 'Estable' },
     { key: 'pierde', label: 'Pierde' },
 ] as const;
-const ESQUELETO_MIN_MS = 250;      // lo mínimo que se ve: menos que eso es un parpadeo
 const REVISAR_MAX = 5;              // filas por sub-sección en "Animales a revisar"
 const PARTOS_MAX = 6;               // próximos días con partos, debajo del calendario anual
 const CELOS_MAX = 3;                // filas de celos con ventana abierta en "Estado reproductivo del rodeo"
@@ -510,11 +510,8 @@ export default function DashboardPage() {
     const refetchInterval = sinVivo ? REFRESCO_SIN_VIVO_MS : false;
 
     /** La primera carga de una pestaña espera a que el esqueleto se llegue a ver. Cambiar un filtro o refrescar no espera. */
-    const conEsqueleto = async <T,>(pestana: string, pedido: Promise<T>) => {
-        const yaHayDatos = queryClient.getQueriesData({ queryKey: clave(pestana) }).some(([, datos]) => datos !== undefined);
-        const [datos] = await Promise.all([pedido, yaHayDatos || new Promise(listo => setTimeout(listo, ESQUELETO_MIN_MS))]);
-        return datos;
-    };
+    const conEsqueleto = <T,>(pestana: string, pedido: Promise<T>) =>
+        conEsqueletoMinimo(pedido, queryClient.getQueriesData({ queryKey: clave(pestana) }).some(([, datos]) => datos !== undefined));
 
     // Cada pestaña pide lo suyo recién cuando se abre.
     const mandoQ = useQuery({
@@ -742,13 +739,16 @@ export default function DashboardPage() {
         />
     );
 
+    // Si no hay nada que mostrar, hay que esperar a los animales para saber si es que no hay ninguno.
+    const cargandoSalud = saludQ.data ? saludQ.data.embudo.totalReproductivos === 0 && animalesQ.isPending : !saludQ.isError;
+    const cargandoResumen = resumenQ.data ? lotesVacios && animalesQ.isPending : !resumenQ.isError;
+
     // ── Por lote y equipo view ────────────────────────────────────────────
     function ResumenEjecutivoView() {
         const re = resumenQ.data;
-        if (!re) return resumenQ.isError ? null : <DashboardEsqueleto pestana="ejecutivo" />;
+        if (!re || cargandoResumen) return null;
 
         if (lotesVacios) {
-            if (animalesQ.isPending) return <DashboardEsqueleto pestana="ejecutivo" />;
             if (animalesQ.data?.every(a => a.estadoActual === 'INACTIVO')) return <SinAnimales rol={rol} enLote={false} onVerTodos={() => {}} />;
         }
 
@@ -856,10 +856,9 @@ export default function DashboardPage() {
     // ── Salud y reproducción del rodeo view ──────────────────────────────
     function SaludReproduccionView() {
         const sr = saludQ.data;
-        if (!sr) return saludQ.isError ? null : <DashboardEsqueleto pestana="salud" />;
+        if (!sr || cargandoSalud) return null;
         // Sin animales, los ceros y los tildes verdes parecerían buenas noticias.
         if (sr.embudo.totalReproductivos === 0) {
-            if (animalesQ.isPending) return <DashboardEsqueleto pestana="salud" />;
             if (animalesFiltrados?.length === 0) return sinAnimales;
         }
 
@@ -1610,17 +1609,23 @@ export default function DashboardPage() {
 
             {/* ── TAB: Por lote y equipo ───────────────────────────────────── */}
             {activeTab === 'ejecutivo' && (
-                <div className={`dash-pestana${claseDatos}`} aria-busy={resumenQ.isPlaceholderData}>{ResumenEjecutivoView()}</div>
+                <div className={`dash-pestana${claseDatos}`} aria-busy={resumenQ.isPlaceholderData}>
+                    <DashboardEsqueleto pestana="ejecutivo" cargando={cargandoResumen} />
+                    {ResumenEjecutivoView()}
+                </div>
             )}
 
             {/* ── TAB: Salud y reproducción ─────────────────────────────────── */}
             {activeTab === 'salud' && (
-                <div className={`dash-pestana${claseDatos}`} aria-busy={saludQ.isPlaceholderData}>{SaludReproduccionView()}</div>
+                <div className={`dash-pestana${claseDatos}`} aria-busy={saludQ.isPlaceholderData}>
+                    <DashboardEsqueleto pestana="salud" cargando={cargandoSalud} />
+                    {SaludReproduccionView()}
+                </div>
             )}
 
             {/* ── TAB: Hoy ──────────────────────────────────────── */}
             {activeTab === 'mando' && <div className="dash-pestana">
-            {!cm && !mandoQ.isError && <DashboardEsqueleto pestana="mando" />}
+            <DashboardEsqueleto pestana="mando" cargando={!cm && !mandoQ.isError} />
             {cm && cm.cobertura.total === 0 && sinAnimales}
             {cm && cm.cobertura.total > 0 && (
                 <div className={`dash-mando${claseDatos}`} aria-busy={mandoQ.isPlaceholderData}>

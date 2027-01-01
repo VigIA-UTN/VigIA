@@ -1,13 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-
-/** Un texto: la barra mide lo que las letras (`letra`, el alto del renglón) y va al medio de `alto`, que suma el aire de alrededor. */
-const Linea = ({ ancho, alto = 21, letra = Math.min(alto, 21) }: { ancho: number | string; alto?: number; letra?: number }) => (
-    <span className="dash-hueso" style={{ width: ancho, height: letra * 0.64, marginBlock: (alto - letra * 0.64) / 2 }} />
-);
-/** Algo con cuerpo: mapa, gráfico, barra. */
-const Bloque = ({ alto, ancho = '100%' }: { alto: number; ancho?: number | string }) => (
-    <span className="dash-hueso" style={{ width: ancho, height: alto }} />
-);
+import Esqueleto, { Bloque, Linea } from '../components/ui/Esqueleto';
 
 const repetir = (n: number, fila: (i: number) => ReactNode) => Array.from({ length: n }, (_, i) => fila(i));
 
@@ -25,7 +17,7 @@ function Card({ titulo, plegable, children }: { titulo: number; plegable?: boole
 const Filas = ({ n, alto, angosta = alto, boton }: { n: number; alto: number; angosta?: number; boton?: boolean }) => repetir(n, i => (
     <div key={i} className="dash-esq-fila" style={{ '--alto': `${alto}px`, '--angosta': `${angosta}px` } as CSSProperties}>
         <Linea ancho={['34%', '26%', '40%'][i % 3]} />
-        {boton ? <span className="dash-hueso dash-esq-boton" /> : <Linea ancho="28%" />}
+        {boton ? <Bloque className="dash-esq-boton" /> : <Linea ancho="28%" />}
     </div>
 ));
 
@@ -48,7 +40,7 @@ const PESTANAS = {
                         {repetir(8, i => (
                             <div key={i} className="dash-esq-fila dash-esq-alerta">
                                 <Linea ancho={60} /><Linea ancho={['24%', '18%', '30%'][i % 3]} alto={24} />
-                                <span className="dash-hueso dash-esq-boton" />
+                                <Bloque className="dash-esq-boton" />
                             </div>
                         ))}
                         <Linea ancho="35%" alto={33} />
@@ -125,12 +117,7 @@ const PESTANAS = {
     ),
 };
 
-/** Mientras carga una pestaña por primera vez: la forma de lo que va a aparecer, para que los datos no empujen todo al llegar. */
-export default function DashboardEsqueleto({ pestana }: { pestana: keyof typeof PESTANAS }) {
-    return (
-        <div role="status">
-            <span className="visually-hidden">Cargando…</span>
-            {PESTANAS[pestana]()}
-        </div>
-    );
+/** Va siempre montado dentro de `.dash-pestana`, antes del contenido. */
+export default function DashboardEsqueleto({ pestana, cargando }: { pestana: keyof typeof PESTANAS; cargando: boolean }) {
+    return <Esqueleto cargando={cargando}>{PESTANAS[pestana]()}</Esqueleto>;
 }

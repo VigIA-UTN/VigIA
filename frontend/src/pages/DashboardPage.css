@@ -262,19 +262,6 @@
 }
 
 /* ── Primera carga (DashboardEsqueleto) ──────────────────────────────── */
-/* El brillo mide lo que la pantalla y es el mismo para todas las formas: cruza de izquierda a derecha como una sola luz */
-.dash-hueso {
-    display: block;
-    max-width: 100%;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #E6EBF0 30%, #F5F7FA 50%, #E6EBF0 70%) 0 0 / 100vw 100% fixed;
-    animation: dash-brillo 2s linear infinite;
-}
-
-@keyframes dash-brillo {
-    to { background-position-x: 100vw; }
-}
-
 .dash-esq-titulo {
     margin-bottom: 16px;
 }

@@ -962,3 +962,48 @@ th.text-center .th-orden {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* ── Primera carga (components/ui/Esqueleto) ── */
+/* El brillo mide lo que la pantalla y es el mismo para todas las formas: cruza de izquierda a derecha como una sola luz */
+.esqueleto-hueso {
+  display: block;
+  max-width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #E6EBF0 30%, #F5F7FA 50%, #E6EBF0 70%) 0 0 / 100vw 100% fixed;
+  animation: esqueleto-brillo 2s linear infinite;
+}
+
+@keyframes esqueleto-brillo {
+  to { background-position-x: 100vw; }
+}
+
+/* Llegaron los datos: se desvanece encima de ellos. Ellos no se animan, así el conjunto no se aclara a mitad de camino */
+.esqueleto-saliendo {
+  position: absolute;
+  inset: 0;
+  z-index: 1001; /* arriba de las capas del mapa */
+  /* Si es más alto que lo que llegó, no agranda la página */
+  overflow: clip;
+  overflow-clip-margin: 8px;
+  pointer-events: none;
+  animation: esqueleto-sale 0.2s ease-out forwards;
+}
+
+/* Su contenedor, sea cual sea, es el que tapa. Con :where no le gana a una posición que ya tenga */
+:where(:has(> .esqueleto-saliendo)) {
+  position: relative;
+}
+
+@keyframes esqueleto-sale {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-hueso {
+    animation: none;
+  }
+
+  .esqueleto-saliendo {
+    display: none;
+  }
+}
