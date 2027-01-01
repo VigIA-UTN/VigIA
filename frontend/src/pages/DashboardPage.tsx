@@ -22,6 +22,7 @@ import type { AnimalMapa } from '../api/animalesApi';
 import { useAuthStore } from '../store/authStore';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { useAlertasStream } from '../hooks/useAlertasStream';
+import { useListaAnimada } from '../hooks/useListaAnimada';
 import { estadoPin } from '../utils/animalPins';
 import {
     describirFila, horasDesde, segundosRestantes, tiempoVentana,
@@ -38,6 +39,7 @@ import SortableTh from '../components/ui/SortableTh';
 import TableMessage from '../components/ui/TableMessage';
 import { useSort } from '../components/ui/useSort';
 import { mensajeDeError } from '../utils/errores';
+import DashboardEsqueleto from './DashboardEsqueleto';
 import './DashboardPage.css';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -54,6 +56,7 @@ const GRUPOS_PESO = [
     { key: 'estable', label: 'Estable' },
     { key: 'pierde', label: 'Pierde' },
 ] as const;
+const ESQUELETO_MIN_MS = 250;      // lo mínimo que se ve: menos que eso es un parpadeo
 const REVISAR_MAX = 5;              // filas por sub-sección en "Animales a revisar"
 const PARTOS_MAX = 6;               // próximos días con partos, debajo del calendario anual
 const CELOS_MAX = 3;                // filas de celos con ventana abierta en "Estado reproductivo del rodeo"
@@ -299,32 +302,6 @@ function Ayuda({ children }: { children: string }) {
     );
 }
 
-/** Primera carga: la forma de la pestaña, para que los datos no empujen todo al llegar. */
-function Esqueleto({ indicadores, esSalud }: { indicadores: number; esSalud?: boolean }) {
-    return (
-        <div role="status" className="dash-esqueleto placeholder-glow">
-            <span className="visually-hidden">Cargando…</span>
-            {esSalud && (
-                <div className="dash-salud-main-grid">
-                    <span className="placeholder dash-esqueleto-card" />
-                    <span className="placeholder dash-esqueleto-card" />
-                </div>
-            )}
-            {indicadores > 0 && (
-                <div className={esSalud ? 'dash-salud-kpi-row' : 'dash-kpi-row'}>
-                    {Array.from({ length: indicadores }, (_, i) => <span key={i} className="placeholder dash-esqueleto-kpi" />)}
-                </div>
-            )}
-            {/* "Por lote" no tiene indicadores: arriba va la tabla */}
-            {indicadores === 0 && <div className="dash-exec-hero"><span className="placeholder dash-esqueleto-card" /></div>}
-            <div className="dash-main-grid">
-                <span className="placeholder dash-esqueleto-card" />
-                <span className="placeholder dash-esqueleto-card" />
-            </div>
-        </div>
-    );
-}
-
 const ALERTAS_100_FACTOR = 1.4;  // más de 40 % sobre el promedio de los lotes
 const COBERTURA_LOTE_MIN = 80;
 const VACIAS_LOTE_MAX = 15;
@@ -532,17 +509,24 @@ export default function DashboardPage() {
     const sinVivo = useAlertasStream(selectedId, refrescarPorAlerta, refrescarPorAlerta);
     const refetchInterval = sinVivo ? REFRESCO_SIN_VIVO_MS : false;
 
+    /** La primera carga de una pestaña espera a que el esqueleto se llegue a ver. Cambiar un filtro o refrescar no espera. */
+    const conEsqueleto = async <T,>(pestana: string, pedido: Promise<T>) => {
+        const yaHayDatos = queryClient.getQueriesData({ queryKey: clave(pestana) }).some(([, datos]) => datos !== undefined);
+        const [datos] = await Promise.all([pedido, yaHayDatos || new Promise(listo => setTimeout(listo, ESQUELETO_MIN_MS))]);
+        return datos;
+    };
+
     // Cada pestaña pide lo suyo recién cuando se abre.
     const mandoQ = useQuery({
-        queryKey: clave('mando', loteFilter), queryFn: () => conHora(getCentroMando(id, rodeoId)),
+        queryKey: clave('mando', loteFilter), queryFn: () => conEsqueleto('mando', conHora(getCentroMando(id, rodeoId))),
         enabled: loteListo && activeTab === 'mando', placeholderData: anterior, refetchInterval,
     });
     const saludQ = useQuery({
-        queryKey: clave('salud', loteFilter, periodoDias), queryFn: () => conHora(getSaludReproduccion(id, periodoDias, rodeoId)),
+        queryKey: clave('salud', loteFilter, periodoDias), queryFn: () => conEsqueleto('salud', conHora(getSaludReproduccion(id, periodoDias, rodeoId))),
         enabled: loteListo && activeTab === 'salud', placeholderData: anterior, refetchInterval,
     });
     const resumenQ = useQuery({
-        queryKey: clave('resumen', periodoDias), queryFn: () => getResumenEjecutivo(id, periodoDias),
+        queryKey: clave('resumen', periodoDias), queryFn: () => conEsqueleto('resumen', getResumenEjecutivo(id, periodoDias)),
         enabled: hayEstablecimiento && activeTab === 'ejecutivo', placeholderData: anterior, refetchInterval,
     });
     const mapaQ = useQuery({
@@ -561,6 +545,13 @@ export default function DashboardPage() {
     const consultaActiva = activeTab === 'mando' ? mandoQ : activeTab === 'salud' ? saludQ : resumenQ;
     const actualizando = useIsFetching({ queryKey: ['dashboard'] }) > 0;
     const claseDatos = consultaActiva.isPlaceholderData ? ' dash-desactualizado' : '';
+
+    // Animan lo que cambia con datos nuevos del mismo filtro; al cambiar de filtro es otra lista.
+    const contextoDatos = consultaActiva.isPlaceholderData ? 'anterior' : `${activeTab}-${selectedId}-${loteFilter}-${periodoDias}`;
+    const indicadoresRef = useListaAnimada<HTMLDivElement>(contextoDatos);
+    const colaRef = useListaAnimada<HTMLUListElement>(contextoDatos);
+    const celosRef = useListaAnimada<HTMLDivElement>(contextoDatos);
+    const alertasSaludRef = useListaAnimada<HTMLDivElement>(contextoDatos);
 
     const refrescar = () => queryClient.invalidateQueries({ queryKey: ['dashboard'] });
 
@@ -754,10 +745,10 @@ export default function DashboardPage() {
     // ── Por lote y equipo view ────────────────────────────────────────────
     function ResumenEjecutivoView() {
         const re = resumenQ.data;
-        if (!re) return resumenQ.isError ? null : <Esqueleto indicadores={0} />;
+        if (!re) return resumenQ.isError ? null : <DashboardEsqueleto pestana="ejecutivo" />;
 
         if (lotesVacios) {
-            if (animalesQ.isPending) return <Esqueleto indicadores={0} />;
+            if (animalesQ.isPending) return <DashboardEsqueleto pestana="ejecutivo" />;
             if (animalesQ.data?.every(a => a.estadoActual === 'INACTIVO')) return <SinAnimales rol={rol} enLote={false} onVerTodos={() => {}} />;
         }
 
@@ -865,10 +856,10 @@ export default function DashboardPage() {
     // ── Salud y reproducción del rodeo view ──────────────────────────────
     function SaludReproduccionView() {
         const sr = saludQ.data;
-        if (!sr) return saludQ.isError ? null : <Esqueleto indicadores={4} esSalud />;
+        if (!sr) return saludQ.isError ? null : <DashboardEsqueleto pestana="salud" />;
         // Sin animales, los ceros y los tildes verdes parecerían buenas noticias.
         if (sr.embudo.totalReproductivos === 0) {
-            if (animalesQ.isPending) return <Esqueleto indicadores={4} esSalud />;
+            if (animalesQ.isPending) return <DashboardEsqueleto pestana="salud" />;
             if (animalesFiltrados?.length === 0) return sinAnimales;
         }
 
@@ -895,7 +886,7 @@ export default function DashboardPage() {
                             </h2>
                         </div>
                         {/* Celos con ventana abierta o por abrir: lo más urgente del rodeo reproductivo, primero */}
-                        <div className="dash-salud-revisar-section">
+                        <div className="dash-salud-revisar-section" ref={celosRef}>
                             {sr.ventanas.length === 0 ? (
                                 <p className="dash-no-items">
                                     <i className="bi bi-check-circle-fill" />
@@ -910,6 +901,7 @@ export default function DashboardPage() {
                                             key={alerta.id}
                                             type="button"
                                             className="dash-salud-revisar-row"
+                                            data-clave={alerta.id}
                                             onClick={() => abrirAlerta({ alerta, animal })}
                                         >
                                             <span className="dash-salud-revisar-nombre">{nombreAnimal(animal)}</span>
@@ -940,7 +932,7 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Sub-sección: Alertas sin atender */}
-                        <div className="dash-salud-revisar-section">
+                        <div className="dash-salud-revisar-section" ref={alertasSaludRef}>
                             <span className="dash-salud-revisar-seclabel">Alertas sin atender</span>
                             {sr.alertasSaludSinAtender.length === 0 ? (
                                 <p className="dash-no-items">
@@ -955,6 +947,7 @@ export default function DashboardPage() {
                                             key={alerta.id}
                                             type="button"
                                             className="dash-salud-revisar-row"
+                                            data-clave={alerta.id}
                                             onClick={() => abrirAlerta({ alerta, animal })}
                                         >
                                             <span className="dash-salud-revisar-estado"><SeveridadBadge severidad={alerta.severidad} size="sm" /></span>
@@ -1112,15 +1105,15 @@ export default function DashboardPage() {
                 </div>
 
                 {/* ── STRIP DE 4 KPIs ────────────────────────────────────── */}
-                <div className="dash-salud-kpi-row">
-                    <div className="dash-salud-kpi">
+                <div className="dash-salud-kpi-row" ref={indicadoresRef}>
+                    <div className="dash-salud-kpi" data-clave="dias" data-valor={sr.indicadores.diasAbiertosPromedio}>
                         <span className="dash-salud-kpi-label">Días abiertos (promedio) <Ayuda>Días que pasaron desde el último parto registrado en las vacas sin preñez confirmada.</Ayuda></span>
                         <span className="dash-salud-kpi-val">{sr.indicadores.vacasAbiertas > 0 ? sr.indicadores.diasAbiertosPromedio : '—'}</span>
                         <Indicador className="dash-salud-kpi-sub" ids={sr.indicadores.idsVacasAbiertas} motivo="Vacas abiertas con parto registrado">
                             {sr.indicadores.vacasAbiertas > 0 ? `${sr.indicadores.vacasAbiertas} ${sr.indicadores.vacasAbiertas === 1 ? 'vaca abierta' : 'vacas abiertas'}` : 'sin vacas abiertas'}
                         </Indicador>
                     </div>
-                    <div className="dash-salud-kpi">
+                    <div className="dash-salud-kpi" data-clave="perdidas" data-valor={d.ventanasPerdidas}>
                         <span className="dash-salud-kpi-label">Ventanas perdidas ({periodoDias} días) <Ayuda>{AYUDA_VENTANAS_PERDIDAS}</Ayuda></span>
                         <Indicador ids={d.idsVentanasPerdidas} motivo={`Ventanas perdidas en ${periodoDias} días`} className={`dash-salud-kpi-val ${d.ventanasPerdidas > 0 ? 'dash-salud-kpi-warn' : ''}`}>
                             {d.celosDetectados > 0 ? `${Math.round((d.ventanasPerdidas / d.celosDetectados) * 100)}%` : '—'}
@@ -1129,7 +1122,7 @@ export default function DashboardPage() {
                             {d.celosDetectados > 0 ? `${d.ventanasPerdidas} de ${d.celosDetectados} celos` : 'sin celos detectados'}
                         </span>
                     </div>
-                    <div className="dash-salud-kpi">
+                    <div className="dash-salud-kpi" data-clave="salud" data-valor={sr.indicadores.saludSinAtender}>
                         <span className="dash-salud-kpi-label">Salud sin atender (más de {sr.umbrales.horasSaludSinAtender} h)</span>
                         <Numero to={sr.indicadores.saludSinAtender > 0 && urlAlertasDe('SALUD')} titulo="Ver las alertas de salud pendientes" className={`dash-salud-kpi-val ${sr.indicadores.saludSinAtender > 0 ? 'dash-salud-kpi-warn' : ''}`}>
                             {sr.indicadores.saludSinAtender}
@@ -1138,7 +1131,7 @@ export default function DashboardPage() {
                             {sr.alertasSaludSinAtender.length > 0 ? `de ${sr.alertasSaludSinAtender.length} sin atender en total` : 'sin alertas de salud pendientes'}
                         </span>
                     </div>
-                    <div className="dash-salud-kpi">
+                    <div className="dash-salud-kpi" data-clave="calibracion" data-valor={sr.indicadores.animalesEnCalibracion}>
                         <span className="dash-salud-kpi-label">En calibración <Ayuda>Caravanas recién puestas: VigIA todavía está aprendiendo cómo se mueve normalmente cada animal y todavía no genera alertas sanitarias.</Ayuda></span>
                         <Indicador ids={sr.indicadores.idsEnCalibracion} motivo={'En calibración'} className={`dash-salud-kpi-val ${sr.indicadores.animalesEnCalibracion === 0 ? 'dash-salud-kpi-muted' : ''}`}>
                             {sr.indicadores.animalesEnCalibracion}
@@ -1617,24 +1610,25 @@ export default function DashboardPage() {
 
             {/* ── TAB: Por lote y equipo ───────────────────────────────────── */}
             {activeTab === 'ejecutivo' && (
-                <div className={claseDatos} aria-busy={resumenQ.isPlaceholderData}>{ResumenEjecutivoView()}</div>
+                <div className={`dash-pestana${claseDatos}`} aria-busy={resumenQ.isPlaceholderData}>{ResumenEjecutivoView()}</div>
             )}
 
             {/* ── TAB: Salud y reproducción ─────────────────────────────────── */}
             {activeTab === 'salud' && (
-                <div className={claseDatos} aria-busy={saludQ.isPlaceholderData}>{SaludReproduccionView()}</div>
+                <div className={`dash-pestana${claseDatos}`} aria-busy={saludQ.isPlaceholderData}>{SaludReproduccionView()}</div>
             )}
 
             {/* ── TAB: Hoy ──────────────────────────────────────── */}
-            {activeTab === 'mando' && !cm && !mandoQ.isError && <Esqueleto indicadores={4} />}
-            {activeTab === 'mando' && cm && cm.cobertura.total === 0 && sinAnimales}
-            {activeTab === 'mando' && cm && cm.cobertura.total > 0 && (
+            {activeTab === 'mando' && <div className="dash-pestana">
+            {!cm && !mandoQ.isError && <DashboardEsqueleto pestana="mando" />}
+            {cm && cm.cobertura.total === 0 && sinAnimales}
+            {cm && cm.cobertura.total > 0 && (
                 <div className={`dash-mando${claseDatos}`} aria-busy={mandoQ.isPlaceholderData}>
                     {/* ── KPI Chips ──────────────────────────────────────────────── */}
 
-                    <div className="dash-kpi-row">
+                    <div className="dash-kpi-row" ref={indicadoresRef}>
                         {/* Alertas pendientes */}
-                        <div className="dash-kpi-chip dash-kpi-ancho">
+                        <div className="dash-kpi-chip dash-kpi-ancho" data-clave="alertas" data-valor={cm.alertasPendientes.total}>
                             <div className="dash-kpi-chip-label">
                                 Alertas pendientes
                             </div>
@@ -1650,7 +1644,7 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Ventanas abiertas */}
-                        <div className="dash-kpi-chip">
+                        <div className="dash-kpi-chip" data-clave="ventanas" data-valor={cm.ventanasAbiertas.total}>
                             <div className="dash-kpi-chip-label">
                                 Ventanas abiertas
                             </div>
@@ -1677,7 +1671,7 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Bajo observación */}
-                        <div className="dash-kpi-chip">
+                        <div className="dash-kpi-chip" data-clave="observacion" data-valor={cm.bajoObservacion.total}>
                             <div className="dash-kpi-chip-label">
                                 Bajo observación
                             </div>
@@ -1688,7 +1682,7 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Caravanas funcionando */}
-                        <div className={`dash-kpi-chip dash-kpi-ancho${caravanasARevisar.length > 0 ? ' dash-kpi-revisar' : ''}`}>
+                        <div className={`dash-kpi-chip dash-kpi-ancho${caravanasARevisar.length > 0 ? ' dash-kpi-revisar' : ''}`} data-clave="caravanas" data-valor={cm.cobertura.porcentaje}>
                             <div className="dash-kpi-chip-label">
                                 Caravanas funcionando
                             </div>
@@ -1766,12 +1760,12 @@ export default function DashboardPage() {
                                             <span>Tiempo</span>
                                             <span />
                                         </div>
-                                        <ul className="dash-cola-lista">
+                                        <ul className="dash-cola-lista" ref={colaRef}>
                                             {cm.cola.map(({ alerta, animal, ventana }) => {
                                                 const fila = describirFila({ alerta, ventana }, cm.umbrales, cm.recibidoEn, ahora, rol);
                                                 const nombre = nombreAnimal(animal) + yMas(alerta);
                                                 return (
-                                                    <li key={alerta.id} className="dash-cola-row">
+                                                    <li key={alerta.id} className="dash-cola-row" data-clave={alerta.id} data-valor={alerta.estado}>
                                                         <span className="dash-cola-sev">
                                                             {alerta.severidad && <SeveridadBadge severidad={alerta.severidad} size="sm" />}
                                                         </span>
@@ -1943,6 +1937,7 @@ export default function DashboardPage() {
 
                 </div>
             )}
+            </div>}
 
         </div>
     );

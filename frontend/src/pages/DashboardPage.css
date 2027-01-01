@@ -68,6 +68,20 @@
     border-width: 0.12em;
 }
 
+/* Cambiar de pestaña, o que lleguen los datos, no es un corte seco */
+.dash-pestana {
+    animation: dash-aparece 0.2s ease-out;
+}
+
+.dash-pestana,
+.dash-mando {
+    transition: opacity 0.15s ease-out;
+}
+
+@keyframes dash-aparece {
+    from { opacity: 0; }
+}
+
 /* Datos del filtro anterior mientras llegan los nuevos */
 .dash-desactualizado {
     opacity: 0.45;
@@ -247,29 +261,147 @@
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
 }
 
-/* ── Primera carga ───────────────────────────────────────────────────── */
-.dash-esqueleto {
-    max-width: 1280px;
-    margin: 0 auto;
-}
-
-.dash-esqueleto .placeholder {
+/* ── Primera carga (DashboardEsqueleto) ──────────────────────────────── */
+/* El brillo mide lo que la pantalla y es el mismo para todas las formas: cruza de izquierda a derecha como una sola luz */
+.dash-hueso {
     display: block;
-    border-radius: 12px;
-    background: #CBD5E1;
+    max-width: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #E6EBF0 30%, #F5F7FA 50%, #E6EBF0 70%) 0 0 / 100vw 100% fixed;
+    animation: dash-brillo 2s linear infinite;
 }
 
-.dash-esqueleto-kpi {
-    height: 125px;
+@keyframes dash-brillo {
+    to { background-position-x: 100vw; }
 }
 
-.dash-esqueleto-card {
-    height: 300px;
+.dash-esq-titulo {
+    margin-bottom: 16px;
+}
+
+.dash-esq-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: var(--alto);
+}
+
+.dash-esq-boton {
+    flex-shrink: 0;
+    width: 88px;
+    height: 30px;
+    margin-left: auto;
+    border-radius: 999px;
+}
+
+.dash-esq-encabezado {
+    padding-bottom: 8px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.dash-esq-alerta {
+    min-height: 52px;
+}
+
+.dash-esq-alerta + .dash-esq-alerta {
+    border-top: 1px solid #F1F5F9;
+}
+
+.dash-esq-pila {
+    display: grid;
+    gap: 8px;
+}
+
+.dash-esq-grafico {
+    margin-top: 16px;
+}
+
+.dash-esq-tabla-encabezado,
+.dash-esq-tabla-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    min-height: 62px;
+    padding: 12px;
+}
+
+.dash-esq-tabla-encabezado {
+    border-bottom: 2px solid #E8ECF0;
+}
+
+.dash-esq-tabla-fila + .dash-esq-tabla-fila {
+    border-top: 1px solid #F0F2F5;
+}
+
+@container (max-width: 680px) {
+    .dash-esq-encabezado {
+        display: none;
+    }
+
+    .dash-esq-alerta {
+        min-height: 93px;
+    }
+}
+
+@container (max-width: 560px) {
+    .dash-card .dash-esq-fila:not(.dash-esq-alerta) {
+        min-height: var(--angosta);
+    }
+}
+
+@media (max-width: 900px) {
+    /* Como la tabla real: cada lote es una tarjeta, con el nombre arriba */
+    .dash-esq-tabla-encabezado {
+        min-height: 46px;
+    }
+
+    .dash-esq-tabla-fila {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(200px, 45%), 1fr));
+        min-height: 180px;
+        padding: 14px 16px;
+    }
+
+    .dash-esq-tabla-fila > :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .dash-esq-tabla-fila {
+        min-height: 300px;
+    }
+
+    /* Los nombres ocupan dos renglones */
+    .dash-salud-kpi.dash-esq-kpi-salud {
+        padding-bottom: 45px;
+    }
+
+    /* En el celular arrancan cerradas: solo el título */
+    .dash-esq-plegable {
+        padding-block: 6px;
+    }
+
+    .dash-esq-plegable > .dash-esq-titulo {
+        margin: 0;
+        padding-block: 8px;
+    }
+
+    .dash-esq-plegable > .dash-esq-cuerpo {
+        display: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .dashboard-page *:not(.spinner-border) {
         animation: none !important;
+        transition: none !important;
+    }
+
+    .dashboard-page details::details-content {
         transition: none !important;
     }
 }
@@ -327,6 +459,12 @@
 /* ══════════════════════════════════════════════════════════════
    IDEA 1 — COLA DE ATENCIÓN
    ══════════════════════════════════════════════════════════════ */
+/* Referencia para las filas que salen (useListaAnimada) */
+.dash-cola-lista,
+.dash-salud-revisar-section {
+    position: relative;
+}
+
 .dash-cola-lista {
     list-style: none;
     margin: 0;
@@ -370,6 +508,7 @@
     margin-bottom: 12px;
     font-size: 0.875rem;
     color: #475569;
+    animation: dash-aparece 0.2s ease-out;
 }
 
 .dash-cola-masiva > span {
@@ -810,10 +949,6 @@ a.dash-ventana-id:hover {
 /* En el celular la cola va antes que los indicadores, salvo el de caravanas si hay para revisar:
    de esos animales no llegan alertas */
 @media (max-width: 767.98px) {
-    .dash-esqueleto .dash-kpi-row {
-        display: none;
-    }
-
     .dash-mando {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1237,18 +1372,30 @@ a.dash-ventana-id:hover {
     grid-column: 2;
 }
 
-/* Primera carga: una card por columna, sin la fila de "Estado" */
-.dash-esqueleto .dash-salud-main-grid {
-    grid-template-rows: auto;
-}
-
-.dash-esqueleto .dash-salud-main-grid > :nth-child(2) {
-    grid-row: auto;
-}
-
 /* Card que se cierra. Las abiertas de una fila terminan a la misma altura; cerrada, no se estira */
 .dash-plegable:not([open]) {
     align-self: start;
+}
+
+/* Abre y cierra de a poco; donde no se puede animar el alto, de una vez */
+.dashboard-page details {
+    interpolate-size: allow-keywords;
+}
+
+.dashboard-page details::details-content {
+    block-size: 0;
+    overflow: clip;
+    /* Foco y fondo de las filas sobresalen del contenido */
+    overflow-clip-margin: 12px;
+    opacity: 0;
+    transition: block-size 0.2s ease-in, opacity 0.15s ease-in, content-visibility 0.2s allow-discrete;
+}
+
+.dashboard-page details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition-duration: 0.3s, 0.2s, 0.3s;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dash-plegable > summary {

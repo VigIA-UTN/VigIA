@@ -400,10 +400,23 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByText('Aceptar'));
   });
 
+  it('la primera carga muestra el esqueleto al menos 250 ms; refrescar no espera', async () => {
+    const inicio = performance.now();
+    const { container } = abrir('/dashboard');
+    expect(container.querySelector('.dash-hueso')).toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Lucero' });
+    expect(performance.now() - inicio).toBeGreaterThanOrEqual(245);
+    expect(container.querySelector('.dash-hueso')).not.toBeInTheDocument();
+
+    mockMando.mockResolvedValue(mando('Aurora'));
+    fireEvent.click(screen.getByRole('button', { name: 'Refrescar' }));
+    await screen.findByRole('link', { name: 'Aurora' }, { timeout: 200 });
+  });
+
   it('sin conexión en vivo lo dice junto a la hora', async () => {
     vi.mocked(useAlertasStream).mockReturnValue(true);
     abrir('/dashboard');
-    expect(await screen.findByText(/Sin conexión en vivo/)).toHaveTextContent(/Actualizado a las/);
+    expect(await screen.findByText(/Sin conexión en vivo.*Actualizado a las/)).toBeInTheDocument();
     vi.mocked(useAlertasStream).mockReturnValue(false);
   });
 
