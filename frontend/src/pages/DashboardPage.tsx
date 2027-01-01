@@ -304,14 +304,23 @@ function Esqueleto({ indicadores, esSalud }: { indicadores: number; esSalud?: bo
     return (
         <div role="status" className="dash-esqueleto placeholder-glow">
             <span className="visually-hidden">Cargando…</span>
-            {esSalud && <span className="placeholder dash-esqueleto-card" />}
+            {esSalud && (
+                <div className="dash-salud-main-grid">
+                    <span className="placeholder dash-esqueleto-card" />
+                    <span className="placeholder dash-esqueleto-card" />
+                </div>
+            )}
             {indicadores > 0 && (
                 <div className={esSalud ? 'dash-salud-kpi-row' : 'dash-kpi-row'}>
                     {Array.from({ length: indicadores }, (_, i) => <span key={i} className="placeholder dash-esqueleto-kpi" />)}
                 </div>
             )}
-            {!esSalud && <span className="placeholder dash-esqueleto-card" />}
-            <span className="placeholder dash-esqueleto-card" />
+            {/* "Por lote" no tiene indicadores: arriba va la tabla */}
+            {indicadores === 0 && <div className="dash-exec-hero"><span className="placeholder dash-esqueleto-card" /></div>}
+            <div className="dash-main-grid">
+                <span className="placeholder dash-esqueleto-card" />
+                <span className="placeholder dash-esqueleto-card" />
+            </div>
         </div>
     );
 }
@@ -888,7 +897,7 @@ export default function DashboardPage() {
                         {/* Celos con ventana abierta o por abrir: lo más urgente del rodeo reproductivo, primero */}
                         <div className="dash-salud-revisar-section">
                             {sr.ventanas.length === 0 ? (
-                                <p className="dash-no-items" style={{ margin: '6px 0' }}>
+                                <p className="dash-no-items">
                                     <i className="bi bi-check-circle-fill" />
                                     {' '}Sin celos pendientes
                                 </p>
@@ -934,7 +943,7 @@ export default function DashboardPage() {
                         <div className="dash-salud-revisar-section">
                             <span className="dash-salud-revisar-seclabel">Alertas sin atender</span>
                             {sr.alertasSaludSinAtender.length === 0 ? (
-                                <p className="dash-no-items" style={{ margin: '6px 0' }}>
+                                <p className="dash-no-items">
                                     <i className="bi bi-check-circle-fill" />
                                     {' '}Sin alertas de salud pendientes
                                 </p>
@@ -972,7 +981,7 @@ export default function DashboardPage() {
                         <div className="dash-salud-revisar-section">
                             <span className="dash-salud-revisar-seclabel">En observación / enfermos</span>
                             {sr.enObservacion.length === 0 ? (
-                                <p className="dash-no-items" style={{ margin: '6px 0' }}>
+                                <p className="dash-no-items">
                                     <i className="bi bi-check-circle-fill" />
                                     {' '}Ningún animal registrado como enfermo o en observación
                                 </p>
@@ -1811,7 +1820,7 @@ export default function DashboardPage() {
                         <div className="dash-right-col">
 
                             {/* ── Idea 2: Ventanas de inseminación ─────────────── */}
-                            <div className="dash-card dash-ventanas-card" id="dash-ventanas" tabIndex={-1}>
+                            <div className="dash-card" id="dash-ventanas" tabIndex={-1}>
                                 <div className="dash-card-header">
                                     <h2 className="dash-card-title">
                                         <i className="bi bi-clock-history" />
@@ -1854,7 +1863,7 @@ export default function DashboardPage() {
                             </div>
 
                             {/* ── Idea 5: Mapa ──────────────────────────────── */}
-                            <div className="dash-card" style={{ padding: '18px 18px 14px' }}>
+                            <div className="dash-card">
                                 <div className="dash-card-header">
                                     <h2 className="dash-card-title">
                                         <i className="bi bi-map-fill" />

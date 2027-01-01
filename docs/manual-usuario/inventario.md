@@ -124,9 +124,9 @@ Los desajustes entre lo que mostraba la pantalla y lo que permitía el servidor 
 | Resumen de alertas por tipo (Reproductivo / Sanitario / Geoespacial) | `/mapa` | Prod, Vet, Camp | H0013, H0028 | `dashboard-mapa/mapa.spec.ts` (H0013-11) |
 | Mapa de calor con alcance y período | `/mapa` → "Mapa de calor" | Prod, Vet, Camp | H0025 | `dashboard-mapa/mapa-calor.spec.ts` (H0025-05 a -12) |
 | Perímetros: crear, editar, activar/desactivar y eliminar | `/mapa` → "Perímetros" | Prod (Vet y Camp solo consultan) | H0027 | `alertas/perimetros.spec.ts` (H0027-06 a -09) |
-| Dashboard — Centro de mando | `/dashboard` → "Centro de mando" | Prod, Vet, Camp | H0043 | `dashboard-mapa/dashboard.spec.ts` (H0043-07 a -13); `rnf06` (RNF06-05) |
+| Dashboard — Hoy | `/dashboard` → "Hoy" | Prod, Vet, Camp | H0043 | `dashboard-mapa/dashboard.spec.ts` (H0043-07 a -13); `rnf06` (RNF06-05) |
 | Dashboard — Salud y reproducción | `/dashboard` → "Salud y reproducción" | Prod, Vet, Camp | H0044 | `dashboard-mapa/dashboard.spec.ts` (H0044-09 a -15) |
-| Dashboard — Resumen ejecutivo | `/dashboard` → "Resumen ejecutivo" | Prod, Vet, Camp | H0045 | `dashboard-mapa/dashboard.spec.ts` (H0045-06 a -10) |
+| Dashboard — Por lote y equipo | `/dashboard` → "Por lote y equipo" | Prod, Vet, Camp | H0045 | `dashboard-mapa/dashboard.spec.ts` (H0045-06 a -10) |
 | Configuración del establecimiento (datos, ubicación, anestro, aislamiento) | Engranaje ⚙ de la barra / `/establecimientos/:id/configuracion` | Prod (todo); Vet (anestro y aislamiento); Adm (datos y ubicación) | H0003, H0030, H0026 | `acceso/administrador.spec.ts` (H0003-05, -07) |
 
 ## Calibración y procesos automáticos (sin pantalla propia)

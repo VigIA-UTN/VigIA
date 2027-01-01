@@ -207,6 +207,7 @@ export const ESTADO_REPRODUCTIVO_LABEL: Record<string, string> = {
   POSIBLE_CELO: 'Posible celo',
   INSEMINADA: 'Inseminada',
   PARIDA: 'Parida',
+  SIN_ESTADO: 'Sin estado',
 };
 
 export interface EstadoReproductivoRequest {

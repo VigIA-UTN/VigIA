@@ -146,7 +146,6 @@ function NavScroll() {
                         </>
                     ) : (
                         <>
-                            {enlaceMenu('/dashboard', 'bi-house-door', 'Inicio')}
                             {enlaceMenu('/mapa', 'bi-map', 'Mapa')}
                             {enlaceMenu('/alertas', 'bi-bell', 'Alertas')}
                             {enlaceMenu('/calendario', 'bi-calendar3', 'Calendario')}
@@ -170,9 +169,6 @@ function NavScroll() {
                             )}
                         </>
                     )}
-                    <a className="mobile-drawer-link text-decoration-none" href="/manual.html" target="_blank" rel="noreferrer" onClick={() => setDrawerOpen(false)}>
-                        <i className="bi bi-question-circle me-2" />Ayuda
-                    </a>
                 </nav>
 
                 {/* Footer del drawer: selector + logout */}
@@ -253,7 +249,6 @@ function NavScroll() {
                                 </>
                             ) : (
                                 <>
-                                    <Nav.Link as={NavLink} to="/dashboard" className="mx-2 fw-semibold">Inicio</Nav.Link>
                                     {isProductor && (
                                         <Nav.Link as={NavLink} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
                                     )}
@@ -295,9 +290,6 @@ function NavScroll() {
                     {/* Opciones de usuario (Desktop) posicionadas absoluto a la derecha */}
                     <div className="d-none d-xl-flex align-items-center gap-3 position-absolute end-0 pe-4" style={{ top: '50%', transform: 'translateY(-50%)', zIndex: 20 }}>
                         <Nav className="gap-3">
-                            <Nav.Link href="/manual.html" target="_blank" rel="noreferrer" className="fw-semibold px-0" title="Ayuda: manual de usuario">
-                                <i className="bi bi-question-circle me-1" /> <span className="navbar-texto">Ayuda</span>
-                            </Nav.Link>
                             <Nav.Link as={NavLink} to="/perfil" className="fw-semibold px-0" title="Mi Perfil">
                                 <i className="bi bi-person-circle me-1" /> <span className="navbar-texto">Mi Perfil</span>
                             </Nav.Link>

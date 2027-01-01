@@ -8,6 +8,14 @@
 
 Las capturas (`img/`) y el `.docx` generado no se versionan (ver `.gitignore`): el manual completo va a la carpeta final del proyecto. Por eso, en GitHub, `manual.md` se ve sin imágenes.
 
+## Generar la Ayuda de la app
+
+"Ayuda", en la barra de navegación, abre `frontend/public/manual.html`: este manual sin portada ni capturas. Después de cambiar `manual.md`, desde `frontend/`:
+
+```bash
+npm run manual
+```
+
 ## Generar el .docx
 
 Con las capturas en `img/` y [pandoc](https://pandoc.org) 3 o posterior, desde esta carpeta:

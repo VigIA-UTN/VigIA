@@ -259,17 +259,17 @@ En el celular, las secciones se abren desde el ícono de tres líneas ("Abrir me
 
 ### 4.2.2. Productor
 
-Al ingresar, el productor ve el **Dashboard** en la pestaña "Centro de mando", con lo que requiere atención hoy (ver 4.12).
+Al ingresar, el productor ve el **Dashboard** en la pestaña "Hoy", con lo que requiere atención hoy (ver 4.12).
 
-Menú: "Establecimientos", "Animales", "Mapa" y "Alertas". Los empleados y las invitaciones se gestionan dentro de cada establecimiento.
+Menú: "Inicio" (el Dashboard), "Establecimientos", "Animales", "Apareamientos", "Mapa", "Alertas" y "Calendario". Los empleados y las invitaciones se gestionan dentro de cada establecimiento.
 
 ![](img/10-dashboard-centro-de-mando.png)
 
-*Imagen 12: Página principal del productor (Dashboard, Centro de mando).*
+*Imagen 12: Página principal del productor (Dashboard, pestaña Hoy).*
 
 ### 4.2.3. Veterinario
 
-El veterinario también ingresa al Dashboard. Su menú es: "Animales", "Diagnósticos", "Mapa", "Alertas" e "Invitaciones".
+El veterinario también ingresa al Dashboard. Su menú es: "Inicio", "Animales", "Apareamientos", "Diagnósticos", "Mapa", "Alertas", "Calendario" e "Invitaciones".
 
 ![](img/84-inicio-veterinario.png)
 
@@ -277,7 +277,7 @@ El veterinario también ingresa al Dashboard. Su menú es: "Animales", "Diagnós
 
 ### 4.2.4. Campero
 
-El campero ingresa al Dashboard. Su menú es: "Animales", "Mapa", "Alertas" e "Invitaciones".
+El campero ingresa al Dashboard. Su menú es: "Inicio", "Animales", "Apareamientos", "Mapa", "Alertas", "Calendario" e "Invitaciones".
 
 ![](img/86-inicio-campero.png)
 
@@ -939,6 +939,7 @@ Presione "Diagnósticos" en el menú. La pantalla lista todos los diagnósticos 
    - "Estado": "Pendientes" (opción por defecto), "Confirmadas", "Descartadas" o "Todos los estados".
    - "Tipo": "Celo", "Salud" o "Geoespacial".
    - "Severidad": "Alta", "Media" o "Baja".
+   - Si llega desde el Dashboard con un lote elegido, arriba de la lista aparece "Lote: …". Presiónelo para quitar ese filtro.
 3. Las alertas se ordenan por severidad; haga clic en un título de columna para ordenar por otro dato.
 4. Presione "Ver Detalle" para abrir una alerta, o "Refrescar" para actualizar la lista.
 
@@ -950,16 +951,16 @@ Las alertas nuevas aparecen solas, sin recargar la página. También se ven en e
 
 ### 4.10.2. Visualización del detalle de una alerta
 
-El detalle se abre a la derecha de la pantalla. Arriba muestra el animal, la severidad y la fecha de detección; "Ver ficha del animal" abre su ficha. Todas las alertas incluyen el "Dato de origen" (qué detectó VigIA) y la "Acción recomendada". El contenido varía según el tipo:
+El detalle se abre a la derecha de la pantalla. Arriba muestra el animal, la severidad y la fecha de detección; "Ver ficha del animal" abre su ficha. Para cerrarlo, presione la cruz, la tecla Escape, fuera del panel o, en el celular, el botón Atrás; si escribió algo sin guardar, VigIA pregunta antes de cerrar. Si al guardar no hay señal, VigIA avisa y lo que escribió sigue en el panel. Todas las alertas incluyen el "Dato de origen" (qué detectó VigIA) y la "Acción recomendada". El contenido varía según el tipo:
 
-**Alerta de celo.** Muestra la "Ventana de inseminación" con su hora de inicio y de fin, una barra de progreso y un contador:
+**Alerta de celo.** Muestra primero la "Ventana de inseminación": un contador y, debajo, una barra con la hora de inicio y de fin y la marca "Ahora". El contador indica:
 
 - antes de que abra la ventana: "Tiempo hasta inicio de ventana óptima";
 - con la ventana abierta: "Tiempo restante en ventana óptima";
-- en las últimas 2 horas, destacado: "Menos de 2 horas — actuar con urgencia";
+- en las últimas 3 horas, destacado: "Menos de 3 horas — actuar con urgencia" (el mismo criterio que usa el Dashboard);
 - vencida: "Ventana vencida — La oportunidad de inseminación ha expirado".
 
-También muestra "Información adicional" y los "Últimos estados reproductivos".
+También muestra los "Últimos estados reproductivos" y, al final, "Información adicional" cuando hay más datos del animal o la alerta ya se procesó.
 
 ![](img/61-alerta-celo-detalle.png)
 
@@ -971,13 +972,13 @@ También muestra "Información adicional" y los "Últimos estados reproductivos"
 
 *Imagen 54: Alerta de celo con dato posiblemente desactualizado.*
 
-**Alerta sanitaria.** Muestra la severidad, la "Posible causa" y gráficos que comparan el "Comportamiento actual vs. perfil de referencia" del animal (nivel de movimiento y distancia recorrida por bloques de 6 horas).
+**Alerta sanitaria.** Muestra la severidad, la "Posible causa" y los gráficos "Cómo se movió, comparado con lo habitual" (nivel de movimiento y distancia recorrida por bloques de 6 horas). Los números son un índice para comparar al animal con él mismo, no pasos ni kilómetros. Cuando el veterinario confirma la alerta, el panel sigue abierto para que cargue el diagnóstico.
 
 ![](img/64-alerta-sanitaria-detalle.png)
 
 *Imagen 55: Detalle de una alerta sanitaria.*
 
-**Alerta de salida del perímetro.** Muestra el "Detalle de salida del perímetro": "Tiempo fuera del perímetro" (actualizado en vivo), "Hora de salida", "Lote / Rodeo" y "Última posición conocida", con el enlace "Ver en Google Maps".
+**Alerta de salida del perímetro.** Muestra el "Detalle de salida del perímetro": "Tiempo fuera del perímetro" (actualizado en vivo), "Hora de salida", "Lote / Rodeo" y "Última posición conocida", con el enlace "Ver en Google Maps". "Ver en el mapa" abre el mapa de VigIA en ese animal.
 
 ![](img/65-alerta-fuera-de-perimetro.png)
 
@@ -1000,11 +1001,11 @@ También muestra "Información adicional" y los "Últimos estados reproductivos"
 **Quién puede hacerlo:** productor, veterinario y campero.
 
 1. Abra el detalle de la alerta de celo.
-2. Opcionalmente, escriba una nota en "Notas" (hasta 200 caracteres).
+2. Opcionalmente, escriba una nota en "Notas" (hasta 200 caracteres). Queda guardada y se ve al abrir la alerta.
 3. Elija una opción:
-   - "Confirmar celo": registra el celo en el historial reproductivo del animal.
-   - "Confirmar celo e inseminación": confirma el celo y abre el panel "Registrar intervención".
-4. En "Registrar intervención", complete el tipo y la descripción y presione "Registrar intervención". Este paso es opcional: puede presionar "Cancelar" y la alerta igualmente queda confirmada.
+   - "Confirmar celo": registra el celo en el historial reproductivo del animal. Hasta que cargue la inseminación o cierre la ventana, el animal figura en "Hoy" como "Falta inseminar".
+   - "Confirmar celo y cargar inseminación": confirma el celo y abre el panel "Registrar inseminación".
+4. En "Registrar inseminación", complete los datos que quiera (todos son opcionales) y presione "Registrar inseminación". La inseminación se registra recién en este paso: si presiona "Cancelar", la alerta queda confirmada, pero el animal no figura como inseminado.
 
 ![](img/62-alerta-celo-acciones.png)
 
@@ -1012,28 +1013,29 @@ También muestra "Información adicional" y los "Últimos estados reproductivos"
 
 ![](img/97-registrar-intervencion.png)
 
-*Imagen 60: Registro de la intervención al confirmar un celo.*
+*Imagen 60: Registro de la inseminación al confirmar un celo.*
 
 | Campo | Qué es | Obligatorio | Valores aceptados |
 |---|---|---|---|
-| "Tipo de intervención" | Qué se hizo. | Sí | "Tratamiento", "Vacunación", "Revisión veterinaria", "Inseminación" u "Otro". |
-| "Estado de salud resultante" | Solo para "Revisión veterinaria". | No | "Sin cambio de estado", "Sano", "En observación" o "Enfermo". |
-| "Descripción" | Detalle de la intervención. | Sí | Texto de hasta 500 caracteres. |
-| "Fecha y hora de intervención" | Momento de la intervención. | No | Fecha y hora. Si no se indica, se usa la actual. |
+| "Toro o pajuela" | Con qué se inseminó. Se guarda al comienzo de la descripción. | No | Nombre, caravana o número de pajuela. |
+| "Descripción" | Detalle de la inseminación. | No | Texto de hasta 500 caracteres. |
+| "Fecha y hora" | Momento de la inseminación. | No | Fecha y hora, no futura. Si no se indica, se usa la actual. |
 
-**Resultado esperado:** la alerta deja de estar pendiente. Si el tipo es "Inseminación", el estado reproductivo del animal pasa a "Inseminada". Si es una "Revisión veterinaria" con estado de salud, ese estado se agrega al historial de salud.
+**Resultado esperado:** la alerta deja de estar pendiente. Al registrar la inseminación, el estado reproductivo del animal pasa a "Inseminada".
 
-**Errores posibles:** el botón "Registrar intervención" se habilita recién cuando completa el tipo y la descripción ("Completá el tipo y la descripción para registrar la intervención"). Cada alerta admite una sola intervención: si ya tiene una, VigIA muestra el error.
+**Errores posibles:** si la fecha es futura, VigIA no guarda y lo avisa ("La fecha no puede ser futura."). Cada alerta admite una sola intervención: si ya tiene una, VigIA muestra el error.
 
 ### 4.10.4. Confirmar o descartar las demás alertas
 
 **Quién puede hacerlo:** productor y veterinario, en todas las alertas; el campero, en todas menos las sanitarias.
 
 1. Abra el detalle de la alerta.
-2. Opcionalmente, escriba una nota en "Notas". Al descartar, la nota queda como motivo.
-3. Presione el botón de confirmación ("Confirmar alerta", "Confirmar salida", "Confirmar aislamiento" o "Confirmar anestro") o "Descartar alerta".
+2. Opcionalmente, escriba una nota en "Notas" (hasta 200 caracteres). Queda guardada y se ve al abrir la alerta; al descartar, es el motivo.
+3. Presione el botón de confirmación ("Confirmar alerta", "Confirmar salida", "Confirmar aislamiento" o "Confirmar anestro") o "Descartar alerta". Las dos opciones son definitivas: no se pueden deshacer. Al descartar, VigIA pide confirmarlo.
 
-**Resultado esperado:** la alerta deja de estar pendiente. En el detalle queda registrado quién la procesó y cuándo.
+Para resolver varias alertas del mismo tipo a la vez, use "Elegir varias" en la pestaña "Hoy" del Dashboard (ver 4.12.1).
+
+**Resultado esperado:** VigIA avisa que la alerta se confirmó o se descartó, y deja de estar pendiente. En el detalle queda registrado quién la procesó y cuándo.
 
 **Errores posibles:** "Alerta ya procesada — Esta alerta ya fue procesada por otro usuario.": otra persona la resolvió antes; el detalle se actualiza con el estado real. "Esta alerta ya fue archivada porque venció la ventana de inseminación.": la ventana del celo terminó (ver Anexo A). "No se pudo actualizar la alerta. Intentá de nuevo.": reintente.
 
@@ -1150,35 +1152,36 @@ Si no hay datos para el filtro elegido, el panel indica "Sin datos para el filtr
 
 **Quién puede hacerlo:** productor, veterinario y campero.
 
-Presione el logo de VigIA o ingrese a la plataforma. El Dashboard tiene tres pestañas. Arriba a la derecha puede filtrar por lote ("Lote: todos"), elegir el período ("Últimos … días", en las pestañas que lo usan) y presionar "Refrescar".
+Presione "Inicio" o el logo de VigIA, o ingrese a la plataforma. El Dashboard tiene tres pestañas. Arriba a la derecha puede filtrar por lote ("Lote: todos"), elegir el período ("Últimos … días", en las pestañas que lo usan) y presionar "Refrescar". Los filtros se conservan al volver desde otra pantalla.
 
-### 4.12.1. Centro de mando ("Requiere atención hoy")
+Los datos se actualizan solos cuando llega una alerta; "Actualizado a las…" indica la hora de los que se ven. Si se corta la conexión, aparece "Sin conexión en vivo" y VigIA los vuelve a pedir cada 2 minutos. Si no se pueden actualizar, VigIA lo avisa, mantiene los últimos datos y ofrece "Reintentar". El signo de pregunta junto a un término lo explica: pase el mouse o tóquelo.
 
-- Indicadores: alertas pendientes, "Ventanas abiertas", "Bajo observación" y "Cobertura de caravanas".
-- "Cola de atención": las alertas pendientes ordenadas por urgencia, con el animal, la acción recomendada, el tipo y la antigüedad. "Atender" abre el animal; "Ver todas" lleva a "Alertas".
-- "Ventanas de inseminación abiertas": tiempo restante de cada celo, destacando las que vencen pronto.
-- "Estado del monitoreo": porcentaje del rodeo vigilado, animales en calibración, "Sin señal > 6h", "Batería ≤ 20%" y "Sin caravana".
-- "Mapa en vivo" ("Expandir" abre el mapa) y "Embudo reproductivo".
+### 4.12.1. Hoy
+
+- Indicadores: alertas pendientes (los anestros se cuentan aparte de los celos), "Ventanas abiertas" (presione el número para ir a "Ventanas de inseminación"), "Bajo observación" y "Caravanas funcionando": el porcentaje de animales monitoreados y, si hay, cuántas son "para revisar": presiónelo para ver cuáles están sin señal, sin caravana o con batería baja, y cuáles en calibración. En el celular, si hay caravanas para revisar, este indicador aparece primero. Presione un número subrayado para ver sus animales; el de alertas pendientes abre "Alertas".
+- "Cola de atención": las alertas pendientes y los celos ya confirmados a los que falta cargarles la inseminación ("Cargar" abre el formulario): primero los celos que cierran antes, después las salidas de perímetro y el resto por severidad, con la severidad, el animal, el tipo y el tiempo (el restante de la ventana de inseminación o la antigüedad de la alerta). Debajo del nombre se avisa solo lo que se sale de lo común, como "Sin señal: verificá en campo" o "Falta inseminar". "Atender" abre el detalle de la alerta, con la acción recomendada, sin procesarla; el nombre del animal abre su ficha; "Ver todas" lleva a "Alertas", solo con las del lote si eligió uno. Muestra las más urgentes; si hay más, dice cuántas ("Mostrando 8 de 14 alertas pendientes"). Después de confirmar o descartar una, "Siguiente: …" abre la que sigue. "Elegir varias" permite marcar alertas del mismo tipo y confirmarlas o descartarlas juntas; si alguna no se puede guardar, queda marcada para reintentar, y si otra persona ya la había procesado, VigIA lo dice. El botón se destaca en las ventanas abiertas por vencer, las salidas de perímetro y los posibles robos.
+- "Ventanas de inseminación": la próxima en cerrar y cuánto falta. "Ver las … ventanas" abre la lista completa, destacando las que vencen pronto; "Atender" abre la alerta. En "Falta inseminar", los celos ya confirmados a los que todavía no se les cargó una intervención: siguen ahí hasta que cierra la ventana, y "Cargar inseminación" abre el formulario. En "Por abrir", las ventanas que todavía no empezaron y cuánto falta. "Perdidas en 30 días" cuenta los celos cuya ventana cerró sin que nadie los atendiera o, ya confirmados, sin una inseminación cargada.
+- "Última posición" de cada animal: un punto por animal, con el color de su alerta más grave; debajo, qué significa cada color y cuántos animales hay. "Expandir" abre el mapa.
 
 (Ver Imagen 12.)
 
 ### 4.12.2. Salud y reproducción
 
-Indicadores del rodeo ("Días abiertos (promedio)", ventanas perdidas, "Salud sin atender", "Celos sin atender", "En calibración"), "Embudo reproductivo" con las "Excepciones que necesitan decisión", "Animales a revisar", "Partos esperados" ("Próximas 12 semanas" o "Próximo año"), "Desempeño reproductivo", "Reincidencia", "Última intervención" y "Ganancia de peso".
+Primero, lo que hay que atender: "Celos sin atender", "Animales a revisar" y "Estado reproductivo del rodeo", con las "Excepciones que necesitan decisión". Después, los indicadores ("Días abiertos (promedio)", ventanas perdidas, "Salud sin atender", "En calibración"), "Partos esperados" ("Próximas 12 semanas" o "Próximo año", presione una barra o un día para ver los animales; en pantallas táctiles, use la lista de abajo), "Desempeño reproductivo" (celos detectados, confirmados, inseminados y gestantes, con los celos descartados y las inseminadas todavía sin diagnóstico), "Reincidencia" (presione un animal o un lote para abrirlo), "Última intervención" y "Ganancia de peso". Las tarjetas con una flecha se abren y cierran presionando el título; en el celular empiezan cerradas.
 
-Al presionar un número o una barra, VigIA abre el listado de "Animales" filtrado con esos animales.
+Al presionar un número subrayado o una barra, VigIA abre el listado de "Animales" filtrado con esos animales.
 
 ![](img/11-dashboard-salud-reproduccion.png)
 
 *Imagen 68: Dashboard, pestaña Salud y reproducción.*
 
-### 4.12.3. Resumen ejecutivo
+### 4.12.3. Por lote y equipo
 
-"Información por rodeo" (animales, cobertura, alertas pendientes, alertas cada 100 animales, ventanas perdidas), "Tendencia de alertas · 8 semanas", "¿Está actuando el equipo?" ("En cola", "Atendidas", "Descartadas" y tiempos de atención), "Actividad del rodeo", "Dónde ocurren" y "Carga animal".
+"Información por lote" (animales, caravanas funcionando, alertas pendientes, alertas cada 100 animales, ventanas perdidas y vacías; presione un encabezado para ordenar; un triángulo marca los valores para revisar y el signo de pregunta junto al título explica los límites), "Tendencia de alertas · 8 semanas" (celo, salud y perímetro, con la cantidad de cada semana debajo del gráfico), y "¿Está actuando el equipo?" ("En cola", "Atendidas", "Descartadas" y tiempos de atención).
 
 ![](img/12-dashboard-resumen-ejecutivo.png)
 
-*Imagen 69: Dashboard, pestaña Resumen ejecutivo.*
+*Imagen 69: Dashboard, pestaña Por lote y equipo.*
 
 # Anexo A. Funcionamiento automático
 
