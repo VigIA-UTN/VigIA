@@ -101,14 +101,24 @@ public interface AlertaRepository extends JpaRepository<Alerta, Long> {
 
        /**
         * Dashboard: animal, disparador, tipo, momento, estado y resolución de cada alerta generada desde
-        * {@code desde}, en cualquier estado.
+        * {@code desde}, en cualquier estado. La última columna dice si es un celo confirmado cuya ventana (sin una
+        * propia, hasta las 24 h) cerró sin intervención ni una inseminación cargada en la ficha en esos días.
         */
-       @Query("SELECT a.animal.id, a.disparador, a.tipo, a.tsGeneracion, a.estado, a.tsConfirmacion FROM Alerta a " +
+       @Query("SELECT a.animal.id, a.disparador, a.tipo, a.tsGeneracion, a.estado, a.tsConfirmacion, " +
+                     "CASE WHEN a.disparador = dev.vigia.backend.model.DisparadorAlerta.CELO " +
+                     "AND a.estado = dev.vigia.backend.model.EstadoAlerta.CONFIRMADA " +
+                     "AND COALESCE(a.ventanaFinIns, a.tsGeneracion + 24 hour) <= :ahora " +
+                     "AND NOT EXISTS (SELECT i.id FROM Intervencion i WHERE i.alerta = a) " +
+                     "AND NOT EXISTS (SELECT e.id FROM EstadoReproductivo e WHERE e.animal = a.animal " +
+                     "AND e.fechaUltInseminacion BETWEEN CAST(a.tsGeneracion AS LocalDate) " +
+                     "AND CAST(COALESCE(a.ventanaFinIns, a.tsGeneracion + 24 hour) AS LocalDate)) " +
+                     "THEN true ELSE false END FROM Alerta a " +
                      "WHERE a.animal.establecimiento.id = :establecimientoId " +
                      "AND a.tsGeneracion >= :desde AND a.disparador IN :disparadores")
        List<Object[]> findGeneradasDesde(@Param("establecimientoId") Long establecimientoId,
                      @Param("desde") LocalDateTime desde,
-                     @Param("disparadores") Collection<DisparadorAlerta> disparadores);
+                     @Param("disparadores") Collection<DisparadorAlerta> disparadores,
+                     @Param("ahora") LocalDateTime ahora);
 
        /**
         * Mapa: alertas pendientes propias de los animales, en una consulta. Trae el animal y su caravana para la
@@ -118,6 +128,19 @@ public interface AlertaRepository extends JpaRepository<Alerta, Long> {
        @Query("SELECT a FROM Alerta a JOIN FETCH a.animal an LEFT JOIN FETCH an.caravana "
                      + "WHERE an.id IN :animalIds AND a.estado = 'PENDIENTE'")
        List<Alerta> findPendientesDeAnimales(@Param("animalIds") Collection<Long> animalIds);
+
+       /**
+        * Dashboard: celos confirmados sin intervención cuya ventana puede seguir abierta. Sin ventana propia se usa la
+        * por defecto, que cierra a las 24 h: con {@code desde} = ahora - 24 h no falta ninguno, pero pueden sobrar.
+        */
+       @Query("SELECT a FROM Alerta a JOIN FETCH a.animal an " +
+                     "WHERE an.establecimiento.id = :establecimientoId " +
+                     "AND a.disparador = dev.vigia.backend.model.DisparadorAlerta.CELO " +
+                     "AND a.estado = dev.vigia.backend.model.EstadoAlerta.CONFIRMADA " +
+                     "AND COALESCE(a.ventanaFinIns, a.tsGeneracion) >= :desde " +
+                     "AND NOT EXISTS (SELECT i.id FROM Intervencion i WHERE i.alerta = a)")
+       List<Alerta> findCelosConfirmadosSinIntervencion(@Param("establecimientoId") Long establecimientoId,
+                     @Param("desde") LocalDateTime desde);
 
        /** Detector de anestro: las alertas de un tipo de todo el establecimiento en una consulta, la más nueva primero. */
        List<Alerta> findByAnimal_Establecimiento_IdAndTipoOrderByTsGeneracionDesc(Long establecimientoId, String tipo);

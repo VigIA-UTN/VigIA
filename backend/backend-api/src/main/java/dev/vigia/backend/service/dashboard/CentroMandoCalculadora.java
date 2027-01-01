@@ -15,8 +15,8 @@ import dev.vigia.backend.dto.VentanaInseminacionResponse;
 import dev.vigia.backend.service.dashboard.DashboardDatos.AlertaGenerada;
 import dev.vigia.backend.service.dashboard.DashboardDatos.AnimalDashboard;
 import dev.vigia.backend.model.DisparadorAlerta;
-import dev.vigia.backend.model.EstadoAlerta;
 import dev.vigia.backend.model.TipoEstadoSalud;
+import dev.vigia.backend.model.TipoReproductivo;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -26,9 +26,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Cálculos de la pestaña "Centro de mando" (H0043) sobre datos ya cargados y filtrados por rodeo. No consulta nada ni
@@ -44,8 +44,6 @@ public final class CentroMandoCalculadora {
 
     static final int DIAS_VENTANAS_PERDIDAS = 30;
 
-    static final String TIPO_CARAVANA = "CARAVANA";
-
     private static final String ACTIVA = "ACTIVA";
 
     // Grupos de la cola de atención, del más urgente al menos.
@@ -56,13 +54,20 @@ public final class CentroMandoCalculadora {
     private CentroMandoCalculadora() {
     }
 
+    /** @param confirmados celos confirmados sin intervención, con su ventana en {@code ventanasConfirmados} */
     public static CentroMandoResponse calcular(List<AnimalDashboard> animales, List<AlertaResponse> pendientes,
-            Map<Long, VentanaInseminacionResponse> ventanasPorAlerta, List<AlertaGenerada> generadas,
+            Map<Long, VentanaInseminacionResponse> ventanasPorAlerta, List<AlertaResponse> confirmados,
+            Map<Long, VentanaInseminacionResponse> ventanasConfirmados, List<AlertaGenerada> generadas,
             UmbralesDashboardResponse umbrales, LocalDateTime ahora) {
         Map<Long, AnimalDashboard> porId = animales.stream()
                 .collect(Collectors.toMap(AnimalDashboard::id, Function.identity()));
 
         List<VentanaAlertaResponse> ventanas = DashboardDatos.ventanas(pendientes, ventanasPorAlerta, porId);
+        List<VentanaAlertaResponse> porInseminar = DashboardDatos.ventanas(
+                confirmados.stream().filter(a -> faltaInseminar(porId.get(a.getAnimalId()))).toList(),
+                ventanasConfirmados, porId);
+        // Confirmar el celo no cierra la ventana: sigue contando hasta que se carga la inseminación.
+        List<VentanaAlertaResponse> todas = Stream.concat(ventanas.stream(), porInseminar.stream()).toList();
         List<AnimalDashboard> aRevisar = animales.stream()
                 .filter(a -> a.estadoSalud() == TipoEstadoSalud.ENFERMO
                         || a.estadoSalud() == TipoEstadoSalud.EN_OBSERVACION)
@@ -71,38 +76,50 @@ public final class CentroMandoCalculadora {
         return CentroMandoResponse.builder()
                 .alertasPendientes(AlertasPendientes.builder()
                         .total(pendientes.size())
-                        .celo(contarTipo(pendientes, DisparadorAlerta.CELO))
+                        .celo(pendientes.stream().filter(DashboardDatos::esCeloConVentana).count())
+                        .anestro(pendientes.stream().filter(DashboardDatos::esAlertaAnestro).count())
                         .salud(contarTipo(pendientes, DisparadorAlerta.SALUD))
                         .perimetro(contarTipo(pendientes, DisparadorAlerta.FUERA_DE_PERIMETRO))
+                        .aislamiento(contarTipo(pendientes, DisparadorAlerta.AISLAMIENTO_SOCIAL))
+                        .abigeato(contarTipo(pendientes, DisparadorAlerta.ABIGEATO))
                         .build())
                 // La lista trae también las que están por abrir; el indicador cuenta solo las abiertas.
                 .ventanasAbiertas(VentanasAbiertas.builder()
-                        .total(ventanas.stream().filter(v -> ACTIVA.equals(v.getVentana().getEstado())).count())
-                        .porVencer(DashboardDatos.porVencer(ventanas, umbrales))
+                        .total(todas.stream().filter(v -> ACTIVA.equals(v.getVentana().getEstado())).count())
+                        .porVencer(DashboardDatos.porVencer(todas, umbrales))
                         .perdidasUltimos30Dias(ventanasPerdidas(generadas, ahora))
                         .build())
                 .bajoObservacion(BajoObservacion.builder()
                         .total(aRevisar.size())
                         .enfermos(aRevisar.stream().filter(a -> a.estadoSalud() == TipoEstadoSalud.ENFERMO).count())
+                        .ids(aRevisar.stream().map(AnimalDashboard::id).toList())
                         .build())
                 .cobertura(cobertura(animales, umbrales, ahora))
-                .cola(cola(animales, pendientes, ventanasPorAlerta, porId, umbrales, ahora))
+                .cola(cola(pendientes, ventanasPorAlerta, porInseminar, porId, umbrales))
                 .ventanas(ventanas)
+                .porInseminar(porInseminar)
                 .embudo(DashboardDatos.embudo(animales, umbrales, ahora))
                 .tendencia(tendencia(generadas, ahora))
                 .umbrales(umbrales)
                 .build();
     }
 
+    /** Un animal del filtro cuya inseminación tampoco se cargó por otro lado (su ficha u otra alerta). */
+    private static boolean faltaInseminar(AnimalDashboard animal) {
+        return animal != null && animal.estadoReproductivo() != TipoReproductivo.INSEMINADA
+                && animal.estadoReproductivo() != TipoReproductivo.GESTANTE;
+    }
+
     // ── Cola de atención ─────────────────────────────────────────────────────
 
     /**
-     * Las alertas pendientes, más una entrada por cada animal sin caravana o cuya caravana no transmite hace más del
-     * umbral (si no tiene ya una alerta), de la más urgente a la menos.
+     * Las alertas pendientes y los celos confirmados que falta inseminar, de lo más urgente a lo menos. De los
+     * confirmados, solo los que tienen la ventana abierta: antes no hay nada para hacer. Las caravanas que no transmiten
+     * no son alertas: van en la cobertura.
      */
-    static List<ItemCola> cola(List<AnimalDashboard> animales, List<AlertaResponse> pendientes,
-            Map<Long, VentanaInseminacionResponse> ventanasPorAlerta, Map<Long, AnimalDashboard> porId,
-            UmbralesDashboardResponse umbrales, LocalDateTime ahora) {
+    static List<ItemCola> cola(List<AlertaResponse> pendientes,
+            Map<Long, VentanaInseminacionResponse> ventanasPorAlerta, List<VentanaAlertaResponse> porInseminar,
+            Map<Long, AnimalDashboard> porId, UmbralesDashboardResponse umbrales) {
         List<ItemCola> items = new ArrayList<>();
         for (AlertaResponse alerta : pendientes) {
             items.add(ItemCola.builder()
@@ -111,25 +128,11 @@ public final class CentroMandoCalculadora {
                     .ventana(ventanasPorAlerta.get(alerta.getId()))
                     .build());
         }
-
-        Set<Long> conAlerta = pendientes.stream().map(AlertaResponse::getAnimalId).collect(Collectors.toSet());
-        for (AnimalDashboard animal : animales) {
-            boolean silenciosa = !animal.tieneCaravana() || (animal.ultimaSenial() != null
-                    && DashboardDatos.horasDesde(animal.ultimaSenial(), ahora) > umbrales.getHorasSinSenial());
-            if (silenciosa && !conAlerta.contains(animal.id())) {
-                items.add(ItemCola.builder()
-                        .alerta(AlertaResponse.builder()
-                                .id(-animal.id())
-                                .animalId(animal.id())
-                                .tipo(TIPO_CARAVANA)
-                                .estado(EstadoAlerta.PENDIENTE)
-                                .tsGeneracion(animal.ultimaSenial() != null ? animal.ultimaSenial()
-                                        : animal.fechaAlta() != null ? animal.fechaAlta().atStartOfDay() : null)
-                                .build())
-                        .animal(DashboardDatos.resumen(animal))
-                        .build());
-            }
-        }
+        porInseminar.stream()
+                .filter(v -> ACTIVA.equals(v.getVentana().getEstado()))
+                .map(v -> ItemCola.builder().alerta(v.getAlerta()).animal(v.getAnimal()).ventana(v.getVentana())
+                        .build())
+                .forEach(items::add);
 
         return items.stream()
                 .sorted(POR_URGENCIA)
@@ -159,7 +162,7 @@ public final class CentroMandoCalculadora {
         return DisparadorAlerta.FUERA_DE_PERIMETRO.name().equals(tipo) ? GRUPO_PERIMETRO : GRUPO_RESTO;
     }
 
-    /** ALTA primero; sin severidad (la caravana que no transmite) cuenta como BAJA. */
+    /** ALTA primero; sin severidad cuenta como BAJA. */
     private static int severidad(AlertaResponse alerta) {
         return "ALTA".equals(alerta.getSeveridad()) ? 0 : "MEDIA".equals(alerta.getSeveridad()) ? 1 : 2;
     }
@@ -177,17 +180,23 @@ public final class CentroMandoCalculadora {
 
     static Cobertura cobertura(List<AnimalDashboard> animales, UmbralesDashboardResponse umbrales,
             LocalDateTime ahora) {
-        long ok = 0, calibrando = 0, sinSenial = 0, bateriaBaja = 0, sinCaravana = 0;
+        long ok = 0;
+        List<Long> calibrando = new ArrayList<>();
+        List<Long> sinSenial = new ArrayList<>();
+        List<Long> bateriaBaja = new ArrayList<>();
+        List<Long> sinCaravana = new ArrayList<>();
         for (AnimalDashboard a : animales) {
+            // Transmitía y dejó de hacerlo: hay que revisarla aunque esté calibrando.
+            boolean callada = a.ultimaSenial() != null
+                    && DashboardDatos.horasDesde(a.ultimaSenial(), ahora) > umbrales.getHorasSinSenial();
             if (!a.tieneCaravana()) {
-                sinCaravana++;
-            } else if (a.enCalibracion()) {
-                calibrando++;
-            } else if (a.ultimaSenial() == null
-                    || DashboardDatos.horasDesde(a.ultimaSenial(), ahora) > umbrales.getHorasSinSenial()) {
-                sinSenial++;
+                sinCaravana.add(a.id());
+            } else if (a.enCalibracion() && !callada) {
+                calibrando.add(a.id());
+            } else if (a.ultimaSenial() == null || callada) {
+                sinSenial.add(a.id());
             } else if (a.bateria() != null && a.bateria() <= umbrales.getBateriaBajaPorcentaje()) {
-                bateriaBaja++;
+                bateriaBaja.add(a.id());
             } else {
                 ok++;
             }
@@ -196,10 +205,14 @@ public final class CentroMandoCalculadora {
         return Cobertura.builder()
                 .total(total)
                 .ok(ok)
-                .calibrando(calibrando)
-                .sinSenial(sinSenial)
-                .bateriaBaja(bateriaBaja)
-                .sinCaravana(sinCaravana)
+                .calibrando(calibrando.size())
+                .sinSenial(sinSenial.size())
+                .bateriaBaja(bateriaBaja.size())
+                .sinCaravana(sinCaravana.size())
+                .idsCalibrando(calibrando)
+                .idsSinSenial(sinSenial)
+                .idsBateriaBaja(bateriaBaja)
+                .idsSinCaravana(sinCaravana)
                 .porcentaje(total == 0 ? 0 : (int) Math.round(100.0 * ok / total))
                 .build();
     }

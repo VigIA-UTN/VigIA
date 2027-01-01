@@ -2,21 +2,14 @@
 *::before,
 *::after {
   box-sizing: border-box;
-  cursor: default;
-  user-select: none;
 }
 
-a,
+/* El texto se puede copiar (caravanas, coordenadas); los controles no se seleccionan al tocarlos rápido. */
 button,
 [role="button"],
-label,
-input,
-textarea,
-select,
-[type="checkbox"],
-[type="radio"] {
-  cursor: auto;
-  user-select: auto;
+summary,
+label {
+  user-select: none;
 }
 
 a {
@@ -24,7 +17,8 @@ a {
 }
 
 button,
-[role="button"] {
+[role="button"],
+summary {
   cursor: pointer;
 }
 
@@ -63,6 +57,8 @@ body {
 .app-scroll {
   min-height: 0;
   overflow-y: auto;
+  /* Al llegar con Tab, el contorno de foco no queda cortado en el borde */
+  scroll-padding: 8px;
   scrollbar-gutter: stable;
 }
 
@@ -132,6 +128,13 @@ body {
   display: block;
 }
 
+/* El alto con el logo ya cargado: al llegar la imagen no empuja la página */
+@media (min-width: 1200px) {
+  .navbar {
+    min-height: 61px;
+  }
+}
+
 /* El navbar de escritorio arranca en 1200 px (xl): con menos, los links quedan debajo del selector de
    establecimiento y de "Mi Perfil" (los dos posicionados aparte), así que va el menú hamburguesa. Hasta 1700 px los
    links van compactos; hasta 1440 px, además, el selector angosto y "Mi Perfil" y "Salir" solo con el ícono. */
@@ -155,9 +158,15 @@ body {
     padding: 0 0.25rem !important;
   }
 
+  #navbarScroll .nav-link {
+    font-size: 0.875rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
   #navbar-establecimiento-selector {
-    max-width: 150px !important;
-    text-overflow: ellipsis;
+    max-width: 140px !important;
+    margin-left: -12px;
   }
 
   /* Oculto a la vista, no a los lectores de pantalla. */
@@ -171,17 +180,11 @@ body {
   }
 }
 
-/* El productor tiene tres links a la izquierda del logo: en el ancho mínimo no entran sin achicar un poco más. */
+/* El productor tiene cuatro links a la izquierda del logo: en el ancho mínimo el selector se achica un poco más. */
 @media (min-width: 1200px) and (max-width: 1279.98px) {
-  #navbarScroll .nav-link {
-    font-size: 0.84rem;
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
-  }
-
   #navbar-establecimiento-selector {
     min-width: 0 !important;
-    max-width: 130px !important;
+    max-width: 112px !important;
   }
 }
 
@@ -233,8 +236,6 @@ body {
   vertical-align: middle;
   color: #374151;
   font-size: 0.95rem;
-  user-select: none;
-  cursor: default;
 }
 
 .vigia-page-container {
@@ -276,8 +277,10 @@ body {
     border: none;
     cursor: pointer;
     padding: 10px 14px;
+    min-height: 44px;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 5px;
     z-index: 50;
     position: relative;
@@ -313,11 +316,15 @@ body {
     display: flex;
     flex-direction: column;
     /* La sombra solo con el drawer abierto: cerrado (translateX(-100%)) su difuminado asomaba en el borde izquierdo */
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.3s;
     box-shadow: none;
+    /* Cerrado no recibe el foco del teclado; se oculta recién cuando terminó de salir */
+    visibility: hidden;
 }
 
 .mobile-drawer.open {
+    visibility: visible;
+    transition-delay: 0s;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
 }
 
@@ -333,14 +340,16 @@ body {
     background: #1E3A5F;
 }
 
-/* Botón cerrar (✕) */
+/* Botón cerrar */
 .mobile-drawer-close {
     background: none;
     border: none;
     color: rgba(255, 255, 255, 0.7);
     font-size: 1.2rem;
     cursor: pointer;
-    padding: 4px 8px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border-radius: 6px;
     transition: color 0.15s, background 0.15s;
     line-height: 1;
@@ -371,14 +380,50 @@ body {
     padding: 14px 24px;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
-    border-left: 3px solid transparent;
+    display: block;
+    text-decoration: none;
     width: 100%;
 }
 
 .mobile-drawer-link:hover {
     background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
-    border-left-color: #3B8D99;
+}
+
+/* Página actual */
+.mobile-drawer-link.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.navbar .nav-link.active {
+    text-decoration: underline;
+    text-decoration-color: #94C11E;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+}
+
+/* Primer Tab de la página: se ve solo con el foco */
+.saltar-contenido {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 1100;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #fff;
+    color: #1E3A5F;
+    font-weight: 600;
+    outline: 2px solid #1E3A5F;
+}
+
+.saltar-contenido:not(:focus) {
+    clip-path: inset(50%);
+}
+
+#contenido:focus {
+    outline: none;
 }
 
 /* Footer del drawer */
@@ -393,9 +438,21 @@ body {
 
 /* En el drawer el selector ocupa todo el ancho, igual que Mi Perfil / Cerrar sesión (pisa el maxWidth inline
    que usa el navbar de escritorio). */
-.mobile-drawer-footer #navbar-establecimiento-selector {
+#drawer-establecimiento-selector {
     max-width: none !important;
     width: 100%;
+}
+
+/* Foco del teclado sobre el azul. Con !important porque los .btn de Bootstrap quitan el contorno. */
+:is(.navbar, .mobile-drawer) :focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px;
+}
+
+/* El rojo de Bootstrap sobre el azul del menú no llega a leerse */
+.mobile-drawer-footer .btn-outline-danger {
+    --bs-btn-color: #FFA8A8;
+    --bs-btn-border-color: #FFA8A8;
 }
 
 /* Botón Salir en la Navbar */
@@ -408,6 +465,189 @@ body {
     border-color: rgba(220, 53, 69, 0.5) !important;
     color: #fff !important;
 }
+/* ── Panel lateral sobre la página (AlertDetailSidebar, IntervencionFormPanel). Teclado: hooks/usePanelLateral ── */
+.panel-lateral {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #FAFAFA;
+  border: 1px solid #CBD5E1;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -4px 0 16px rgba(30, 58, 95, 0.2);
+  outline: none;
+  animation: panel-lateral-entra 0.3s ease-out;
+}
+
+.panel-lateral.cerrando {
+  animation: panel-lateral-sale 0.28s ease-in forwards;
+}
+
+.panel-lateral > * {
+  flex-shrink: 0;
+}
+
+.panel-lateral > .panel-lateral-cuerpo {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 44 px para tocar, sin correr el ícono ni separar las líneas */
+.panel-lateral-cerrar {
+  width: 44px;
+  height: 44px;
+  margin: -10px 0 -10px -12px;
+}
+
+.panel-lateral-ficha {
+  min-height: 44px;
+  margin-bottom: -8px;
+}
+
+/* El borde de Bootstrap casi no se ve sobre blanco, menos al sol */
+.panel-lateral :is(.form-control, .form-select) {
+  border: 1px solid #8292A8;
+}
+
+.panel-lateral :is(.form-control, .form-select):focus {
+  border-color: #1E3A5F;
+  box-shadow: 0 0 0 2px #1E3A5F;
+}
+
+/* Mientras se guarda, los botones conservan el foco: no van `disabled` */
+.btn[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* Pantalla baja o con mucho zoom: encabezado y botones fijos no dejan lugar para leer, así que se desplaza todo; los
+   botones quedan a mano mientras entren. */
+@media (min-height: 520.02px) and (max-height: 700px) {
+  .panel-lateral-pie {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+}
+
+@media (max-height: 700px) {
+  .panel-lateral {
+    overflow-y: auto;
+  }
+
+  .panel-lateral > .panel-lateral-cuerpo {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Tapa la página mientras hay un panel: detrás no se toca nada, y tocarlo cierra el panel. */
+.panel-lateral-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.4);
+  animation: panel-lateral-fondo 0.2s ease-out;
+}
+
+.panel-lateral-fondo.cerrando {
+  animation: panel-lateral-fondo 0.28s ease-in reverse forwards;
+}
+
+@keyframes panel-lateral-fondo {
+  from { opacity: 0; }
+}
+
+/* Barra de la ventana de inseminación, con la marca de la hora actual */
+.panel-lateral-barra {
+  height: 34px;
+}
+
+.panel-lateral-barra > * {
+  position: absolute;
+}
+
+.panel-lateral-ahora {
+  top: -3px;
+  padding-top: 18px;
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #1E3A5F;
+}
+
+.panel-lateral-ahora::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #1E3A5F;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 767.98px), (pointer: coarse) {
+  .panel-lateral :is(.btn, .form-select, input.form-control) {
+    min-height: 44px;
+  }
+
+  .panel-lateral-btn {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-lateral,
+  .panel-lateral.cerrando,
+  .panel-lateral-fondo,
+  .panel-lateral-fondo.cerrando {
+    animation: none;
+  }
+
+  :is(.navbar, .mobile-drawer) *,
+  .mobile-drawer {
+    transition: none !important;
+  }
+
+  .brand-trapezoid:hover {
+    transform: none;
+  }
+}
+
+@keyframes panel-lateral-entra {
+  from { opacity: 0; transform: translateX(20px); }
+}
+
+@keyframes panel-lateral-sale {
+  to { opacity: 0; transform: translateX(20px); }
+}
+
+/* Aviso de que una acción salió bien (showAviso). Abajo a la izquierda para no tapar los botones de un panel lateral. */
+.aviso-zona {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 2000;
+}
+
+@media (max-width: 767.98px) {
+  .aviso-zona {
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    bottom: auto;
+  }
+}
+
 /* ── Undo toast (snackbar estilo Gmail, compartido entre páginas) ── */
 .undo-toast-container {
     position: fixed;
@@ -451,7 +691,7 @@ body {
   --bs-btn-hover-color: #fff;
   --bs-btn-hover-bg: #1E3A5F;
   --bs-btn-hover-border-color: #1E3A5F;
-  --bs-btn-focus-shadow-rgb: 30, 58, 95;
+  --bs-btn-focus-box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1E3A5F; /* blanco y azul: se ve sobre fondo claro y sobre los modales azules */
   --bs-btn-active-color: #fff;
   --bs-btn-active-bg: #132a47;
   --bs-btn-active-border-color: #132a47;
@@ -477,7 +717,7 @@ body {
   --bs-btn-hover-color: #1E3A5F;
   --bs-btn-hover-bg: #82B70C;
   --bs-btn-hover-border-color: #82B70C;
-  --bs-btn-focus-shadow-rgb: 148, 193, 30;
+  --bs-btn-focus-box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1E3A5F; /* blanco y azul: se ve sobre fondo claro y sobre los modales azules */
   --bs-btn-active-color: #1E3A5F;
   --bs-btn-active-bg: #82B70C;
   --bs-btn-active-border-color: #82B70C;
@@ -655,6 +895,7 @@ body {
   display: flex;
   align-items: center;
   width: 100%;
+  min-height: 32px;
   padding: 0;
   border: none;
   background: none;
@@ -687,7 +928,7 @@ th.text-center .th-orden {
 .estado-badge {
   display: inline-block;
   min-width: 80px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -703,7 +944,7 @@ th.text-center .th-orden {
   padding: 0.35em 0.75em;
   border: 1px solid currentColor;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
 }
 
@@ -718,6 +959,6 @@ th.text-center .th-orden {
   display: inline-block;
   padding: 6px 12px;
   border-radius: 20px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }

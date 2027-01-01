@@ -105,7 +105,7 @@ test.describe('RNF06 - Compatibilidad de los flujos críticos', () => {
 
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.locator('.dashboard-page')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Requiere atención hoy' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hoy', exact: true })).toBeVisible();
     await evidencia(page, testInfo, 'RNF06-01-login');
   });
 
@@ -193,7 +193,7 @@ test.describe('RNF06 - Compatibilidad de los flujos críticos', () => {
     await expect(page).toHaveURL(/\/dashboard/);
 
     await expect(page.locator('#dash-tab-mando')).toHaveClass(/dash-tab-active/);
-    await expect(page.getByRole('heading', { name: 'Requiere atención hoy' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hoy', exact: true })).toBeVisible();
     await expect(page.locator('.dash-kpi-chip', { hasText: 'Alertas pendientes' })).toBeVisible();
     await evidencia(page, testInfo, 'RNF06-05a-centro-de-mando');
 
@@ -203,7 +203,7 @@ test.describe('RNF06 - Compatibilidad de los flujos críticos', () => {
     await evidencia(page, testInfo, 'RNF06-05b-salud-reproduccion');
 
     await page.locator('#dash-tab-ejecutivo').click();
-    await expect(page.getByRole('heading', { name: 'Resumen del establecimiento' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Por lote y equipo', exact: true })).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: 'Rodeo B1' })).toBeVisible();
     await evidencia(page, testInfo, 'RNF06-05c-resumen-ejecutivo');
   });

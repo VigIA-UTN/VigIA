@@ -19,6 +19,15 @@ describe('mensajeDeError', () => {
     expect(mensajeDeError(conRespuesta({}), 'Error al guardar.')).toBe('Error al guardar.');
   });
 
+  it('sin respuesta del servidor dice que es la conexión', () => {
+    expect(mensajeDeError({ isAxiosError: true, code: 'ERR_NETWORK' }, 'Error al guardar.')).toMatch(/^Sin conexión/);
+  });
+
+  it('no muestra el texto técnico de un 500', () => {
+    const error = { response: { status: 500, data: { message: 'Error interno del servidor' } } };
+    expect(mensajeDeError(error, 'Error al guardar.')).toBe('Error al guardar.');
+  });
+
   it('no muestra la página HTML de un proxy', () => {
     expect(mensajeDeError(conRespuesta('<html><h1>502 Bad Gateway</h1></html>'), 'Error al guardar.')).toBe('Error al guardar.');
   });

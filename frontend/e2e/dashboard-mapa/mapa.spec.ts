@@ -197,7 +197,7 @@ test.describe('H0013 - Alertas activas en el mapa (UI)', () => {
     await page.getByText(`#${animal.idCaravanaOficial} en estado CRITICO`).click();
 
     await expect(page.getByText('Ventana de inseminación')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Confirmar celo e inseminación/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Confirmar celo y cargar inseminación/i })).toBeVisible();
   });
 
   test('H0013-10 - El panel indica el tiempo fuera del perímetro', async ({ page, request }) => {

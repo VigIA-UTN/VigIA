@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** Un celo pendiente con su ventana de inseminación, para las listas del Dashboard. */
+/** Un celo con su ventana de inseminación, para las listas del Dashboard. */
 @Data
 @Builder
 @NoArgsConstructor

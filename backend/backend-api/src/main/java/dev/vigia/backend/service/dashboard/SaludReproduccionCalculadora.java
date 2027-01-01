@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +85,8 @@ public final class SaludReproduccionCalculadora {
                 .indicadores(Indicadores.builder()
                         .diasAbiertosPromedio(embudo.getDiasAbiertosPromedio())
                         .vacasAbiertas(embudo.getVacasAbiertas())
+                        .idsVacasAbiertas(animales.stream().filter(a -> DashboardDatos.estaAbierta(a, ahora))
+                                .map(AnimalDashboard::id).toList())
                         .saludSinAtender(saludSinAtender.stream()
                                 .filter(a -> DashboardDatos.horasDesde(a.getAlerta().getTsGeneracion(), ahora)
                                         > umbrales.getHorasSaludSinAtender())
@@ -91,6 +94,8 @@ public final class SaludReproduccionCalculadora {
                         .celosSinAtender(ventanas.size())
                         .celosPorVencer(DashboardDatos.porVencer(ventanas, umbrales))
                         .animalesEnCalibracion(animales.stream().filter(AnimalDashboard::enCalibracion).count())
+                        .idsEnCalibracion(animales.stream().filter(AnimalDashboard::enCalibracion)
+                                .map(AnimalDashboard::id).toList())
                         .build())
                 .ventanas(ventanas)
                 .embudo(embudo(animales, embudo, anestros, umbrales, ahora))
@@ -201,7 +206,7 @@ public final class SaludReproduccionCalculadora {
                         .map(e -> DiaPartos.builder().fecha(e.getKey()).animales(resumenes(e.getValue())).build())
                         .toList())
                 .gestantesSinFecha(gestantes.size() - conFecha.size())
-                .vencidos(conFecha.stream().filter(a -> parto(a, umbrales).isBefore(hoy)).count())
+                .vencidos(resumenes(conFecha.stream().filter(a -> parto(a, umbrales).isBefore(hoy)).toList()))
                 .totalGestantes(gestantes.size())
                 .build();
     }
@@ -230,10 +235,16 @@ public final class SaludReproduccionCalculadora {
                 .reproductivos(reproductivos.size())
                 .celosDetectados(celos.size())
                 .celosAtendidos(celos.stream().filter(g -> g.estado() == EstadoAlerta.CONFIRMADA).count())
+                .celosDescartados(celos.stream().filter(g -> g.estado() == EstadoAlerta.DESCARTADA).count())
                 .ventanasPerdidas(celos.stream().filter(DashboardDatos::ventanaPerdida).count())
+                .idsVentanasPerdidas(celos.stream().filter(DashboardDatos::ventanaPerdida)
+                        .map(AlertaGenerada::animalId).distinct().toList())
                 .inseminadas(inseminadas.size())
                 .gestantes(inseminadas.stream()
                         .filter(a -> a.estadoReproductivo() == TipoReproductivo.GESTANTE)
+                        .count())
+                .inseminadasSinDiagnostico(inseminadas.stream()
+                        .filter(a -> a.estadoReproductivo() == TipoReproductivo.INSEMINADA)
                         .count())
                 .build();
     }
@@ -258,18 +269,21 @@ public final class SaludReproduccionCalculadora {
                 .toList();
 
         Map<String, Long> porLote = new LinkedHashMap<>();
+        Map<String, Long> idPorLote = new HashMap<>();
         delPeriodo.stream()
                 .filter(g -> g.disparador() == DisparadorAlerta.FUERA_DE_PERIMETRO)
                 .forEach(g -> {
                     AnimalDashboard animal = porId.get(g.animalId());
                     String lote = animal != null && animal.rodeoNombre() != null ? animal.rodeoNombre() : SIN_LOTE;
                     porLote.merge(lote, 1L, Long::sum);
+                    idPorLote.putIfAbsent(lote, animal != null ? animal.rodeoId() : null);
                 });
         List<LoteSalidas> lotes = porLote.entrySet().stream()
                 .filter(e -> e.getValue() >= MIN_REINCIDENCIA)
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                 .limit(MAX_LOTES_REINCIDENTES)
-                .map(e -> LoteSalidas.builder().nombre(e.getKey()).salidas(e.getValue()).build())
+                .map(e -> LoteSalidas.builder().id(idPorLote.get(e.getKey())).nombre(e.getKey())
+                        .salidas(e.getValue()).build())
                 .toList();
 
         return Reincidencia.builder().animales(animales).lotes(lotes).build();

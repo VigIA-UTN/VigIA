@@ -77,6 +77,10 @@ public class Alerta {
     @Column(name = "motivo_descarte")
     private String motivoDescarte;
 
+    /** Nota de quien la confirmó. La de un descarte es motivoDescarte. */
+    @Column(name = "nota_confirmacion")
+    private String notaConfirmacion;
+
     @Column(name = "ventana_inicio_ins")
     private LocalDateTime ventanaInicioIns;
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from 'react-bootstrap';
 import type { DiagnosticoResponse } from '../api/diagnosticoApi';
 import { crearDiagnostico, getDiagnosticos, mensajeErrorDiagnostico } from '../api/diagnosticoApi';
@@ -9,9 +9,13 @@ interface DiagnosticoSectionProps {
   animalId: number;
   /** Mostrar el formulario de carga (solo rol VETERINARIO). Los diagnósticos de la alerta siempre se muestran. */
   showForm: boolean;
+  /** El formulario recién apareció por lo que hizo el usuario: recibe el foco. */
+  enfocar?: boolean;
+  onRegistrado?: () => void;
 }
 
-export default function DiagnosticoSection({ alertaId, animalId, showForm }: DiagnosticoSectionProps) {
+export default function DiagnosticoSection({ alertaId, animalId, showForm, enfocar, onRegistrado }: DiagnosticoSectionProps) {
+  const idError = useId();
   const [diag, setDiag] = useState('');
   const [trat, setTrat] = useState('');
   const [error, setError] = useState(false);
@@ -21,6 +25,7 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
   const [historial, setHistorial] = useState<DiagnosticoResponse[]>([]);
   const [loadingHistorial, setLoadingHistorial] = useState(true);
   const [errorHistorial, setErrorHistorial] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -41,7 +46,7 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
     return () => {
       isMounted = false;
     };
-  }, [animalId, alertaId]);
+  }, [animalId, alertaId, intento]);
 
   const handleSubmit = async () => {
     if (!diag.trim()) {
@@ -56,6 +61,7 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
       setDiag('');
       setTrat('');
       setError(false);
+      onRegistrado?.();
     } catch (err) {
       setErrorEnvio(mensajeErrorDiagnostico(err));
     } finally {
@@ -67,22 +73,25 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
     <>
       {showForm && (
         <div>
-          <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+          <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
             Cargar diagnóstico
-          </h6>
+          </h3>
           <div className="card border-0 shadow-sm rounded-4">
             <div className="card-body d-flex flex-column gap-3">
               <label className="d-flex flex-column gap-2">
                 <span style={{ fontSize: '0.85rem', color: '#5A6670' }}>Diagnóstico</span>
                 <textarea
-                  className="form-control rounded-4 diag-input"
+                  className="form-control rounded-3"
+                  autoFocus={enfocar}
+                  aria-invalid={error}
+                  aria-describedby={error ? idError : undefined}
                   rows={2}
                   maxLength={200}
                   value={diag}
                   onChange={(e) => { setDiag(e.target.value); setError(false); }}
-                  style={{ resize: 'none', borderColor: error ? '#FB5151' : undefined, borderWidth: error ? 2 : undefined }}
+                  style={{ resize: 'none', borderColor: error ? '#D50000' : undefined, borderWidth: error ? 2 : undefined }}
                 />
-                {error && <span style={{ color: '#D50000', fontSize: '0.85rem' }}>Ingresá el diagnóstico.</span>}
+                {error && <span id={idError} role="alert" style={{ color: '#D50000', fontSize: '0.85rem' }}>Ingresá el diagnóstico.</span>}
               </label>
               <label className="d-flex flex-column gap-2">
                 <span className="d-flex justify-content-between" style={{ fontSize: '0.85rem', color: '#5A6670' }}>
@@ -90,7 +99,7 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
                   <span>{trat.length}/500</span>
                 </span>
                 <textarea
-                  className="form-control rounded-4 diag-input"
+                  className="form-control rounded-3"
                   rows={3}
                   maxLength={500}
                   value={trat}
@@ -109,9 +118,9 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
 
       <div>
         <div className="d-flex justify-content-between align-items-baseline mb-3">
-          <h6 className="fw-bold m-0 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+          <h3 className="h6 fw-bold m-0 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
             Diagnósticos de esta alerta
-          </h6>
+          </h3>
         </div>
         {loadingHistorial ? (
           <div className="d-flex align-items-center gap-2 text-muted">
@@ -120,10 +129,11 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
           </div>
         ) : errorHistorial ? (
           <div className="card border-0 shadow-sm rounded-4">
-            <div className="card-body">
-              <p className="m-0" style={{ fontSize: '0.95rem', color: '#D50000' }}>
+            <div className="card-body d-flex align-items-center justify-content-between gap-3" role="alert">
+              <p className="m-0" style={{ fontSize: '0.95rem', color: '#B00000' }}>
                 No se pudo cargar el historial clínico.
               </p>
+              <Button variant="vigia-outline" size="sm" className="panel-lateral-btn" onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>
             </div>
           </div>
         ) : historial.length === 0 ? (
@@ -148,19 +158,6 @@ export default function DiagnosticoSection({ alertaId, animalId, showForm }: Dia
           </div>
         )}
       </div>
-
-      <style>{`
-        .diag-input {
-          border: 1px solid #1E3A5F;
-          box-shadow: none;
-        }
-        .diag-input:focus {
-          outline: none;
-          box-shadow: none;
-          border-color: #94C11E;
-          border-width: 2px;
-        }
-      `}</style>
     </>
   );
 }

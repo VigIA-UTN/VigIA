@@ -18,6 +18,8 @@ public class AlertaResponse {
     private Long animalId;
     /** Caravana oficial del animal: lo que se muestra como "#…". animalId es la clave interna (rutas). */
     private String animalIdentificador;
+    /** Nombre del animal, si tiene: se muestra antes que la caravana. */
+    private String animalAlias;
     private LocalDateTime tsGeneracion;
     private LocalDateTime tsConfirmacion;
     private Double latitud;

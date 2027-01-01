@@ -140,7 +140,7 @@ class DashboardSaludReproduccionIT extends MapaDashboardItBase {
         assertThat(LocalDate.parse(semanas.get(0).get("desde").asText())).isEqualTo(hoy);
         assertThat(animales(semanas.get(1).get("animales"))).as("semana 2").containsExactly("A-101");
         assertThat(animales(semanas.get(11).get("animales"))).as("semana 12").containsExactly("A-103");
-        assertThat(partos.get("vencidos").asLong()).as("parto esperado ya pasado").isEqualTo(1);
+        assertThat(partos.get("vencidos")).as("parto esperado ya pasado").hasSize(1);
         assertThat(partos.get("totalGestantes").asLong()).isEqualTo(6);
 
         // A-104 toma la fecha de su inseminación del historial; solo A-190 no tiene ninguna.
@@ -167,7 +167,7 @@ class DashboardSaludReproduccionIT extends MapaDashboardItBase {
         assertThat(treinta.get("reproductivos").asLong()).isEqualTo(6);
         assertThat(treinta.get("celosDetectados").asLong()).isEqualTo(4);
         assertThat(treinta.get("celosAtendidos").asLong()).isEqualTo(1);
-        assertThat(treinta.get("ventanasPerdidas").asLong()).isEqualTo(1);
+        assertThat(treinta.get("ventanasPerdidas").asLong()).as("la archivada y la confirmada que nadie inseminó").isEqualTo(2);
         assertThat(treinta.get("inseminadas").asLong()).isEqualTo(2);
         assertThat(treinta.get("gestantes").asLong()).isEqualTo(1);
 

@@ -272,6 +272,7 @@ public class SseAlertaPublisher {
                 .id(id)
                 .animalId(animalId)
                 .animalIdentificador(animal != null ? animal.getIdCaravanaOficial() : null)
+                .animalAlias(animal != null ? animal.getAlias() : null)
                 .tipo(disparador != null ? disparador.name() : subtipo)
                 .subtipo(subtipo)
                 .severidad(severidad)

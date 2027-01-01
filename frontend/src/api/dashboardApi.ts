@@ -10,7 +10,7 @@ export interface AnimalResumen {
   rodeoLoteNombre: string | null;
 }
 
-/** Un celo pendiente con su ventana de inseminación. */
+/** Un celo con su ventana de inseminación. */
 export interface VentanaAlerta {
   alerta: AlertaResponse;
   animal: AnimalResumen | null;
@@ -38,11 +38,13 @@ export interface TendenciaResponse {
   datos: Record<TipoTendencia, number[]>;
 }
 
-/** Pestaña "Centro de mando" (H0043), calculada en el backend. */
+/** Pestaña "Hoy" (H0043), calculada en el backend. */
 export interface CentroMandoResponse {
-  alertasPendientes: { total: number; celo: number; salud: number; perimetro: number };
+  /** `celo` no incluye los anestros. */
+  alertasPendientes: { total: number; celo: number; anestro: number; salud: number; perimetro: number; aislamiento: number; abigeato: number };
   ventanasAbiertas: { total: number; porVencer: number; perdidasUltimos30Dias: number };
-  bajoObservacion: { total: number; enfermos: number };
+  /** Los `ids` son los animales de cada indicador, para abrir su lista. */
+  bajoObservacion: { total: number; enfermos: number; ids: number[] };
   cobertura: {
     total: number;
     ok: number;
@@ -51,11 +53,17 @@ export interface CentroMandoResponse {
     bateriaBaja: number;
     sinCaravana: number;
     porcentaje: number;
+    idsCalibrando: number[];
+    idsSinSenial: number[];
+    idsBateriaBaja: number[];
+    idsSinCaravana: number[];
   };
-  /** Ya ordenada por urgencia y recortada. Las caravanas sin señal vienen con tipo `CARAVANA` e id negativo. */
+  /** Lo más urgente, ya ordenado y recortado: alertas pendientes y celos confirmados sin inseminar (`estado` CONFIRMADA). */
   cola: { alerta: AlertaResponse; animal: AnimalResumen | null; ventana: VentanaInseminacionResponse | null }[];
   /** Abiertas primero, cada grupo por tiempo restante. */
   ventanas: VentanaAlerta[];
+  /** Celos confirmados sin inseminación cargada, hasta que cierra su ventana. */
+  porInseminar: VentanaAlerta[];
   embudo: {
     totalReproductivos: number;
     /** Por estado reproductivo, en el orden del embudo (`SIN_ESTADO` si no tiene). */
@@ -83,10 +91,12 @@ export interface SaludReproduccionResponse {
   indicadores: {
     diasAbiertosPromedio: number;
     vacasAbiertas: number;
+    idsVacasAbiertas: number[];
     saludSinAtender: number;
     celosSinAtender: number;
     celosPorVencer: number;
     animalesEnCalibracion: number;
+    idsEnCalibracion: number[];
   };
   /** Abiertas primero, cada grupo por tiempo restante. */
   ventanas: VentanaAlerta[];
@@ -113,20 +123,28 @@ export interface SaludReproduccionResponse {
     /** Desde el lunes de esta semana y por un año; solo los días con partos. */
     porDia: { fecha: string; animales: AnimalResumen[] }[];
     gestantesSinFecha: number;
-    vencidos: number;
+    /** Con la fecha de parto esperada ya pasada. */
+    vencidos: AnimalResumen[];
     totalGestantes: number;
   };
   desempenyo: {
     reproductivos: number;
     celosDetectados: number;
+    /** Los confirmados. */
     celosAtendidos: number;
+    celosDescartados: number;
     ventanasPerdidas: number;
+    /** Sin repetir: pueden ser menos que las ventanas. */
+    idsVentanasPerdidas: number[];
     inseminadas: number;
     gestantes: number;
+    /** Siguen sin diagnóstico de preñez. */
+    inseminadasSinDiagnostico: number;
   };
   reincidencia: {
     animales: { animal: AnimalResumen | null; alertas: number }[];
-    lotes: { nombre: string; salidas: number }[];
+    /** `id` null: animales sin lote. */
+    lotes: { id: number | null; nombre: string; salidas: number }[];
   };
   ultimaIntervencion: {
     masReciente: {
@@ -153,7 +171,7 @@ export async function getSaludReproduccion(
   return response.data;
 }
 
-/** Pestaña "Resumen ejecutivo" (H0045), de todo el establecimiento, calculada en el backend. */
+/** Pestaña "Por lote y equipo" (H0045), de todo el establecimiento, calculada en el backend. */
 export interface ResumenEjecutivoResponse {
   periodoDias: number;
   /** Una fila por rodeo activo. */
@@ -179,6 +197,8 @@ export interface ResumenEjecutivoResponse {
     enCola: number;
     porcentajeAtendidas: number;
     porcentajeDescartadas: number;
+    /** Alertas del período sobre las que se calculan las atendidas. */
+    totalGeneradas: number;
     totalAtendidas: number;
     tiempoAtencion: { rango: string; alertas: number }[];
   };

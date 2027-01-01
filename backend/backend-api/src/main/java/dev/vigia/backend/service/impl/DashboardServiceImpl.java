@@ -107,11 +107,13 @@ public class DashboardServiceImpl implements DashboardService {
         List<AnimalDashboard> animales = animales(establecimientoId, rodeoId);
         Set<Long> ids = ids(animales);
         List<AlertaResponse> pendientes = pendientes(emailUsuario, establecimientoId, rodeoId, ids);
-        List<AlertaGenerada> generadas = generadas(establecimientoId, CentroMandoCalculadora.inicioTendencia(ahora),
+        List<AlertaGenerada> generadas = generadas(establecimientoId, CentroMandoCalculadora.inicioTendencia(ahora), ahora,
                 CentroMandoCalculadora.TIPOS_TENDENCIA, rodeoId, ids);
 
-        return CentroMandoCalculadora.calcular(animales, pendientes, ventanas(pendientes, ahora), generadas,
-                umbrales, ahora);
+        List<AlertaResponse> confirmados = alertaService.listarCelosSinIntervencion(establecimientoId, ahora);
+
+        return CentroMandoCalculadora.calcular(animales, pendientes, ventanas(pendientes, ahora), confirmados,
+                ventanas(confirmados, ahora), generadas, umbrales, ahora);
     }
 
     @Override
@@ -133,7 +135,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .filter(a -> DisparadorAlerta.CELO.name().equals(a.getTipo()) && !DashboardDatos.esCeloConVentana(a))
                 .map(AlertaResponse::getAnimalId)
                 .collect(Collectors.toSet());
-        List<AlertaGenerada> generadas = generadas(establecimientoId, ahora.minusDays(periodoDias),
+        List<AlertaGenerada> generadas = generadas(establecimientoId, ahora.minusDays(periodoDias), ahora,
                 EnumSet.allOf(DisparadorAlerta.class), rodeoId, ids);
 
         return SaludReproduccionCalculadora.calcular(animales, pendientes, anestros, ventanas(pendientes, ahora),
@@ -158,7 +160,7 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDateTime inicioPeriodo = ahora.minusDays(periodoDias);
         LocalDateTime inicioTendencia = CentroMandoCalculadora.inicioTendencia(ahora);
         List<AlertaGenerada> generadas = generadas(establecimientoId,
-                inicioPeriodo.isBefore(inicioTendencia) ? inicioPeriodo : inicioTendencia,
+                inicioPeriodo.isBefore(inicioTendencia) ? inicioPeriodo : inicioTendencia, ahora,
                 EnumSet.allOf(DisparadorAlerta.class), null, Set.of());
 
         return ResumenEjecutivoCalculadora.calcular(animales, rodeos, pendientes, generadas, periodoDias, umbrales,
@@ -243,25 +245,27 @@ public class DashboardServiceImpl implements DashboardService {
                 .toList();
     }
 
-    private List<AlertaGenerada> generadas(Long establecimientoId, LocalDateTime desde,
+    private List<AlertaGenerada> generadas(Long establecimientoId, LocalDateTime desde, LocalDateTime ahora,
             Collection<DisparadorAlerta> disparadores, Long rodeoId, Set<Long> idsAnimales) {
-        return alertaRepository.findGeneradasDesde(establecimientoId, desde, disparadores).stream()
+        return alertaRepository.findGeneradasDesde(establecimientoId, desde, disparadores, ahora).stream()
                 .map(fila -> new AlertaGenerada((Long) fila[0], (DisparadorAlerta) fila[1], (String) fila[2],
-                        (LocalDateTime) fila[3], (EstadoAlerta) fila[4], (LocalDateTime) fila[5]))
+                        (LocalDateTime) fila[3], (EstadoAlerta) fila[4], (LocalDateTime) fila[5],
+                        (Boolean) fila[6]))
                 .filter(g -> rodeoId == null || idsAnimales.contains(g.animalId()))
                 .toList();
     }
 
-    /** Ventana de cada celo pendiente que la tiene, en una consulta. */
-    private Map<Long, VentanaInseminacionResponse> ventanas(List<AlertaResponse> pendientes, LocalDateTime ahora) {
-        List<Long> celos = pendientes.stream()
+    /** Ventana de cada celo que la tiene, en una consulta. */
+    private Map<Long, VentanaInseminacionResponse> ventanas(List<AlertaResponse> alertas, LocalDateTime ahora) {
+        List<Long> celos = alertas.stream()
                 .filter(DashboardDatos::esCeloConVentana)
                 .map(AlertaResponse::getId)
                 .toList();
         Map<Long, VentanaInseminacionResponse> ventanas = new HashMap<>();
         if (!celos.isEmpty()) {
             for (Alerta alerta : alertaRepository.findAllById(celos)) {
-                ventanas.put(alerta.getId(), VentanaInseminacionCalculadora.calcular(alerta, ahora));
+                ventanas.put(alerta.getId(), VentanaInseminacionCalculadora.calcular(alerta, ahora,
+                        umbrales.getHorasVentanaPorVencer()));
             }
         }
         return ventanas;

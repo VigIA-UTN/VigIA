@@ -67,6 +67,8 @@ public class ResumenEjecutivoResponse {
         private int porcentajeAtendidas;
         /** Descartadas sobre las atendidas, redondeado. */
         private int porcentajeDescartadas;
+        /** Generadas en el período, sin los anestros que se cerraron solos: con 0 no hay porcentaje de atendidas. */
+        private long totalGeneradas;
         private long totalAtendidas;
         /** Desde que se generó hasta que se resolvió: menos de 6 h, 6 a 24 h, 1 a 3 días y más de 3 días. */
         private List<RangoAtencion> tiempoAtencion;

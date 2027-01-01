@@ -51,9 +51,13 @@ public final class DashboardDatos {
             Sexo sexo) {
     }
 
-    /** Una alerta generada en el período que se analiza, en cualquier estado; tsConfirmacion si se resolvió. */
+    /**
+     * Una alerta generada en el período que se analiza, en cualquier estado; tsConfirmacion si se resolvió.
+     *
+     * @param sinInseminar se confirmó, pero su ventana cerró sin que se cargara la inseminación
+     */
     public record AlertaGenerada(Long animalId, DisparadorAlerta disparador, String tipo, LocalDateTime tsGeneracion,
-            EstadoAlerta estado, LocalDateTime tsConfirmacion) {
+            EstadoAlerta estado, LocalDateTime tsConfirmacion, boolean sinInseminar) {
     }
 
     /** La última intervención registrada sobre un animal. */
@@ -69,17 +73,29 @@ public final class DashboardDatos {
                 && !animal.fechaNacimiento().plusYears(1).isAfter(ahora.toLocalDate());
     }
 
+    /** Vaca todavía no preñada con parto registrado: la base de los días abiertos. */
+    static boolean estaAbierta(AnimalDashboard animal, LocalDateTime ahora) {
+        return esReproductiva(animal, ahora) && animal.estadoReproductivo() != null
+                && ESTADOS_ABIERTOS.contains(animal.estadoReproductivo()) && animal.fechaUltimoParto() != null;
+    }
+
     /** Celo pendiente con ventana de inseminación: el anestro también llega como CELO, pero no la tiene. */
     public static boolean esCeloConVentana(AlertaResponse alerta) {
         return DisparadorAlerta.CELO.name().equals(alerta.getTipo()) && !esAnestro(alerta.getSubtipo());
     }
 
+    /** Anestro pendiente: llega con disparador CELO y el tipo de alerta en el subtipo. */
+    public static boolean esAlertaAnestro(AlertaResponse alerta) {
+        return DisparadorAlerta.CELO.name().equals(alerta.getTipo()) && esAnestro(alerta.getSubtipo());
+    }
+
     /**
-     * Celo cuya ventana se perdió sin atenderlo: el job lo archiva al cerrarse la ventana (ARCHIVADA) y las alertas
-     * cargadas como VENCIDA también la perdieron.
+     * Celo cuya ventana se perdió: el job lo archiva al cerrarse la ventana sin atenderlo (ARCHIVADA), las alertas
+     * cargadas como VENCIDA también la perdieron, y las confirmadas, si nadie cargó la inseminación.
      */
     static boolean ventanaPerdida(AlertaGenerada alerta) {
-        return alerta.estado() == EstadoAlerta.ARCHIVADA || alerta.estado() == EstadoAlerta.VENCIDA;
+        return alerta.estado() == EstadoAlerta.ARCHIVADA || alerta.estado() == EstadoAlerta.VENCIDA
+                || alerta.sinInseminar();
     }
 
     static boolean esAnestro(String tipo) {
@@ -113,9 +129,9 @@ public final class DashboardDatos {
     // ── Bloques compartidos ──────────────────────────────────────────────────
 
     /** Celos con la ventana abierta o por abrir: primero las abiertas, cada grupo por tiempo restante. */
-    static List<VentanaAlertaResponse> ventanas(List<AlertaResponse> pendientes,
+    static List<VentanaAlertaResponse> ventanas(List<AlertaResponse> celos,
             Map<Long, VentanaInseminacionResponse> ventanasPorAlerta, Map<Long, AnimalDashboard> porId) {
-        return pendientes.stream()
+        return celos.stream()
                 .filter(a -> DisparadorAlerta.CELO.name().equals(a.getTipo()))
                 .filter(a -> ventanasPorAlerta.containsKey(a.getId()))
                 .filter(a -> {
@@ -153,8 +169,7 @@ public final class DashboardDatos {
             String estado = a.estadoReproductivo() != null ? a.estadoReproductivo().name() : "SIN_ESTADO";
             distribucion.merge(estado, 1L, Long::sum);
 
-            if (a.estadoReproductivo() != null && ESTADOS_ABIERTOS.contains(a.estadoReproductivo())
-                    && a.fechaUltimoParto() != null) {
+            if (estaAbierta(a, ahora)) {
                 diasAbiertos += diasDesde(a.fechaUltimoParto(), ahora);
                 abiertas++;
             }

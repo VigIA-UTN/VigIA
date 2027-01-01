@@ -14,13 +14,11 @@ import java.time.LocalDateTime;
  */
 public final class VentanaInseminacionCalculadora {
 
-    /** A 2 h o menos del cierre la ventana se destaca como próxima a vencer. */
-    private static final long SEGUNDOS_PROXIMA_A_VENCER = 2 * 3600;
-
     private VentanaInseminacionCalculadora() {
     }
 
-    public static VentanaInseminacionResponse calcular(Alerta alerta, LocalDateTime ahora) {
+    /** @param horasPorVencer a estas horas o menos del cierre se destaca como próxima a vencer */
+    public static VentanaInseminacionResponse calcular(Alerta alerta, LocalDateTime ahora, int horasPorVencer) {
         LocalDateTime inicio = alerta.getVentanaInicioIns();
         LocalDateTime fin = alerta.getVentanaFinIns();
         if (inicio == null || fin == null) {
@@ -29,28 +27,29 @@ public final class VentanaInseminacionCalculadora {
         }
 
         if (!ahora.isBefore(fin)) {
-            return ventana("VENCIDA", 0, 100.0, false);
+            return ventana("VENCIDA", 0, 100.0, false, horasPorVencer);
         }
         if (ahora.isBefore(inicio)) {
             // Hasta que abre: así lo muestran el detalle de la alerta ("Tiempo hasta inicio de ventana óptima"), su
             // contador y el Dashboard ("Abre en ...").
-            return ventana("FUTURA", Duration.between(ahora, inicio).getSeconds(), 0.0, false);
+            return ventana("FUTURA", Duration.between(ahora, inicio).getSeconds(), 0.0, false, horasPorVencer);
         }
 
         long restante = Duration.between(ahora, fin).getSeconds();
         long total = Duration.between(inicio, fin).getSeconds();
         double porcentaje = 100.0 * Duration.between(inicio, ahora).getSeconds() / total;
         porcentaje = Math.max(0.0, Math.min(100.0, porcentaje));
-        return ventana("ACTIVA", restante, porcentaje, restante <= SEGUNDOS_PROXIMA_A_VENCER);
+        return ventana("ACTIVA", restante, porcentaje, restante <= horasPorVencer * 3600L, horasPorVencer);
     }
 
     private static VentanaInseminacionResponse ventana(String estado, long restante, double porcentaje,
-            boolean proximaAVencer) {
+            boolean proximaAVencer, int horasPorVencer) {
         return VentanaInseminacionResponse.builder()
                 .estado(estado)
                 .tiempoRestanteSegundos(restante)
                 .porcentajeTranscurrido(porcentaje)
                 .proximaAVencer(proximaAVencer)
+                .horasPorVencer(horasPorVencer)
                 .build();
     }
 }

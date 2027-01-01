@@ -60,6 +60,7 @@ class FiltroAlertasIT extends CicloAlertasItBase {
                 .containsExactlyInAnyOrder(celoAlta1, celoAlta2, celoMedia);
 
         JsonNode salud = listadoOk("productorA", EST_A, "sanitario", null, null);
+        assertThat(salud.get(0).get("animalAlias").asText()).as("nombre del animal").isNotBlank();
         assertThat(ids(salud)).containsExactlyInAnyOrder(saludMedia, saludBaja, saludAltaConfirmada);
         assertThat(campo(salud, "tipo")).containsOnly("SALUD");
         assertThat(ids(listadoOk("productorA", EST_A, "SALUD", null, null)))
@@ -179,5 +180,24 @@ class FiltroAlertasIT extends CicloAlertasItBase {
         assertThat(listadoOk("productorAmbos", EST_B, null, null, null)).hasSize(5);
         assertThat(estado(listar("productorB", EST_A, "celo", null, null))).isEqualTo(403);
         assertThat(estado(listar("admin", EST_A, null, null, null))).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("H0011-07 - Filtro por rodeo - Solo sus animales; el de otro establecimiento no devuelve nada")
+    void H0011_07_filtroPorRodeo() throws Exception {
+        armarConjunto();
+
+        // A-103 es el único animal del Rodeo A2.
+        assertThat(ids(porRodeo(EST_A, "Rodeo A2"))).containsExactly(saludMedia);
+        assertThat(ids(porRodeo(EST_A, "Rodeo A1"))).hasSize(8).doesNotContain(saludMedia);
+        assertThat(porRodeo(EST_B, "Rodeo B2")).isEmpty();
+    }
+
+    /** Alertas del establecimiento A pedidas con el rodeo indicado. */
+    private JsonNode porRodeo(String establecimiento, String rodeo) throws Exception {
+        return leer(ok(mockMvc.perform(get("/api/v1/alertas")
+                .param("establecimientoId", idEstablecimiento(EST_A).toString())
+                .param("rodeoId", idRodeo(establecimiento, rodeo).toString())
+                .header("Authorization", bearer("productorA"))).andReturn()));
     }
 }

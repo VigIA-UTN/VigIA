@@ -40,6 +40,7 @@ test.describe('H0010 - Confirmar/descartar alerta (UI)', () => {
     await abrirDetalleDesdePanel(page, animal.id);
     await page.getByPlaceholder('Agregá una nota (opcional)...').fill('Estaba en el potrero vecino');
     await page.getByRole('button', { name: 'Descartar alerta' }).click();
+    await page.getByRole('button', { name: 'Descartar', exact: true }).click();
 
     await expect.poll(() => resolucionEnBase(alertaId).estado).toBe('DESCARTADA');
     const resolucion = resolucionEnBase(alertaId);
@@ -59,6 +60,7 @@ test.describe('H0010 - Confirmar/descartar alerta (UI)', () => {
 
     await abrirDetalleAlerta(page, aDescartar.id);
     await page.getByRole('button', { name: 'Descartar alerta' }).click();
+    await page.getByRole('button', { name: 'Descartar', exact: true }).click();
     await expect(filaAlerta(page, aDescartar.id)).toHaveCount(0);
 
     expect(resolucionEnBase(confirmada).estado).toBe('CONFIRMADA');
@@ -93,6 +95,7 @@ test.describe('H0010 - Confirmar/descartar alerta (UI)', () => {
       await expect.poll(() => resolucionEnBase(alertaId).estado).toBe('CONFIRMADA');
 
       await otraPagina.getByRole('button', { name: 'Descartar alerta' }).click();
+      await otraPagina.getByRole('button', { name: 'Descartar', exact: true }).click();
 
       const aviso = otraPagina.getByRole('alert').filter({ hasText: 'Alerta ya procesada' });
       await expect(aviso).toContainText(/ya fue confirmada por Veterinario A/);

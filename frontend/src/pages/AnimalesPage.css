@@ -190,7 +190,7 @@
     }
 
     /* Estado badge más compacto */
-    .estado-badge,
+    .animales-table-wrapper .estado-badge,
     .estado-badge-celo {
         font-size: 0.75rem;
         min-width: 60px;

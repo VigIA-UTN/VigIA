@@ -25,6 +25,7 @@ export interface UseVentanaInseminacionResult {
   segundosRestantes: number;
   loading: boolean;
   error: string | null;
+  reintentar: () => void;
 }
 
 export function useVentanaInseminacion(
@@ -38,6 +39,9 @@ export function useVentanaInseminacion(
   // Si alertaId o enabled no estan definidos, no hay nada que cargar
   const [loading, setLoading] = useState<boolean>(!!alertaId && enabled);
   const [error, setError] = useState<string | null>(null);
+
+  // Cambia para volver a pedir la ventana
+  const [version, setVersion] = useState(0);
 
   // Refs para evitar closures obsoletas
   const tickerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -54,13 +58,7 @@ export function useVentanaInseminacion(
   // Inicia el ticker que decrementa segundos cada segundo
   const startTicker = useCallback((initialSeconds: number, initialPct: number, estado: 'ACTIVA' | 'FUTURA') => {
     clearTicker();
-    if (initialSeconds <= 0) {
-      if (estado === 'FUTURA') {
-         // Si FUTURA llegó a 0, significa que ahora es ACTIVA. Refrescamos.
-         setVentana(prev => prev ? { ...prev, estado: 'ACTIVA', tiempoRestanteSegundos: 64800, porcentajeTranscurrido: 0 } : prev);
-      }
-      return;
-    }
+    if (initialSeconds <= 0) return;
 
     // Calculamos la duración total real de la ventana para que el porcentaje progrese correctamente
     let duracionTotal = initialSeconds;
@@ -75,12 +73,8 @@ export function useVentanaInseminacion(
       if (remaining <= 0) {
         clearTicker();
         if (estado === 'FUTURA') {
-          // La ventana futura acaba de comenzar (ahora es ACTIVA)
-          // Refrescamos desde el backend o cambiamos estado manual
-          setVentana(prev => prev ? { ...prev, estado: 'ACTIVA', tiempoRestanteSegundos: 64800, porcentajeTranscurrido: 0 } : prev);
-          // Reiniciamos con startTicker pero no lo tenemos directamente sin causar bucles,
-          // asi que idealmente disparamos fetchVentana(), pero no lo tenemos en dependencias acá.
-          // El próximo poll lo arreglará.
+          // La ventana acaba de abrir: el backend dice cuánto dura
+          setVersion(v => v + 1);
         } else {
           // Fuerza el estado local a VENCIDA antes del siguiente poll
           setVentana(prev =>
@@ -106,7 +100,7 @@ export function useVentanaInseminacion(
               ...prev,
               tiempoRestanteSegundos: remaining,
               porcentajeTranscurrido: pct,
-              proximaAVencer: remaining < 7_200,
+              proximaAVencer: remaining <= prev.horasPorVencer * 3600,
             };
           });
         }
@@ -128,7 +122,7 @@ export function useVentanaInseminacion(
         startTicker(data.tiempoRestanteSegundos, data.porcentajeTranscurrido, 'ACTIVA');
       } else if (data.estado === 'FUTURA') {
         // En una ventana FUTURA el backend manda en tiempoRestanteSegundos el tiempo hasta que abre.
-        const tiempoRestanteInicio = Math.max(0, data.tiempoRestanteSegundos);
+        const tiempoRestanteInicio = Math.max(1, data.tiempoRestanteSegundos);
         setSegundosRestantes(tiempoRestanteInicio);
         startTicker(tiempoRestanteInicio, 0, 'FUTURA');
       } else {
@@ -157,7 +151,13 @@ export function useVentanaInseminacion(
       isMountedRef.current = false;
       clearTicker();
     };
-  }, [alertaId, establecimientoId, enabled, fetchVentana, clearTicker]);
+  }, [alertaId, establecimientoId, enabled, fetchVentana, clearTicker, version]);
+
+  const reintentar = () => {
+    setLoading(true);
+    setError(null);
+    setVersion(v => v + 1);
+  };
 
   // Cambios de la alerta por la conexión SSE compartida del establecimiento
   useAlertasStream(establecimientoId, (updatedAlerta) => {
@@ -166,7 +166,7 @@ export function useVentanaInseminacion(
     }
   }, undefined, !!alertaId && enabled);
 
-  return { ventana, segundosRestantes, loading, error };
+  return { ventana, segundosRestantes, loading, error, reintentar };
 }
 
 /** Formatea segundos como "HH:mm:ss" */

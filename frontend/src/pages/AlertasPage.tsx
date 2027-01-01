@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Container, Alert, Form, Button } from 'react-bootstrap';
 import { getAlertas, esAnestro, aplicarAlertaEnLista, combinarAlerta, identificadorAnimal, type AlertaResponse } from '../api/alertaApi';
+import { getRodeoLotes } from '../api/rodeoLotesApi';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { useAlertasStream } from '../hooks/useAlertasStream';
 import AlertDetailSidebar from '../components/AlertDetailSidebar';
@@ -31,8 +33,33 @@ export default function AlertasPage() {
 
     // Filters
     const [filtroEstado, setFiltroEstado] = useState<string>('PENDIENTE');
-    const [filtroTipo, setFiltroTipo] = useState<string>('');
     const [filtroSeveridad, setFiltroSeveridad] = useState<string>('');
+
+    // Lote que llega desde el dashboard (?lote=<id>). Vale solo para el establecimiento con el que se abrió la página.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const setParam = useCallback((nombre: string, valor: string | null, opciones?: { replace: boolean }) =>
+        setSearchParams(prev => {
+            if (valor) prev.set(nombre, valor); else prev.delete(nombre);
+            return prev;
+        }, opciones), [setSearchParams]);
+    // El tipo también puede llegar en la URL ("Ver N más en Alertas" abre solo las de salud).
+    const tipoParam = searchParams.get('tipo') ?? '';
+    const filtroTipo = ['CELO', 'SALUD', 'GEOESPACIAL'].includes(tipoParam) ? tipoParam : '';
+    const loteParam = Number(searchParams.get('lote')) || null;
+    const [estDelLote, setEstDelLote] = useState(selectedId);
+    if (estDelLote === null && selectedId !== null) setEstDelLote(selectedId);
+    const lote = selectedId === estDelLote ? loteParam : null;
+    const [nombreLote, setNombreLote] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (loteParam && !lote) setParam('lote', null, { replace: true });
+    }, [loteParam, lote, setParam]);
+
+    useEffect(() => {
+        if (!lote || !selectedId) return;
+        // Sin el nombre, el filtro muestra el número de lote.
+        getRodeoLotes(selectedId).then(ls => setNombreLote(ls.find(l => l.id === lote)?.nombre ?? null)).catch(() => {});
+    }, [lote, selectedId]);
 
     // Sidebar overlay
     const [selectedAlerta, setSelectedAlerta] = useState<AlertaResponse | null>(null);
@@ -48,7 +75,8 @@ export default function AlertasPage() {
                 selectedId,
                 filtroTipo || undefined,
                 filtroSeveridad || undefined,
-                filtroEstado || undefined
+                filtroEstado || undefined,
+                lote ?? undefined
             );
             setAlertas(data);
         } catch (err) {
@@ -56,7 +84,7 @@ export default function AlertasPage() {
         } finally {
             setLoading(false);
         }
-    }, [selectedId, filtroTipo, filtroSeveridad, filtroEstado]);
+    }, [selectedId, filtroTipo, filtroSeveridad, filtroEstado, lote]);
 
     // Refetch when filters change
     useEffect(() => {
@@ -64,11 +92,20 @@ export default function AlertasPage() {
         fetchAlertas();
     }, [fetchAlertas]);
 
+    const recarga = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(recarga.current), [fetchAlertas]);
+
     // Alertas en tiempo real sobre la conexión SSE compartida: cambiar filtros no la reabre.
     useAlertasStream(selectedId, (newAlerta) => {
         const filtros = { tipo: filtroTipo, severidad: filtroSeveridad, estado: filtroEstado };
-        // Reemplaza (sin perder campos que el evento no trae), saca si dejó de cumplir los filtros o agrega
-        setAlertas((prev) => aplicarAlertaEnLista(prev, newAlerta, filtros));
+        if (lote && !alertas.some((a) => a.id === newAlerta.id)) {
+            // El evento no dice el lote: se recarga la lista, una sola vez si llegan varias juntas
+            clearTimeout(recarga.current);
+            recarga.current = setTimeout(fetchAlertas, 1000);
+        } else {
+            // Reemplaza (sin perder campos que el evento no trae), saca si dejó de cumplir los filtros o agrega
+            setAlertas((prev) => aplicarAlertaEnLista(prev, newAlerta, filtros));
+        }
         // El detalle abierto sigue a la alerta (animales que se suman o vuelven)
         setSelectedAlerta((prev) => (prev?.id === newAlerta.id ? combinarAlerta(prev, newAlerta) : prev));
     // El replay del backend solo trae alertas nuevas: al reconectar se recarga la lista para no
@@ -123,7 +160,7 @@ export default function AlertasPage() {
                             <Form.Label className="text-muted fw-semibold small mb-1">Tipo</Form.Label>
                             <Form.Select 
                                 value={filtroTipo} 
-                                onChange={(e) => setFiltroTipo(e.target.value)}
+                                onChange={(e) => setParam('tipo', e.target.value)}
                                 style={{ borderColor: '#CBD5E0' }}
                             >
                                 <option value="">Todos los tipos</option>
@@ -147,6 +184,19 @@ export default function AlertasPage() {
                         </div>
                     </div>
 
+                    {lote && (
+                        <Button
+                            variant="vigia-outline"
+                            size="sm"
+                            className="mb-3"
+                            onClick={() => setParam('lote', null)}
+                            title="Quitar filtro de lote"
+                        >
+                            Lote: {nombreLote ?? `#${lote}`}
+                            <i className="bi bi-x-lg ms-1" aria-hidden />
+                        </Button>
+                    )}
+
                     {error && <Alert variant="danger" className="mt-3">{error}</Alert>}
 
                     {loading && alertas.length === 0 ? (
@@ -156,7 +206,7 @@ export default function AlertasPage() {
                             <table className="vigia-table alerta-row">
                                 <thead>
                                     <tr>
-                                        <SortableTh campo="animalId" orden={orden}>ID Animal</SortableTh>
+                                        <SortableTh campo="animalId" orden={orden}>Animal</SortableTh>
                                         <SortableTh campo="tipo" orden={orden}>Tipo</SortableTh>
                                         <SortableTh campo="severidad" orden={orden} className="text-center">Severidad</SortableTh>
                                         <SortableTh campo="tsGeneracion" orden={orden}>Fecha</SortableTh>
@@ -174,13 +224,15 @@ export default function AlertasPage() {
                                             const tipoLower = esAnestro(a) ? 'anestro' : (a.tipo || 'CELO').toLowerCase();
                                             // Aislamiento: todos sus animales, no solo el principal (las demás alertas no traen lista)
                                             const aislados = a.animalesAislados ?? [];
-                                            const idAnimal = aislados.length > 1
-                                                ? `${aislados.length} animales`
-                                                : `#${aislados[0]?.identificador ?? identificadorAnimal(a)}`;
+                                            const numero = `#${aislados[0]?.identificador ?? identificadorAnimal(a)}`;
+                                            const alias = aislados[0] ? aislados[0].alias : a.animalAlias;
                                             
                                             return (
                                                 <tr key={a.id}>
-                                                    <td className="fw-medium">{idAnimal}</td>
+                                                    <td className="fw-medium">
+                                                        {aislados.length > 1 ? `${aislados.length} animales` : alias || numero}
+                                                        {aislados.length <= 1 && alias && <small className="d-block text-muted fw-normal">{numero}</small>}
+                                                    </td>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2 flex-wrap">
                                                             <span className={`tipo-badge tipo-${tipoLower}`}>{esAnestro(a) ? 'ANESTRO' : (a.tipo || 'CELO').replace(/_/g, ' ')}</span>

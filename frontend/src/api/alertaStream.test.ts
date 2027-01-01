@@ -72,17 +72,20 @@ describe('suscribirAlertas', () => {
         bajas.forEach((baja) => baja());
     });
 
-    it('avisa la reconexión solo después de un corte', () => {
-        const onReconectado = vi.fn();
-        const baja = suscribirAlertas(1, 'tok', { onAlerta: vi.fn(), onReconectado });
+    it('avisa cuando se corta y cuando vuelve, también a quien se suma con el corte en curso', () => {
+        const [a, b] = [vi.fn(), vi.fn()];
+        const bajaA = suscribirAlertas(1, 'tok', { onAlerta: vi.fn(), onEstado: a });
         const [source] = FakeEventSource.instancias;
 
         source.onopen?.();
-        expect(onReconectado).not.toHaveBeenCalled();
         source.onerror?.(new Event('error'));
+        const bajaB = suscribirAlertas(1, 'tok', { onAlerta: vi.fn(), onEstado: b });
         source.onopen?.();
-        expect(onReconectado).toHaveBeenCalledTimes(1);
-        baja();
+
+        expect(a.mock.calls).toEqual([[true], [false], [true]]);
+        expect(b.mock.calls).toEqual([[false], [true]]);
+        bajaA();
+        bajaB();
     });
 
     it('si un suscriptor falla, los demás igual reciben la alerta', () => {

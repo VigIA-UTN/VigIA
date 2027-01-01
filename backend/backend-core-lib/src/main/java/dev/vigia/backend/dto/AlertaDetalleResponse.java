@@ -27,6 +27,8 @@ public class AlertaDetalleResponse {
     private DisparadorAlerta datoDisparador;
     private EstadoAlerta estadoActual;
     private String usuarioAccion;
+    /** Lo que escribió quien la confirmó o descartó; null si no escribió nada o si la cerró el sistema. */
+    private String nota;
     private List<EstadoReproductivoResponse> ultimosEstadosReproductivos;
     private Double valorDetectado;
     private Double valorUmbral;

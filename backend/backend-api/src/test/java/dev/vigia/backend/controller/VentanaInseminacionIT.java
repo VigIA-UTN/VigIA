@@ -36,7 +36,7 @@ class VentanaInseminacionIT extends DeteccionItBase {
     }
 
     @Test
-    @DisplayName("H0016-02 - Ventana de inseminación - Antes de abrir y a menos de 2 h de vencer")
+    @DisplayName("H0016-02 - Ventana de inseminación - Antes de abrir y a 3 h o menos de vencer")
     void H0016_02_futuraYProximaAVencer() throws Exception {
         // Detectado hace 1 h: la ventana todavía no abrió y el countdown cuenta hasta que abre (faltan 5 h).
         Long futura = crearAlertaCelo(idAnimal(EST_A, "A-101"), LocalDateTime.now().minusHours(1));
@@ -46,11 +46,12 @@ class VentanaInseminacionIT extends DeteccionItBase {
         assertThat(antes.get("porcentajeTranscurrido").asDouble()).isZero();
         assertThat(antes.get("proximaAVencer").asBoolean()).isFalse();
 
-        // Detectado hace 22 h 30 min: queda 1 h 30 min, se destaca la urgencia.
-        Long urgente = crearAlertaCelo(idAnimal(EST_A, "A-103"), LocalDateTime.now().minusMinutes(22 * 60 + 30));
+        // Detectado hace 21 h 30 min: quedan 2 h 30 min, se destaca la urgencia igual que en el Dashboard.
+        Long urgente = crearAlertaCelo(idAnimal(EST_A, "A-103"), LocalDateTime.now().minusMinutes(21 * 60 + 30));
         JsonNode cierre = ventana("productorA", urgente);
         assertThat(cierre.get("estado").asText()).isEqualTo("ACTIVA");
-        assertThat(cierre.get("tiempoRestanteSegundos").asLong()).isCloseTo(90 * 60, within(60L));
+        assertThat(cierre.get("tiempoRestanteSegundos").asLong()).isCloseTo(150 * 60, within(60L));
+        assertThat(cierre.get("horasPorVencer").asInt()).isEqualTo(3);
         assertThat(cierre.get("proximaAVencer").asBoolean()).isTrue();
     }
 

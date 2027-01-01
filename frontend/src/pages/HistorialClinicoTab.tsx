@@ -14,7 +14,7 @@ import { useEstablecimientoStore } from '../store/establecimientoStore';
 import PageSpinner from '../components/ui/PageSpinner';
 import VigiaModal from '../components/ui/VigiaModal';
 import { mensajeDeError } from '../utils/errores';
-import { formatFecha, hoyIso } from '../utils/fechas';
+import { ahoraLocal, formatFecha, hoyIso } from '../utils/fechas';
 import DateRangeCalendar from '../components/heatmap/DateRangeCalendar';
 import { dayStart, lastDaysRange } from '../components/heatmap/heatmapFilters';
 import '../components/heatmap/heatmap.css';
@@ -39,8 +39,6 @@ const TIPOS_ESTADO_SALUD: TipoEstadoSalud[] = ['SANO', 'EN_OBSERVACION', 'ENFERM
 const TIPOS_INTERVENCION: [IntervencionManualRequest['tipo'], string][] = [
     ['TRATAMIENTO', 'Tratamiento'], ['VACUNACION', 'Vacunación'], ['REVISION_VETERINARIA', 'Revisión veterinaria'], ['OTRO', 'Otro'],
 ];
-// Fecha y hora locales: toISOString() da UTC y de noche ya es el día siguiente.
-const ahoraLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 const fmtFecha = (iso: string) => { const [d, t] = iso.split('T'); const [y, m, dd] = d.split('-'); return `${dd}/${m}/${y} ${t} h`; };
 

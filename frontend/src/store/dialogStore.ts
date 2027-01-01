@@ -22,8 +22,15 @@ export interface DialogRequest extends DialogOptions {
   resolve: (value: boolean) => void;
 }
 
+export interface AccionAviso {
+  texto: string;
+  alPresionar: () => void;
+}
+
 interface DialogState {
   queue: DialogRequest[];
+  /** Aviso que no espera respuesta; `id` distingue dos con el mismo texto. */
+  aviso: ({ id: number; texto: string; accion?: AccionAviso }) | null;
   push: (req: DialogRequest) => void;
   close: (id: number, value: boolean) => void;
 }
@@ -32,6 +39,7 @@ let nextId = 1;
 
 export const useDialogStore = create<DialogState>()((set, get) => ({
   queue: [],
+  aviso: null,
 
   push: (req) => set((state) => ({ queue: [...state.queue, req] })),
 
@@ -66,3 +74,10 @@ export function showConfirm(message: string, options: DialogOptions = {}): Promi
     });
   });
 }
+
+/**
+ * Avisa que una acción salió bien, sin interrumpir: se va solo. Para algo que hay que leer, `showAlert`.
+ * Con `accion` ofrece el paso siguiente: recibe el foco y se queda hasta que se use o se cierre.
+ */
+export const showAviso = (texto: string | null, accion?: AccionAviso) =>
+  useDialogStore.setState({ aviso: texto ? { id: nextId++, texto, accion } : null });

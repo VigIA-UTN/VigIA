@@ -25,11 +25,19 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
 
   return (
     <>
+      <a
+        href="#contenido"
+        className="saltar-contenido"
+        // Sin cambiar la URL: el hash se sumaría al historial de la página.
+        onClick={(e) => { e.preventDefault(); document.getElementById('contenido')?.focus(); }}
+      >
+        Saltar al contenido
+      </a>
       <NavScroll />
       {/* Las páginas scrollean acá, debajo de la navbar, no el documento (ver .app-scroll en index.css). */}
-      <div className="app-scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      <main id="contenido" tabIndex={-1} className="app-scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
         {children}
-      </div>
+      </main>
     </>
   );
 }

@@ -17,5 +17,8 @@ public class VentanaInseminacionResponse {
 
     private Boolean proximaAVencer;
 
+    /** Con cuántas horas o menos hasta el cierre se la da por próxima a vencer. */
+    private Integer horasPorVencer;
+
     private String estado;
 }

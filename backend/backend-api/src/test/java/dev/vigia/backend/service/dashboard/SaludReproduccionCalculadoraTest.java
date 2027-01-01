@@ -54,7 +54,7 @@ class SaludReproduccionCalculadoraTest {
 
     private static AlertaGenerada generada(long animalId, DisparadorAlerta disparador, String tipo, int diasAtras,
             EstadoAlerta estado) {
-        return new AlertaGenerada(animalId, disparador, tipo, AHORA.minusDays(diasAtras), estado, null);
+        return new AlertaGenerada(animalId, disparador, tipo, AHORA.minusDays(diasAtras), estado, null, false);
     }
 
     private static List<Long> ids(List<AnimalResumenResponse> animales) {
@@ -131,9 +131,11 @@ class SaludReproduccionCalculadoraTest {
 
         assertThat(r.getIndicadores().getDiasAbiertosPromedio()).isEqualTo(76);
         assertThat(r.getIndicadores().getVacasAbiertas()).isEqualTo(2);
+        assertThat(r.getIndicadores().getIdsVacasAbiertas()).containsExactly(1L, 2L);
         assertThat(r.getIndicadores().getSaludSinAtender()).isEqualTo(1);
         assertThat(r.getIndicadores().getCelosSinAtender()).isZero();
         assertThat(r.getIndicadores().getAnimalesEnCalibracion()).isEqualTo(2);
+        assertThat(r.getIndicadores().getIdsEnCalibracion()).containsExactly(4L, 5L);
         // Todas las sanitarias pendientes, de la más vieja a la más nueva.
         assertThat(r.getAlertasSaludSinAtender()).extracting(a -> a.getAlerta().getId()).containsExactly(11L, 10L);
         assertThat(r.getAlertasSaludSinAtender().get(0).getAnimal().getId()).isEqualTo(3L);
@@ -186,7 +188,7 @@ class SaludReproduccionCalculadoraTest {
         assertThat(p.getPorDia()).extracting(SaludReproduccionResponse.DiaPartos::getFecha)
                 .containsExactly(LocalDate.of(2026, 11, 2), HOY.plusDays(3), HOY.plusDays(20));
         assertThat(p.getGestantesSinFecha()).isEqualTo(1);
-        assertThat(p.getVencidos()).isEqualTo(2);
+        assertThat(ids(p.getVencidos())).containsExactly(3L, 4L);
         assertThat(p.getTotalGestantes()).isEqualTo(5);
     }
 
@@ -201,8 +203,10 @@ class SaludReproduccionCalculadoraTest {
         List<AlertaGenerada> generadas = List.of(
                 generada(1, DisparadorAlerta.CELO, "Celo Detectado", 25, EstadoAlerta.CONFIRMADA),
                 generada(2, DisparadorAlerta.CELO, "Celo Detectado", 15, EstadoAlerta.ARCHIVADA),
+                generada(2, DisparadorAlerta.CELO, "Celo Detectado", 8, EstadoAlerta.ARCHIVADA),
                 generada(3, DisparadorAlerta.CELO, "Celo Detectado", 1, EstadoAlerta.PENDIENTE),
                 generada(3, DisparadorAlerta.CELO, "Celo Detectado", 5, EstadoAlerta.VENCIDA),
+                generada(3, DisparadorAlerta.CELO, "Celo Detectado", 6, EstadoAlerta.DESCARTADA),
                 generada(4, DisparadorAlerta.CELO, "Anestro Detectado", 1, EstadoAlerta.PENDIENTE),
                 generada(4, DisparadorAlerta.CELO, "Celo Detectado", 31, EstadoAlerta.ARCHIVADA),
                 generada(4, DisparadorAlerta.SALUD, "SALUD", 1, EstadoAlerta.PENDIENTE));
@@ -211,11 +215,15 @@ class SaludReproduccionCalculadoraTest {
                 .getDesempenyo();
 
         assertThat(d.getReproductivos()).isEqualTo(4);
-        assertThat(d.getCelosDetectados()).isEqualTo(4);
+        assertThat(d.getCelosDetectados()).isEqualTo(6);
         assertThat(d.getCelosAtendidos()).isEqualTo(1);
-        assertThat(d.getVentanasPerdidas()).isEqualTo(2);
+        assertThat(d.getCelosDescartados()).isEqualTo(1);
+        assertThat(d.getVentanasPerdidas()).isEqualTo(3);
+        // La vaca 2 perdió dos ventanas: aparece una sola vez.
+        assertThat(d.getIdsVentanasPerdidas()).containsExactly(2L, 3L);
         assertThat(d.getInseminadas()).isEqualTo(2);
         assertThat(d.getGestantes()).isEqualTo(1);
+        assertThat(d.getInseminadasSinDiagnostico()).isEqualTo(1);
     }
 
     @Test
@@ -245,6 +253,7 @@ class SaludReproduccionCalculadoraTest {
                 .containsExactly(3L, 2L, 2L);
         assertThat(r.getLotes()).extracting(SaludReproduccionResponse.LoteSalidas::getNombre)
                 .containsExactly("Rodeo 2", "Rodeo 1");
+        assertThat(r.getLotes()).extracting(SaludReproduccionResponse.LoteSalidas::getId).doesNotContainNull();
     }
 
     @Test

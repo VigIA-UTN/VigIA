@@ -4,8 +4,10 @@ import './MapPage.css';
 import L from 'leaflet';
 import { Modal, Button, Alert } from 'react-bootstrap';
 import { useEffect, useMemo, useState, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { useAuthStore } from '../store/authStore';
+import { showAlert } from '../store/dialogStore';
 import AlertSidebar from '../components/AlertSidebar';
 import PerimetroSidebar from '../components/PerimetroSidebar';
 import { type AnimalMapa, getAnimalesMapa, getAnimales } from '../api/animalesApi';
@@ -103,6 +105,9 @@ function MapUpdater({ center, trigger }: { center: [number, number], trigger: { 
 
 export default function MapPage() {
   const mapRef = useRef<L.Map | null>(null);
+  // ?animal=: al entrar, va a ese animal ("Ver en el mapa" en una alerta). Una sola vez.
+  const [searchParams] = useSearchParams();
+  const animalPedido = useRef(Number(searchParams.get('animal')) || null);
   const { establecimientos, selectedId } = useEstablecimientoStore();
   // Igual que el servidor: solo el productor y el administrador crean, editan, activan o eliminan perímetros.
   const rol = useAuthStore((s) => s.rol);
@@ -197,6 +202,16 @@ export default function MapPage() {
         if (!isMounted) return;
         setAnimales(animalesData);
         setErrorAnimales(false);
+        if (animalPedido.current) {
+          const pedido = animalesData.find(a => a.id === animalPedido.current);
+          animalPedido.current = null;
+          if (pedido) setSelectedAnimalMap(pedido);
+          if (pedido?.latitud != null && pedido.longitud != null) {
+            setFlyToTrigger({ lat: pedido.latitud, lng: pedido.longitud, t: Date.now() });
+          } else {
+            showAlert('No hay una posición registrada de este animal.');
+          }
+        }
       } catch (err) {
         console.error('Error fetching animales del mapa', err);
         if (!isMounted) return;

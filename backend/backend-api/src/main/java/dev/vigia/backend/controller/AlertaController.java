@@ -70,11 +70,12 @@ public class AlertaController {
             @RequestParam(name = "tipo", required = false) String tipo,
             @RequestParam(name = "severidad", required = false) String severidad,
             @RequestParam(name = "estado", required = false) EstadoAlerta estado,
+            @RequestParam(name = "rodeoId", required = false) Long rodeoId,
             Authentication authentication) {
         try {
             String email = authentication.getName();
             List<AlertaResponse> response = alertaService.listarAlertas(email, establecimientoId, tipo, severidad,
-                    estado);
+                    estado, rodeoId);
             return ResponseEntity.ok(response);
         } catch (AccessDeniedException e) {
             return ResponseEntity.status(403).body(e.getMessage());

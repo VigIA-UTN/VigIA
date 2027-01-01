@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Container from 'react-bootstrap/Container';
 import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import Form from 'react-bootstrap/Form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 import { useAuthStore } from '../store/authStore';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
-import { getEstablecimientos } from '../api/establecimientosApi';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 function NavScroll() {
@@ -18,34 +17,40 @@ function NavScroll() {
     const navigate = useNavigate();
 
     const [drawerOpen, setDrawerOpen] = useState(false);
+    // Al abrir el menú el foco pasa adentro; al cerrarlo vuelve al botón que lo abrió.
+    const abrirRef = useRef<HTMLButtonElement>(null);
+    const cerrarRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (!drawerOpen) return;
+        const abrir = abrirRef.current;
+        cerrarRef.current?.focus();
+        const alPresionar = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawerOpen(false); };
+        document.addEventListener('keydown', alPresionar);
+        return () => {
+            document.removeEventListener('keydown', alPresionar);
+            abrir?.focus();
+        };
+    }, [drawerOpen]);
 
     const {
         establecimientos,
         selectedId,
-        setEstablecimientos,
+        cargarEstablecimientos,
         setSelectedId,
     } = useEstablecimientoStore();
 
     // Load establecimientos on mount (non-admin only)
     useEffect(() => {
         if (isAdmin || !rol) return;
-        (async () => {
-            try {
-                const data = await getEstablecimientos();
-                setEstablecimientos(
-                    data.map((e) => ({ id: e.id, nombre: e.nombre, activo: e.activo, latitud: e.latitud, longitud: e.longitud }))
-                );
-            } catch {
-                // silently fail — the pages will show their own errors
-            }
-        })();
-    }, [isAdmin, rol, setEstablecimientos]);
+        cargarEstablecimientos();
+    }, [isAdmin, rol, cargarEstablecimientos]);
 
-    // Cierra el drawer al cambiar de ruta
-    const handleNavLink = (to: string) => {
-        setDrawerOpen(false);
-        navigate(to);
-    };
+    // NavLink marca la página actual (aria-current y .active)
+    const enlaceMenu = (to: string, icono: string, texto: string) => (
+        <NavLink className="mobile-drawer-link" to={to} onClick={() => setDrawerOpen(false)}>
+            <i className={`bi ${icono} me-2`} aria-hidden />{texto}
+        </NavLink>
+    );
 
     const activeEstablecimientos = establecimientos.filter((e) => e.activo);
 
@@ -54,7 +59,8 @@ function NavScroll() {
         return '/dashboard';
     };
 
-    const establecimientoSelector = !isAdmin && activeEstablecimientos.length > 0 && (
+    // Está dos veces en la página (barra y menú del celular): cada uno con su id.
+    const establecimientoSelector = (id: string) => !isAdmin && activeEstablecimientos.length > 0 && (
         <Form.Select
             size="sm"
             value={selectedId ?? ''}
@@ -72,7 +78,7 @@ function NavScroll() {
                 backdropFilter: 'blur(4px)',
             }}
             aria-label="Seleccionar establecimiento"
-            id="navbar-establecimiento-selector"
+            id={id}
         >
             {activeEstablecimientos.map((e) => (
                 <option key={e.id} value={e.id} style={{ color: '#1E3A5F', backgroundColor: '#fff' }}>
@@ -117,11 +123,12 @@ function NavScroll() {
                     </Link>
                     {/* Botón cerrar a la derecha */}
                     <button
+                        ref={cerrarRef}
                         className="mobile-drawer-close ms-auto"
                         onClick={() => setDrawerOpen(false)}
                         aria-label="Cerrar menú"
                     >
-                        ✕
+                        <i className="bi bi-x-lg" aria-hidden />
                     </button>
                 </div>
 
@@ -129,76 +136,49 @@ function NavScroll() {
                 <nav className="mobile-drawer-nav">
                     {isAdmin ? (
                         <>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/establecimientos')}>
-                                <i className="bi bi-building me-2" />Establecimientos
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/caravanas')}>
-                                <i className="bi bi-broadcast me-2" />Caravanas
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/usuarios')}>
-                                <i className="bi bi-people me-2" />Usuarios
-                            </button>
+                            {enlaceMenu('/establecimientos', 'bi-building', 'Establecimientos')}
+                            {enlaceMenu('/caravanas', 'bi-broadcast', 'Caravanas')}
+                            {enlaceMenu('/usuarios', 'bi-people', 'Usuarios')}
                         </>
                     ) : rol === 'PENDIENTE' ? (
                         <>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/invitaciones')}>
-                                <i className="bi bi-envelope me-2" />Invitaciones
-                            </button>
+                            {enlaceMenu('/invitaciones', 'bi-envelope', 'Invitaciones')}
                         </>
                     ) : (
                         <>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/dashboard')}>
-                                <i className="bi bi-house-door me-2" />Dashboard
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/mapa')}>
-                                <i className="bi bi-map me-2" />Mapa
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/alertas')}>
-                                <i className="bi bi-bell me-2" />Alertas
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/calendario')}>
-                                <i className="bi bi-calendar3 me-2" />Calendario
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/animales')}>
-                                <i className="bi bi-heart-pulse me-2" />Animales
-                            </button>
-                            <button className="mobile-drawer-link" onClick={() => handleNavLink('/apareamientos')}>
-                                <i className="bi bi-diagram-3 me-2" />Apareamientos
-                            </button>
+                            {enlaceMenu('/dashboard', 'bi-house-door', 'Inicio')}
+                            {enlaceMenu('/mapa', 'bi-map', 'Mapa')}
+                            {enlaceMenu('/alertas', 'bi-bell', 'Alertas')}
+                            {enlaceMenu('/calendario', 'bi-calendar3', 'Calendario')}
+                            {enlaceMenu('/animales', 'bi-heart-pulse', 'Animales')}
+                            {enlaceMenu('/apareamientos', 'bi-diagram-3', 'Apareamientos')}
                             {isVeterinario && (
-                                <button className="mobile-drawer-link" onClick={() => handleNavLink('/diagnosticos')}>
-                                    <i className="bi bi-clipboard2-pulse me-2" />Diagnósticos
-                                </button>
+                                enlaceMenu('/diagnosticos', 'bi-clipboard2-pulse', 'Diagnósticos')
                             )}
                             {isVeterinario && selectedId && (
-                                <button className="mobile-drawer-link" onClick={() => handleNavLink(`/establecimientos/${selectedId}/configuracion`)}>
-                                    <i className="bi bi-gear me-2" />Configuración
-                                </button>
+                                enlaceMenu(`/establecimientos/${selectedId}/configuracion`, 'bi-gear', 'Configuración')
                             )}
                             {isProductor && (
-                                <button className="mobile-drawer-link" onClick={() => handleNavLink('/establecimientos')}>
-                                    <i className="bi bi-building me-2" />Establecimientos
-                                </button>
+                                enlaceMenu('/establecimientos', 'bi-building', 'Establecimientos')
                             )}
                             {/* Invitaciones recibidas. Las que envía el productor están dentro de cada establecimiento. */}
                             {!isProductor && (
-                                <button className="mobile-drawer-link" onClick={() => handleNavLink('/invitaciones')}>
-                                    <i className="bi bi-envelope me-2" />Invitaciones
-                                </button>
+                                enlaceMenu('/invitaciones', 'bi-envelope', 'Invitaciones')
                             )}
                             {isProductor && selectedId && (
-                                <button className="mobile-drawer-link" onClick={() => handleNavLink(`/establecimientos/${selectedId}/configuracion`)}>
-                                    <i className="bi bi-gear me-2" />Configuración
-                                </button>
+                                enlaceMenu(`/establecimientos/${selectedId}/configuracion`, 'bi-gear', 'Configuración')
                             )}
                         </>
                     )}
+                    <a className="mobile-drawer-link text-decoration-none" href="/manual.html" target="_blank" rel="noreferrer" onClick={() => setDrawerOpen(false)}>
+                        <i className="bi bi-question-circle me-2" />Ayuda
+                    </a>
                 </nav>
 
                 {/* Footer del drawer: selector + logout */}
                 <div className="mobile-drawer-footer">
                     <div style={{ display: 'flex', justifyContent: 'center' }}>
-                        {establecimientoSelector}
+                        {establecimientoSelector('drawer-establecimiento-selector')}
                     </div>
                     <div className="mt-3">
                         <button
@@ -223,6 +203,7 @@ function NavScroll() {
 
                     {/* Botón hamburguesa (mobile) — abre el drawer custom */}
                     <button
+                        ref={abrirRef}
                         className="d-xl-none navbar-hamburger"
                         onClick={() => setDrawerOpen(true)}
                         aria-label="Abrir menú"
@@ -239,7 +220,7 @@ function NavScroll() {
 
                     {/* Selector (Desktop) posicionado absoluto a la izquierda */}
                     <div className="d-none d-xl-flex align-items-center gap-2 position-absolute start-0 ps-4" style={{ top: '50%', transform: 'translateY(-50%)', zIndex: 20 }}>
-                        {establecimientoSelector}
+                        {establecimientoSelector('navbar-establecimiento-selector')}
                         {/* El veterinario no ve /establecimientos: configura el establecimiento activo desde acá */}
                         {(isVeterinario || isProductor) && selectedId && (
                             <Link
@@ -259,10 +240,65 @@ function NavScroll() {
                         )}
                     </div>
 
+                    {/* Collapse solo para Desktop */}
+                    <Navbar.Collapse id="navbarScroll" className="text-center">
+                        <Nav className="me-auto align-items-center flex-grow-1 justify-content-xl-end pe-xl-4 mb-2 mb-xl-0 mt-3 mt-xl-0" style={{ flexBasis: 0 }}>
+                            {isAdmin ? (
+                                <>
+                                    <Nav.Link as={NavLink} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
+                                    <Nav.Link as={NavLink} to="/caravanas" className="mx-2 fw-semibold">Caravanas</Nav.Link>
+                                </>
+                            ) : rol === 'PENDIENTE' ? (
+                                <>
+                                </>
+                            ) : (
+                                <>
+                                    <Nav.Link as={NavLink} to="/dashboard" className="mx-2 fw-semibold">Inicio</Nav.Link>
+                                    {isProductor && (
+                                        <Nav.Link as={NavLink} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
+                                    )}
+                                    <Nav.Link as={NavLink} to="/animales" className="mx-2 fw-semibold">Animales</Nav.Link>
+                                    <Nav.Link as={NavLink} to="/apareamientos" className="mx-2 fw-semibold">Apareamientos</Nav.Link>
+                                    {isVeterinario && (
+                                        <Nav.Link as={NavLink} to="/diagnosticos" className="mx-2 fw-semibold">Diagnósticos</Nav.Link>
+                                    )}
+                                </>
+                            )}
+                        </Nav>
+
+                        <Navbar.Brand as={Link} to={rol === 'PENDIENTE' ? '/invitaciones' : getDashboardRoute()} className="mx-0 d-none d-xl-block p-0 align-self-start" style={{ zIndex: 10 }}>
+                            <div className="brand-trapezoid">
+                                <img src={logoImg} alt="VigIA" className="navbar-logo" />
+                            </div>
+                        </Navbar.Brand>
+
+                        <Nav className="ms-auto align-items-center flex-grow-1 justify-content-xl-start ps-xl-4 mb-3 mb-xl-0" style={{ flexBasis: 0 }}>
+                            {isAdmin ? (
+                                <Nav.Link as={NavLink} to="/usuarios" className="mx-2 fw-semibold">Usuarios</Nav.Link>
+                            ) : rol === 'PENDIENTE' ? (
+                                <>
+                                    <Nav.Link as={NavLink} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
+                                </>
+                            ) : (
+                                <>
+                                    <Nav.Link as={NavLink} to="/mapa" className="mx-2 fw-semibold">Mapa</Nav.Link>
+                                    <Nav.Link as={NavLink} to="/alertas" className="mx-2 fw-semibold">Alertas</Nav.Link>
+                                    <Nav.Link as={NavLink} to="/calendario" className="mx-2 fw-semibold">Calendario</Nav.Link>
+                                    {!isProductor && (
+                                        <Nav.Link as={NavLink} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
+                                    )}
+                                </>
+                            )}
+                        </Nav>
+                    </Navbar.Collapse>
+
                     {/* Opciones de usuario (Desktop) posicionadas absoluto a la derecha */}
                     <div className="d-none d-xl-flex align-items-center gap-3 position-absolute end-0 pe-4" style={{ top: '50%', transform: 'translateY(-50%)', zIndex: 20 }}>
-                        <Nav>
-                            <Nav.Link as={Link} to="/perfil" className="fw-semibold px-0" title="Mi Perfil">
+                        <Nav className="gap-3">
+                            <Nav.Link href="/manual.html" target="_blank" rel="noreferrer" className="fw-semibold px-0" title="Ayuda: manual de usuario">
+                                <i className="bi bi-question-circle me-1" /> <span className="navbar-texto">Ayuda</span>
+                            </Nav.Link>
+                            <Nav.Link as={NavLink} to="/perfil" className="fw-semibold px-0" title="Mi Perfil">
                                 <i className="bi bi-person-circle me-1" /> <span className="navbar-texto">Mi Perfil</span>
                             </Nav.Link>
                         </Nav>
@@ -282,57 +318,6 @@ function NavScroll() {
                             <i className="bi bi-box-arrow-right" /> <span className="navbar-texto">Salir</span>
                         </button>
                     </div>
-
-                    {/* Collapse solo para Desktop */}
-                    <Navbar.Collapse id="navbarScroll" className="text-center">
-                        <Nav className="me-auto align-items-center flex-grow-1 justify-content-xl-end pe-xl-4 mb-2 mb-xl-0 mt-3 mt-xl-0" style={{ flexBasis: 0 }}>
-                            {isAdmin ? (
-                                <>
-                                    <Nav.Link as={Link} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
-                                    <Nav.Link as={Link} to="/caravanas" className="mx-2 fw-semibold">Caravanas</Nav.Link>
-                                </>
-                            ) : rol === 'PENDIENTE' ? (
-                                <>
-                                </>
-                            ) : (
-                                <>
-                                    {isProductor && (
-                                        <Nav.Link as={Link} to="/establecimientos" className="mx-2 fw-semibold">Establecimientos</Nav.Link>
-                                    )}
-                                    <Nav.Link as={Link} to="/animales" className="mx-2 fw-semibold">Animales</Nav.Link>
-                                    <Nav.Link as={Link} to="/apareamientos" className="mx-2 fw-semibold">Apareamientos</Nav.Link>
-                                    {isVeterinario && (
-                                        <Nav.Link as={Link} to="/diagnosticos" className="mx-2 fw-semibold">Diagnósticos</Nav.Link>
-                                    )}
-                                </>
-                            )}
-                        </Nav>
-
-                        <Navbar.Brand as={Link} to={rol === 'PENDIENTE' ? '/invitaciones' : getDashboardRoute()} className="mx-0 d-none d-xl-block p-0 align-self-start" style={{ zIndex: 10 }}>
-                            <div className="brand-trapezoid">
-                                <img src={logoImg} alt="VigIA" className="navbar-logo" />
-                            </div>
-                        </Navbar.Brand>
-
-                        <Nav className="ms-auto align-items-center flex-grow-1 justify-content-xl-start ps-xl-4 mb-3 mb-xl-0" style={{ flexBasis: 0 }}>
-                            {isAdmin ? (
-                                <Nav.Link as={Link} to="/usuarios" className="mx-2 fw-semibold">Usuarios</Nav.Link>
-                            ) : rol === 'PENDIENTE' ? (
-                                <>
-                                    <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
-                                </>
-                            ) : (
-                                <>
-                                    <Nav.Link as={Link} to="/mapa" className="mx-2 fw-semibold">Mapa</Nav.Link>
-                                    <Nav.Link as={Link} to="/alertas" className="mx-2 fw-semibold">Alertas</Nav.Link>
-                                    <Nav.Link as={Link} to="/calendario" className="mx-2 fw-semibold">Calendario</Nav.Link>
-                                    {!isProductor && (
-                                        <Nav.Link as={Link} to="/invitaciones" className="mx-2 fw-semibold">Invitaciones</Nav.Link>
-                                    )}
-                                </>
-                            )}
-                        </Nav>
-                    </Navbar.Collapse>
                 </Container>
             </Navbar>
         </>

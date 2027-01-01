@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { getEstablecimientos } from '../api/establecimientosApi';
 
 export interface EstablecimientoInfo {
   id: number;
@@ -12,7 +13,10 @@ export interface EstablecimientoInfo {
 interface EstablecimientoState {
   establecimientos: EstablecimientoInfo[];
   selectedId: number | null;
+  /** Carga de la lista: la pide la barra de navegación y la puede reintentar una página. */
+  carga: 'cargando' | 'lista' | 'error';
 
+  cargarEstablecimientos: () => Promise<void>;
   setEstablecimientos: (list: EstablecimientoInfo[]) => void;
   setSelectedId: (id: number) => void;
   clear: () => void;
@@ -20,9 +24,23 @@ interface EstablecimientoState {
 
 export const useEstablecimientoStore = create<EstablecimientoState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       establecimientos: [],
       selectedId: null,
+      carga: 'cargando',
+
+      cargarEstablecimientos: async () => {
+        set({ carga: 'cargando' });
+        try {
+          const data = await getEstablecimientos();
+          get().setEstablecimientos(
+            data.map((e) => ({ id: e.id, nombre: e.nombre, activo: e.activo, latitud: e.latitud, longitud: e.longitud }))
+          );
+          set({ carga: 'lista' });
+        } catch {
+          set({ carga: 'error' });
+        }
+      },
 
       setEstablecimientos: (list) =>
         set((state) => {
@@ -38,11 +56,12 @@ export const useEstablecimientoStore = create<EstablecimientoState>()(
 
       setSelectedId: (id) => set({ selectedId: id }),
 
-      clear: () => set({ establecimientos: [], selectedId: null }),
+      clear: () => set({ establecimientos: [], selectedId: null, carga: 'cargando' }),
     }),
     {
       name: 'vigia-establecimiento',
       storage: createJSONStorage(() => sessionStorage),
+      partialize: ({ establecimientos, selectedId }) => ({ establecimientos, selectedId }),
     }
   )
 );

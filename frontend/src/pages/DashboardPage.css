@@ -1,8 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
-   Dashboard "Centro de mando diario" — VigIA
+   Dashboard — VigIA
    ═══════════════════════════════════════════════════════════════ */
 
 .dashboard-page {
+    /* El contenedor es flex: sin esto se achica y el fondo termina antes que el contenido */
+    flex-shrink: 0;
     padding: 28px 24px 60px;
     background: #F4F6F9;
     /* Fondo claro de la foto */
@@ -23,11 +25,61 @@
     gap: 10px;
 }
 
-.dash-header-left h2 {
+.dash-header-left h1 {
     font-size: 36px;
     font-weight: 400;
     color: #1A3558;
     margin: 0 0 4px;
+}
+
+.dash-actualizado {
+    /* Reserva su lugar: al llegar la hora no empuja las pestañas */
+    min-width: 11.5em;
+    white-space: nowrap;
+    min-height: 1.5em;
+    font-size: 0.875rem;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-header-controles {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+
+/* No hay hora que mostrar: no deja un hueco antes de Refrescar */
+.dash-actualizado-vacio {
+    min-width: 0;
+    margin-right: -10px;
+}
+
+.dash-refrescar-spinner {
+    width: 0.85em;
+    height: 0.85em;
+    border-width: 0.12em;
+}
+
+/* Datos del filtro anterior mientras llegan los nuevos */
+.dash-desactualizado {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.dash-aviso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 1280px;
+    margin: 0 auto 16px;
+    border-radius: 10px;
+}
+
+.dash-aviso-texto {
+    flex: 1;
+    min-width: 0;
 }
 
 /* ── Filtro de lote ──────────────────────────────────────────────────── */
@@ -35,18 +87,30 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.82rem;
-    color: #64748B;
+    font-size: 0.875rem;
+    color: #475569;
 }
 
 .dash-lote-select {
-    background: transparent;
-    border: none;
-    color: #64748B;
-    font-size: 0.82rem;
+    background: #ffffff;
+    border: 1px solid #8292A8;
+    border-radius: 8px;
+    padding: 6px 8px;
+    color: #1A3558;
+    font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
-    outline: none;
+    /* Ancho fijo: elegir un lote de nombre largo no mueve el resto del encabezado */
+    width: 180px;
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+
+/* Foco visible con teclado (los .btn ya traen el suyo) */
+.dashboard-page :is(.dash-lote-select, .dash-tab, .dash-ver-todas-btn, .dash-salud-revisar-row, .dash-partos-bar-col, .dash-partos-dia, .dash-ayuda, .dash-cola-nombre a, summary):focus-visible,
+.dashboard-page a[class^="dash-"]:focus-visible {
+    outline: 2px solid #1A3558;
+    outline-offset: 2px;
 }
 
 .dash-lote-select option {
@@ -59,13 +123,13 @@
    ══════════════════════════════════════════════════════════════ */
 .dash-kpi-row {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
     max-width: 1280px;
     margin: 0 auto 18px;
 }
 
-/* Tarjetas KPI: mismo estilo en Centro de mando (.dash-kpi-chip) y Salud (.dash-salud-kpi) */
+/* Tarjetas KPI: mismo estilo en Hoy (.dash-kpi-chip) y Salud (.dash-salud-kpi) */
 .dash-kpi-chip,
 .dash-salud-kpi {
     background: #ffffff;
@@ -81,11 +145,9 @@
 
 .dash-kpi-chip-label,
 .dash-salud-kpi-label {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #64748B;
+    color: #475569;
 }
 
 .dash-kpi-chip-val,
@@ -97,12 +159,57 @@
     letter-spacing: -0.02em;
 }
 
+/* Indicador con animales detrás: abre su lista */
+.dash-indicador {
+    align-self: flex-start;
+    text-decoration: underline;
+    text-decoration-color: #8292A8;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    /* Alto cómodo para el mouse, sin separar las líneas */
+    padding: 4px 0;
+    margin: -4px 0;
+}
+
+.dash-indicador:not([class*="kpi"]) {
+    color: inherit;
+}
+
+.dash-indicador:hover {
+    text-decoration-color: currentColor;
+}
+
 .dash-kpi-chip-sub,
 .dash-salud-kpi-sub {
-    font-size: 0.8rem;
-    color: #64748B;
+    font-size: 0.875rem;
+    color: #475569;
     font-weight: 500;
     margin-top: 2px;
+}
+
+/* Por qué no funcionan las caravanas: se abre a pedido, un enlace por línea, sin estirar las otras tarjetas */
+.dash-kpi-row:has(details[open]) {
+    align-items: start;
+}
+
+.dash-kpi-problemas summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    margin: -4px 0;
+    border-radius: 6px;
+    list-style: none;
+}
+
+.dash-kpi-problemas summary::-webkit-details-marker {
+    display: none;
+}
+
+.dash-kpi-chip .dash-kpi-problemas a {
+    display: flex;
+    width: fit-content;
+    margin: 0;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -110,7 +217,7 @@
    ══════════════════════════════════════════════════════════════ */
 .dash-main-grid {
     display: grid;
-    grid-template-columns: 1fr 360px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     gap: 18px;
     max-width: 1280px;
     margin: 0 auto 18px;
@@ -133,21 +240,32 @@
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
 }
 
-/* ── Card dark (Solo para idea 4: Cobertura) ────────────────────────── */
-.dash-card-dark {
-    background: #1A3558;
-    border: none;
-    color: #ffffff;
-    box-shadow: 0 4px 16px rgba(26, 53, 88, 0.28);
-}
-
-.dash-card-dark .dash-card-title {
-    color: #ffffff;
-}
-
-.dash-card-full {
+/* ── Primera carga ───────────────────────────────────────────────────── */
+.dash-esqueleto {
     max-width: 1280px;
-    margin: 0 auto 18px;
+    margin: 0 auto;
+}
+
+.dash-esqueleto .placeholder {
+    display: block;
+    border-radius: 12px;
+    background: #CBD5E1;
+}
+
+.dash-esqueleto-kpi {
+    height: 138px;
+}
+
+.dash-esqueleto-card {
+    height: 300px;
+    margin-bottom: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-page *:not(.spinner-border) {
+        animation: none !important;
+        transition: none !important;
+    }
 }
 
 /* ── Card header ─────────────────────────────────────────────────────── */
@@ -155,12 +273,19 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     margin-bottom: 16px;
+}
+
+.dash-card-header > .dash-ayuda {
+    margin-right: auto;
 }
 
 .dash-card-title {
     font-size: 1.15rem;
     font-weight: 500;
+    line-height: 1.5;
     color: #1A3558;
     margin: 0;
     display: flex;
@@ -169,16 +294,16 @@
 }
 
 .dash-card-tag {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 500;
-    color: #94A3B8;
+    color: #475569;
 }
 
 .dash-ver-todas-btn {
     background: none;
     border: none;
-    color: #64748B;
-    font-size: 0.8rem;
+    color: #1A3558;
+    font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
     padding: 4px 8px;
@@ -188,192 +313,241 @@
 
 .dash-ver-todas-btn:hover {
     background: #F1F5F9;
-    color: #1A3558;
-}
-
-.dash-card-dark .dash-ver-todas-btn {
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.dash-card-dark .dash-ver-todas-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    text-decoration: underline;
 }
 
 /* ══════════════════════════════════════════════════════════════
    IDEA 1 — COLA DE ATENCIÓN
    ══════════════════════════════════════════════════════════════ */
-.dash-cola-header-row {
-    display: grid;
-    grid-template-columns: 24px 1.2fr 1.2fr 1fr 1fr 80px;
-    gap: 8px 10px;
-    padding: 0 4px 8px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #94A3B8;
-    border-bottom: 1px solid #E2E8F0;
-    margin-bottom: 6px;
+/* La card es el contenedor: la cola se reacomoda según su propio ancho, no el de la pantalla. */
+.dash-cola-card,
+.dash-ventanas-card {
+    container-type: inline-size;
 }
 
+.dash-cola-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dash-cola-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+
+.dash-cola-header-row,
 .dash-cola-row {
     display: grid;
-    grid-template-columns: 24px 1.2fr 1.2fr 1fr 1fr 80px;
-    gap: 8px 10px;
+    grid-template-columns: 72px minmax(0, 1fr) 132px 172px 96px;
+    gap: 0 12px;
     align-items: center;
     padding: 10px 4px;
-    border-radius: 8px;
-    transition: background 0.15s;
-    cursor: pointer;
 }
 
-@media (max-width: 768px) {
-    .dash-cola-header-row {
-        grid-template-columns: 24px 1fr 1.2fr 1fr;
-        gap: 8px 10px;
-    }
-
-    .dash-cola-row {
-        grid-template-columns: 24px 1fr 1.2fr 1fr;
-        gap: 8px 10px;
-    }
+.dash-cola-header-row {
+    padding: 0 4px 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 1px solid #E2E8F0;
 }
 
-.dash-cola-row:hover {
-    background: rgba(140, 198, 63, 0.1);
+.dash-cola-row + .dash-cola-row {
+    border-top: 1px solid #F1F5F9;
 }
 
-/* Dot de severidad */
-.dash-sev-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    margin-left: 7px;
+/* Acciones sobre las alertas elegidas */
+.dash-cola-masiva {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 0.875rem;
+    color: #475569;
 }
 
-.dash-sev-dot-alta {
-    background: #E53E3E;
-    box-shadow: 0 0 4px rgba(229, 62, 62, 0.4);
+.dash-cola-masiva > span {
+    flex: 1 1 12rem;
 }
 
-.dash-sev-dot-media {
-    background: #D69E2E;
+.dash-cola-elegir {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
 }
 
-.dash-sev-dot-baja {
-    background: #38A169;
+.dash-cola-elegir .form-check-input {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border-color: #64748B;
 }
 
-.dash-sev-dot-none {
-    background: #CBD5E1;
+.dash-cola-elegir .form-check-input:checked {
+    background-color: #1A3558;
+    border-color: #1A3558;
 }
 
-/* Animal nombre */
-.dash-cola-nombre {
+.dash-cola-pie {
+    margin: 12px 0 0;
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+.dash-cola-nombre,
+.dash-ventana-id {
     font-size: 1rem;
     font-weight: 500;
-    color: #475569;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: #1A3558;
+    text-decoration: none;
+    overflow-wrap: anywhere;
 }
 
-/* Acción recomendada (texto completo en el tooltip) */
-.dash-cola-rec {
-    font-size: 0.85rem;
-    color: #64748B;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.dash-cola-nombre a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.dash-cola-nombre a:hover,
+a.dash-ventana-id:hover {
+    text-decoration: underline;
+}
+
+/* Solo en las filas con algo fuera de lo común, debajo del nombre */
+.dash-cola-aviso {
+    grid-area: 2 / 2;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #8A6A00;
 }
 
 /* Tipo chip */
 .dash-tipo-chip {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 500;
     padding: 2px 10px;
     border-radius: 20px;
     border: 1px solid #CBD5E1;
-    color: #64748B;
+    color: #475569;
     white-space: nowrap;
     text-align: center;
     background: transparent;
-    justify-self: center;
+    justify-self: start;
 }
 
-/* Antigüedad / countdown */
+/* Tiempo restante o antigüedad */
 .dash-cola-tiempo {
     font-size: 0.9rem;
     font-weight: 500;
-    text-align: center;
-    white-space: nowrap;
-    padding: 0 10px;
-    justify-self: center;
+    font-variant-numeric: tabular-nums;
 }
 
-.dash-cola-tiempo-urgente {
-    color: #E53E3E;
+.dash-tiempo-urgente {
+    color: #B00000;
 }
 
-/* Botón atender */
-.dash-atender-btn {
-    background: #8CC63F;
-    border: 1px solid #8CC63F;
-    color: #fff;
-    font-size: 0.85rem;
-    font-weight: 500;
-    padding: 4px 14px;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.1s;
-    white-space: nowrap;
+.dash-tiempo-warning {
+    color: #8A6A00;
 }
 
-.dash-atender-btn:hover {
-    background: #7ab334;
-    border-color: #7ab334;
-}
-
-.dash-atender-btn-outline {
-    background: #ffffff;
-    border: 1px solid #CBD5E1;
-    color: #64748B;
-}
-
-.dash-atender-btn-outline:hover {
-    background: #F1F5F9;
-    border-color: #94A3B8;
+.dash-tiempo-ok {
     color: #1A3558;
 }
 
-.dash-divider {
-    border: none;
-    border-top: 1px solid #F1F5F9;
-    margin: 4px 0;
+.dash-tiempo-futura {
+    color: #475569;
+}
+
+/* Card angosta (celular, tablet): nombre y tiempo, después severidad, tipo y acción */
+@container (max-width: 680px) {
+    .dash-cola-header-row {
+        display: none;
+    }
+
+    .dash-cola-row {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "nombre nombre tiempo"
+            "sev    tipo   boton"
+            "aviso  aviso  aviso";
+        gap: 2px 10px;
+        padding: 10px 0;
+    }
+
+    .dash-cola-nombre { grid-area: nombre; }
+    .dash-cola-tiempo { grid-area: tiempo; text-align: right; }
+    .dash-cola-sev { grid-area: sev; }
+    .dash-cola-aviso { grid-area: aviso; }
+    .dash-cola-btn { grid-area: boton; min-height: 44px; width: 104px; justify-self: end; }
+
+    .dash-cola-row .dash-tipo-chip {
+        grid-area: tipo;
+    }
+
+    .dash-cola-sev:empty ~ .dash-tipo-chip {
+        grid-column: 1 / 3;
+    }
+}
+
+/* Eligiendo en el celular: las acciones quedan al pie, a mano mientras se recorre la lista */
+@media (max-width: 767.98px) {
+    .dash-cola-eligiendo {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dash-cola-eligiendo .dash-cola-masiva {
+        order: 1;
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin: 12px 0 0;
+        padding: 10px 0;
+        background: #fff;
+        border-top: 1px solid #E2E8F0;
+    }
+
+    /* El texto arriba y los tres botones en una fila */
+    .dash-cola-eligiendo .dash-cola-masiva > span {
+        flex-basis: 100%;
+    }
+
+    .dash-cola-eligiendo .dash-cola-masiva > .btn {
+        flex: 1;
+        padding-inline: 8px !important;
+    }
 }
 
 /* ══════════════════════════════════════════════════════════════
    IDEA 2 — VENTANAS DE INSEMINACIÓN
    ══════════════════════════════════════════════════════════════ */
 .dash-ventana-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "nombre boton"
+        "tiempo boton"
+        "barra  barra";
     align-items: center;
-    gap: 16px;
+    gap: 2px 16px;
     margin-bottom: 14px;
 }
 
-.dash-ventana-id {
-    font-size: 1rem;
-    font-weight: 500;
-    color: #475569;
-    width: 80px;
-    flex-shrink: 0;
-    white-space: nowrap;
+.dash-ventana-row > .dash-ventana-id {
+    grid-area: nombre;
+}
+
+.dash-ventana-row > .dash-ventana-bar-track {
+    grid-area: barra;
+    margin-top: 6px;
 }
 
 .dash-ventana-bar-track {
-    flex: 1;
     height: 6px;
     background: #E2E8F0;
     border-radius: 999px;
@@ -386,106 +560,32 @@
     transition: width 0.5s;
 }
 
-.dash-ventana-bar-optima {
-    background: #8CC63F;
+.dash-ventanas-grupo {
+    margin-top: 12px;
 }
 
-.dash-ventana-bar-venciendo {
-    background: #ECC94B;
+.dash-ventana-btn {
+    grid-area: boton;
+    justify-self: end;
 }
 
-.dash-ventana-bar-critica {
-    background: #E53E3E;
+.dash-ventana-bar-ok {
+    background: #5F8010;
+}
+
+.dash-ventana-bar-urgente {
+    background: #D50000;
 }
 
 .dash-ventana-bar-futura {
-    background: #CBD5E1;
+    background: #8292A8;
 }
 
 .dash-ventana-restante {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #64748B;
-    min-width: 80px;
-    text-align: right;
-    flex-shrink: 0;
-}
-
-/* ══════════════════════════════════════════════════════════════
-   IDEA 4 — COBERTURA DE CARAVANAS
-   ══════════════════════════════════════════════════════════════ */
-.dash-coverage-pct {
-    font-size: 3.2rem;
-    font-weight: 500;
-    line-height: 1;
-    margin-bottom: 4px;
-    color: #ffffff;
-}
-
-.dash-coverage-sub {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.8);
-    margin-bottom: 18px;
-}
-
-.dash-coverage-bar-wrap {
-    display: flex;
-    height: 12px;
-    border-radius: 999px;
-    overflow: hidden;
-    gap: 2px;
-    background: rgba(255, 255, 255, 0.1);
-    margin-bottom: 18px;
-}
-
-.dash-coverage-seg {
-    border-radius: 999px;
-    transition: flex 0.4s ease;
-}
-
-.dash-coverage-ok {
-    background: #8CC63F;
-}
-
-.dash-coverage-calibrando {
-    background: #13D4FB;
-}
-
-.dash-coverage-silencio {
-    background: #D69E2E;
-}
-
-.dash-coverage-bateria {
-    background: #E53E3E;
-}
-
-.dash-coverage-sincaravana {
-    background: rgba(255, 255, 255, 0.3);
-}
-
-.dash-coverage-legend {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.dash-coverage-leg-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.8rem;
-}
-
-.dash-coverage-leg-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.dash-coverage-leg-count {
-    font-weight: 600;
-    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    grid-area: tiempo;
 }
 
 /* ── Dot ─────────────────────────────────────────────────────────────── */
@@ -507,40 +607,41 @@
     cursor: pointer;
 }
 
-
-
-/* ══════════════════════════════════════════════════════════════
-   BELOW THE FOLD SECTION
-   ══════════════════════════════════════════════════════════════ */
-.dash-fold-label {
-    max-width: 1280px;
-    margin: 0 auto 16px;
+.dash-map-vacio {
+    position: absolute;
+    inset: auto 12px 12px;
+    z-index: 1000;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1A3558;
+    font-size: 0.875rem;
+    font-weight: 500;
     text-align: center;
+}
+
+.dash-map-credito {
+    margin: 4px 0 10px;
     font-size: 0.75rem;
-    color: #94A3B8;
+    line-height: 1.3;
+    color: #475569;
+}
+
+.dash-map-leyenda {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 0.875rem;
+    color: #475569;
 }
 
-.dash-fold-label::before,
-.dash-fold-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: #E2E8F0;
-}
-
-.dash-below-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    max-width: 1280px;
-    margin: 0 auto 18px;
+.dash-map-leyenda .dash-dot {
+    display: inline-block;
+    margin-right: 6px;
 }
 
 /* ══════════════════════════════════════════════════════════════
-   IDEA 6 — EMBUDO REPRODUCTIVO
+   IDEA 6 — ESTADO REPRODUCTIVO DEL RODEO
    ══════════════════════════════════════════════════════════════ */
 .dash-embudo-bar-wrap {
     display: flex;
@@ -557,46 +658,38 @@
     min-width: 3px;
 }
 
+/* Tonos de 3:1 o más sobre blanco; los vecinos en la barra se distinguen también con daltonismo */
 .dash-embudo-vacia {
-    background: #E2E8F0;
+    background: #B84A14;
 }
 
-/* Gris claro */
 .dash-embudo-celo {
-    background: #13D4FB;
+    background: #1A3558;
 }
 
-/* Cyan */
-.dash-embudo-inseminada {
-    background: #3B8D99;
-}
-
-/* Teal */
-.dash-embudo-gestante {
-    background: #8CC63F;
-}
-
-/* Verde brand */
-.dash-embudo-anestro {
-    background: #94A3B8;
-}
-
-/* Gris medio */
 .dash-embudo-posible_celo {
-    background: #D69E2E;
+    background: #BF8510;
 }
 
-/* Ambar */
+.dash-embudo-inseminada {
+    background: #12808F;
+}
+
+.dash-embudo-gestante {
+    background: #6E9410;
+}
+
 .dash-embudo-parida {
-    background: #38A169;
+    background: #C2557A;
 }
 
-/* Verde oscuro */
+.dash-embudo-anestro {
+    background: #7C5CBF;
+}
+
 .dash-embudo-sin_estado {
-    background: #F1F5F9;
+    background: #8292A8;
 }
-
-/* Gris muy claro */
 
 .dash-embudo-legend {
     display: flex;
@@ -608,81 +701,28 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.8rem;
-    color: #64748B;
-    text-transform: uppercase;
+    font-size: 0.875rem;
+    color: #475569;
     font-weight: 500;
-    letter-spacing: 0.05em;
 }
 
 .dash-embudo-leg-item strong {
-    display: none;
-    /* Según la foto, solo texto, no hay cantidades */
+    color: #1A3558;
 }
 
 /* ══════════════════════════════════════════════════════════════
    IDEA 3 — ANIMALES A REVISAR (SANIDAD) -> Adaptado al light theme
    ══════════════════════════════════════════════════════════════ */
-.dash-revisar-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 6px;
-    border-radius: 8px;
-    transition: background 0.15s;
-    cursor: pointer;
-}
-
-.dash-revisar-row:hover {
-    background: #F8FAFC;
-}
-
-.dash-revisar-nombre {
-    flex: 1;
-    font-size: 1rem;
-    font-weight: 500;
-    color: #1A3558;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.dash-revisar-causa {
-    font-size: 0.85rem;
-    color: #64748B;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 130px;
-}
-
-.dash-salud-badge {
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 20px;
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-.dash-salud-badge-obs {
-    background: #FEFCBF;
-    color: #B7791F;
-    border: 1px solid #F6E05E;
-}
-
-.dash-salud-badge-enfermo {
-    background: #FED7D7;
-    color: #C53030;
-    border: 1px solid #FC8181;
-}
-
 /* ══════════════════════════════════════════════════════════════
    MISC
    ══════════════════════════════════════════════════════════════ */
+.dash-no-items .bi-check-circle-fill {
+    color: #00753B;
+}
+
 .dash-no-items {
     font-size: 1rem;
-    color: #64748B;
+    color: #475569;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -695,10 +735,16 @@
     border-radius: 12px;
     padding: 40px 24px;
     text-align: center;
-    color: #64748B;
+    color: #475569;
     font-size: 0.9rem;
     max-width: 860px;
     margin: 0 auto;
+}
+
+.dash-empty-titulo {
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: #1A3558;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -706,27 +752,23 @@
    ══════════════════════════════════════════════════════════════ */
 @media (max-width: 1100px) {
     .dash-main-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .dash-right-col {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 18px;
     }
 }
 
 @media (max-width: 900px) {
     .dash-kpi-row {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .dash-below-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
     .dash-right-col {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -736,7 +778,7 @@
     }
 
     .dash-kpi-row {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
     .dash-kpi-chip-val,
@@ -745,14 +787,52 @@
     }
 }
 
-@media (max-width: 480px) {
-    .dash-kpi-row {
-        grid-template-columns: 1fr;
+/* En el celular la cola va antes que los indicadores, salvo el de caravanas si hay para revisar:
+   de esos animales no llegan alertas */
+@media (max-width: 767.98px) {
+    .dash-esqueleto .dash-kpi-row {
+        display: none;
+    }
+
+    .dash-mando {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px 10px;
+    }
+
+    .dash-mando :is(.dash-main-grid, .dash-left-col, .dash-kpi-row) {
+        display: contents;
+    }
+
+    .dash-mando :is(.dash-cola-card, .dash-right-col) {
+        grid-column: 1 / -1;
+    }
+
+    .dash-mando .dash-kpi-chip {
+        order: 1;
+        padding: 12px 14px;
+    }
+
+    .dash-mando .dash-right-col {
+        order: 2;
+    }
+
+    .dash-mando .dash-kpi-revisar {
+        order: -1;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 0 12px;
+    }
+
+    .dash-mando .dash-kpi-revisar > .dash-kpi-chip-val {
+        grid-area: 1 / 2 / 3 / 3;
+        align-self: start;
     }
 }
 
 /* ══════════════════════════════════════════════════════════════
-   TAB BAR — Centro de mando / Resumen ejecutivo
+   TAB BAR
    ══════════════════════════════════════════════════════════════ */
 .dash-tabs {
     display: flex;
@@ -769,7 +849,7 @@
     padding: 10px 22px 12px;
     font-size: 0.9rem;
     font-weight: 500;
-    color: #94A3B8;
+    color: #475569;
     cursor: pointer;
     position: relative;
     transition: color 0.18s;
@@ -800,93 +880,52 @@
 }
 
 .dash-tab-active::after {
-    background: #8CC63F;
+    background: #6E9410;
 }
 
 /* ══════════════════════════════════════════════════════════════
-   RESUMEN EJECUTIVO — layout general
+   POR LOTE Y EQUIPO — layout general
    ══════════════════════════════════════════════════════════════ */
-.dash-exec-title {
-    font-size: 1.55rem;
-    font-weight: 500;
-    color: #1A3558;
-    letter-spacing: -0.01em;
-    margin: 0;
-}
-
 /* ── Hero card: tabla por rodeo ──────────────────────────────── */
 .dash-exec-hero {
     max-width: 1280px;
     margin: 0 auto 18px;
 }
 
-.dash-exec-hero-label {
-    font-size: 0.72rem;
-    color: #94A3B8;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-align: right;
-    padding-right: 2px;
-    margin-bottom: 2px;
+.dash-exec-hero .dash-card-header {
+    margin-bottom: 12px;
 }
 
-.dash-exec-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
+/* Ocho columnas: menos aire que en la tabla compartida, para que entren sin scroll */
+.vigia-table.dash-exec-table th,
+.vigia-table.dash-exec-table td {
+    padding: 12px;
 }
 
-.dash-exec-table thead th {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #94A3B8;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 8px 12px 10px;
-    text-align: left;
-    border-bottom: 1px solid #E2E8F0;
-    white-space: nowrap;
+/* "Ver" es un enlace con forma de botón: hay que centrarle el texto */
+.dash-exec-ver-btn {
+    display: inline-flex;
+    align-items: center;
 }
 
-.dash-exec-table thead th:not(:first-child) {
-    text-align: center;
+.dash-exec-table .th-orden {
+    text-wrap: balance;
 }
 
-.dash-exec-table tbody tr {
-    border-bottom: 1px solid #F1F5F9;
-    transition: background 0.13s;
-    cursor: default;
-}
-
-.dash-exec-table tbody tr:last-child {
-    border-bottom: none;
-}
-
-.dash-exec-table tbody tr:hover {
-    background: #F8FAFC;
-}
-
-.dash-exec-table td {
-    padding: 12px 12px;
+.vigia-table.dash-exec-table thead th {
+    font-size: 0.875rem;
     color: #475569;
-    vertical-align: middle;
 }
 
-.dash-exec-table td:not(:first-child) {
+.dash-exec-table td[data-label] {
     text-align: center;
 }
 
-/* Nombre del rodeo */
-.dash-exec-rodeo-name {
+/* Nombre del lote */
+.vigia-table.dash-exec-table .dash-exec-rodeo-name {
     font-weight: 600;
     color: #1A3558;
     font-size: 0.95rem;
-}
-
-/* Celda con valor normal */
-.dash-exec-cell-normal {
-    color: #475569;
 }
 
 /* Celda con badge de alerta */
@@ -897,62 +936,24 @@
     padding: 3px 10px;
     border-radius: 20px;
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     white-space: nowrap;
 }
 
 .dash-exec-badge-red {
     background: #FED7D7;
-    color: #C53030;
+    color: #B00000;
 }
 
 .dash-exec-badge-yellow {
     background: #FEFCBF;
-    color: #B7791F;
-}
-
-.dash-exec-badge-green {
-    background: #C6F6D5;
-    color: #276749;
-}
-
-.dash-exec-badge-neutral {
-    background: #EDF2F7;
-    color: #4A5568;
-}
-
-/* Flecha de variación */
-.dash-exec-trend-up {
-    color: #E53E3E;
-    font-size: 0.75rem;
-}
-
-.dash-exec-trend-down {
-    color: #38A169;
-    font-size: 0.75rem;
-}
-
-/* Link "Ver" */
-.dash-exec-ver-btn {
-    background: none;
-    border: none;
-    color: #8CC63F;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 4px;
-    transition: background 0.13s;
-}
-
-.dash-exec-ver-btn:hover {
-    background: rgba(140, 198, 63, 0.1);
+    color: #6B5200;
 }
 
 /* ── Grid inferior: tendencias + equipo ──────────────────────── */
 .dash-exec-bottom-grid {
     display: grid;
-    grid-template-columns: 1fr 360px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     gap: 18px;
     max-width: 1280px;
     margin: 0 auto 18px;
@@ -962,39 +963,33 @@
 /* ══════════════════════════════════════════════════════════════
    IDEA 8 — TENDENCIA DE ALERTAS (SVG inline)
    ══════════════════════════════════════════════════════════════ */
-.dash-trend-svg-wrap {
+.dash-trend-tabla {
     width: 100%;
-    overflow: hidden;
+    table-layout: fixed;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: #334155;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
 }
 
-.dash-trend-legend {
-    display: flex;
-    gap: 20px;
-    margin-top: 12px;
-    flex-wrap: wrap;
-}
-
-.dash-trend-legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.78rem;
-    color: #64748B;
+.dash-trend-tabla th {
     font-weight: 500;
+    color: #475569;
+    white-space: nowrap;
 }
 
-.dash-trend-legend-dot {
-    width: 24px;
-    height: 3px;
-    border-radius: 2px;
-    flex-shrink: 0;
+.dash-trend-tabla th:first-child {
+    text-align: left;
 }
 
-.dash-trend-norm-note {
-    font-size: 0.72rem;
-    color: #94A3B8;
-    text-align: right;
-    margin-top: 6px;
+.dash-trend-tabla tbody :is(th, td) {
+    padding: 4px 0;
+    border-top: 1px solid #E2E8F0;
+}
+
+.dash-trend-tabla .dash-dot {
+    display: inline-block;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1002,7 +997,7 @@
    ══════════════════════════════════════════════════════════════ */
 .dash-team-kpis {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px 4px;
     margin-bottom: 20px;
 }
@@ -1014,8 +1009,8 @@
 }
 
 .dash-team-kpi-label {
-    font-size: 0.7rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     font-weight: 500;
     line-height: 1.2;
 }
@@ -1029,14 +1024,14 @@
 }
 
 .dash-team-kpi-sub {
-    font-size: 0.66rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     line-height: 1.2;
 }
 
 .dash-team-hist-label {
-    font-size: 0.72rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     margin-bottom: 8px;
     font-weight: 500;
 }
@@ -1045,7 +1040,7 @@
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    height: 80px;
+    height: 96px;
 }
 
 .dash-team-hist-bar-wrap {
@@ -1065,27 +1060,20 @@
 }
 
 .dash-team-hist-bar:hover {
-    background: #8CC63F;
+    background: #94C11E;
 }
 
 .dash-team-hist-count {
-    font-size: 0.66rem;
-    color: #64748B;
+    font-size: 0.875rem;
+    color: #475569;
     font-weight: 500;
 }
 
 .dash-team-hist-bar-label {
-    font-size: 0.62rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     white-space: nowrap;
     text-align: center;
-}
-
-.dash-team-hist-sub {
-    font-size: 0.68rem;
-    color: #94A3B8;
-    margin-top: 10px;
-    display: block;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1093,30 +1081,58 @@
    ══════════════════════════════════════════════════════════════ */
 @media (max-width: 1100px) {
     .dash-exec-bottom-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
-@media (max-width: 800px) {
-    /* La tabla por rodeo se apila: una tarjeta por rodeo (nombre + Ver arriba, métricas en 2 columnas con su
-       encabezado tomado de data-label). Evita el scroll lateral de 8 columnas en pantallas chicas. */
-    .dash-exec-table thead {
-        display: none;
-    }
-
+@media (max-width: 900px) {
+    /* La tabla por lote se apila: una tarjeta por lote (nombre + Ver arriba, métricas en 2 columnas con su
+       encabezado tomado de data-label). Evita el scroll lateral de 8 columnas en pantallas chicas.
+       El encabezado queda como una tira para ordenar. */
     .dash-exec-table,
     .dash-exec-table tbody {
         display: block;
     }
 
-    .dash-exec-table tbody tr {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px 16px;
-        padding: 14px 0;
+    /* Se desplaza de costado: el borde se desvanece para mostrar que sigue */
+    .dash-exec-table thead {
+        display: block;
+        overflow-x: auto;
+        mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
     }
 
-    .dash-exec-table tbody td {
+    .dash-exec-table thead tr {
+        display: flex;
+        width: max-content;
+        padding-right: 48px;
+    }
+
+    .vigia-table.dash-exec-table thead th {
+        padding: 0 8px 0 16px;
+    }
+
+    .dash-exec-table thead th:last-child {
+        display: none;
+    }
+
+    .dash-exec-table .th-orden {
+        min-height: 44px;
+    }
+
+    .dash-exec-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr));
+        gap: 12px 16px;
+        padding: 14px 16px;
+    }
+
+    .dash-exec-table .dash-exec-rodeo-name {
+        grid-area: 1 / 1 / 2 / -1;
+        align-self: center;
+        padding-right: 80px !important;
+    }
+
+    .vigia-table.dash-exec-table tbody td {
         padding: 0;
         min-width: 0;
     }
@@ -1128,35 +1144,23 @@
     .dash-exec-table td[data-label]::before {
         content: attr(data-label);
         display: block;
-        font-size: 0.7rem;
+        font-size: 0.875rem;
         font-weight: 600;
-        color: #94A3B8;
+        color: #475569;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         margin-bottom: 2px;
     }
 
     /* "Ver" arriba a la derecha, en la misma fila que el nombre */
-    .dash-exec-table td:last-child {
-        grid-row: 1;
-        grid-column: 2;
+    .dash-exec-table td:last-child:not(:only-child) {
+        grid-area: 1 / 1 / 2 / -1;
         justify-self: end;
         align-self: center;
     }
 
     .dash-team-kpis {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
-@media (max-width: 480px) {
-    .dash-tab {
-        padding: 8px 14px 10px;
-        font-size: 0.82rem;
-    }
-
-    .dash-exec-title {
-        font-size: 1.25rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 }
 
@@ -1164,25 +1168,10 @@
    TAB: Salud y Reproducción del Rodeo — VigIA
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Header interno de la tab ──────────────────────────────────── */
-.dash-salud-title {
-    font-size: 1.55rem;
-    font-weight: 500;
-    color: #1A3558;
-    margin: 0 0 2px;
-    letter-spacing: -0.01em;
-}
-
-.dash-salud-subtitle {
-    font-size: 0.78rem;
-    color: #94A3B8;
-    display: block;
-}
-
-/* ── Strip de 5 KPIs ───────────────────────────────────────────── */
+/* ── Strip de 4 KPIs ───────────────────────────────────────────── */
 .dash-salud-kpi-row {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
     max-width: 1280px;
     margin: 0 auto 18px;
@@ -1190,21 +1179,23 @@
 
 /* Estilo base de las tarjetas: compartido con .dash-kpi-chip (arriba de todo) */
 .dash-salud-kpi-val.dash-salud-kpi-warn {
-    color: #D69E2E;
+    color: #8A6A00;
 }
 
 .dash-salud-kpi-val.dash-salud-kpi-danger {
-    color: #E53E3E;
+    color: #B00000;
 }
 
 .dash-salud-kpi-val.dash-salud-kpi-muted {
-    color: #94A3B8;
+    color: #475569;
 }
 
 /* ── Grids de contenido ────────────────────────────────────────── */
 .dash-salud-main-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
     gap: 16px;
     max-width: 1280px;
     margin: 0 auto 16px;
@@ -1214,31 +1205,74 @@
     display: grid;
     grid-template-columns: minmax(0, 2.8fr) minmax(300px, 1fr);
     /* Partos necesita ancho para el calendario anual */
+    align-items: start;
     gap: 16px;
     max-width: 1280px;
     margin: 0 auto 16px;
 }
 
-.dash-salud-mid-grid .dash-card {
-    padding-bottom: 12px;
+/* Celos arriba a la izquierda, Animales a revisar a la derecha, Estado debajo de Celos */
+.dash-salud-main-grid > :nth-child(2) {
+    grid-row: 1 / 3;
+    grid-column: 2;
+}
+
+/* Card que se cierra */
+.dash-plegable > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 6px;
+    list-style: none;
+}
+
+.dash-plegable > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dash-plegable[open] > summary {
+    margin-bottom: 16px;
+}
+
+.dash-plegable > summary > .dash-plegable-flecha {
+    margin-left: auto;
+}
+
+.dash-plegable-flecha {
+    color: #475569;
+    transition: transform 0.2s ease-out;
+}
+
+details[open] > summary .dash-plegable-flecha {
+    transform: rotate(180deg);
+}
+
+/* Qué pasa al tocar una fila: flecha = otra página, "Atender" = abre la alerta */
+.dash-ir {
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+.dash-atender {
+    flex-shrink: 0;
+    padding: 3px 12px;
+    border: 1px solid #1A3558;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #1A3558;
 }
 
 /* ── Separador "debajo del pliegue" ────────────────────────────── */
 /* ── Grid inferior (3 cols) ────────────────────────────────────── */
 .dash-salud-bottom-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
     gap: 16px;
     max-width: 1280px;
     margin: 0 auto 0;
-}
-
-/* ── Card idea tag ─────────────────────────────────────────────── */
-.dash-card-idea-tag {
-    font-size: 0.68rem;
-    color: #CBD5E1;
-    font-weight: 500;
-    letter-spacing: 0.03em;
 }
 
 /* ── Excepciones del embudo ────────────────────────────────────── */
@@ -1250,11 +1284,9 @@
 }
 
 .dash-salud-exc-header {
-    font-size: 0.71rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    color: #94A3B8;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: #475569;
     margin-bottom: 8px;
     display: block;
 }
@@ -1271,7 +1303,7 @@
 }
 
 .dash-salud-exc-desc {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: #334155;
     display: flex;
     align-items: center;
@@ -1280,11 +1312,14 @@
 }
 
 .dash-salud-exc-state {
-    font-size: 0.68rem;
+    font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     padding: 1px 6px;
     border-radius: 4px;
+    /* Las tres miden igual, así los textos empiezan parejos */
+    min-width: 112px;
+    text-align: center;
 }
 
 .dash-salud-exc-state.vacia {
@@ -1294,27 +1329,27 @@
 
 .dash-salud-exc-state.inseminada {
     background: rgba(59, 141, 153, 0.12);
-    color: #3B8D99;
+    color: #256570;
 }
 
 .dash-salud-exc-state.anestro {
     background: rgba(203, 213, 225, 0.4);
-    color: #64748B;
+    color: #475569;
 }
 
 .dash-salud-exc-action {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #1A3558;
     white-space: nowrap;
 }
 
 .dash-salud-completitud {
-    font-size: 0.73rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     margin-top: 10px;
     padding-top: 8px;
     border-top: 1px solid #F1F5F9;
@@ -1326,11 +1361,9 @@
 }
 
 .dash-salud-revisar-seclabel {
-    font-size: 0.71rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    color: #94A3B8;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: #475569;
     display: block;
     margin-bottom: 8px;
 }
@@ -1339,10 +1372,21 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    width: 100%;
     padding: 7px 4px;
-    cursor: pointer;
+    border: none;
     border-radius: 6px;
+    background: none;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
     transition: background 0.12s;
+}
+
+/* Severidad o estado de salud */
+.dash-salud-revisar-estado {
+    width: 128px;
+    flex-shrink: 0;
 }
 
 .dash-salud-revisar-row:hover {
@@ -1350,18 +1394,16 @@
 }
 
 .dash-salud-revisar-nombre {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #1A3558;
     flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .dash-salud-revisar-lote {
-    font-size: 0.75rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     flex: 1;
     white-space: nowrap;
     overflow: hidden;
@@ -1369,20 +1411,22 @@
 }
 
 .dash-salud-revisar-tiempo {
-    font-size: 0.78rem;
-    color: #64748B;
+    font-size: 0.875rem;
+    font-weight: 500;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
 
 .dash-salud-revisar-dias {
-    font-size: 0.75rem;
-    color: #64748B;
+    min-width: 168px;
+    font-size: 0.875rem;
+    color: #475569;
+    text-align: right;
     white-space: nowrap;
 }
 
-.dash-salud-revisar-dias-urgente {
-    color: #E53E3E;
+.dash-salud-revisar-dias.dash-tiempo-warning {
+    color: #8A6A00;
     font-weight: 600;
 }
 
@@ -1394,41 +1438,34 @@
 
 /* ── Sparkline mini ────────────────────────────────────────────── */
 /* ── Partos esperados — bar chart ──────────────────────────────── */
-/* La card es columna: el gráfico ocupa el alto libre y el texto queda abajo */
-.dash-partos-card {
-    display: flex;
-    flex-direction: column;
+.dash-partos-card > .dash-lote-filter {
+    margin-bottom: 12px;
+}
+
+.dash-partos-card .dash-lote-select {
+    width: auto;
 }
 
 .dash-partos-chart {
     display: flex;
     align-items: flex-end;
     gap: 4px;
-    flex: 1;
-    min-height: 90px;
-    margin: 16px 0 4px;
+    height: 150px;
+    margin: 0 0 4px;
 }
 
 .dash-partos-bar-col {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2px;
     height: 100%;
-    position: relative;
-}
-
-.dash-partos-bar-col-active {
-    cursor: help;
-}
-
-.dash-partos-bar-col-active .dash-partos-bar-fill {
-    background: #1A3558;
-}
-
-.dash-partos-bar-col-active:hover .dash-partos-bar-fill {
-    background: #2d5a9e;
+    padding: 0;
+    border: none;
+    border-radius: 3px;
+    background: none;
 }
 
 .dash-partos-bar-track {
@@ -1440,39 +1477,43 @@
     background: #F1F5F9;
     border-radius: 3px 3px 0 0;
     overflow: hidden;
-    min-height: 4px;
 }
 
 .dash-partos-bar-fill {
+    display: block;
     width: 100%;
     background: #1A3558;
     border-radius: 3px 3px 0 0;
     transition: height 0.3s ease;
-    min-height: 0;
+}
+
+button.dash-partos-bar-col:hover .dash-partos-bar-fill {
+    background: #2d5a9e;
+}
+
+/* Número y fecha reservan su lugar en todas las columnas: a igual valor, igual altura */
+.dash-partos-bar-count,
+.dash-partos-bar-label {
+    height: 18px;
+    font-size: 0.75rem;
+    line-height: 18px;
+    white-space: nowrap;
 }
 
 .dash-partos-bar-count {
-    font-size: 0.62rem;
     font-weight: 700;
     color: #1A3558;
-    position: absolute;
-    top: -16px;
 }
 
 .dash-partos-bar-label {
-    font-size: 0.6rem;
-    color: #94A3B8;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    max-width: 100%;
-    margin-top: 2px;
+    color: #475569;
 }
 
 /* ── Partos esperados — vista anual (estilo GitHub) ────────────── */
 .dash-partos-anio {
     display: flex;
     flex: 1;
+    flex-wrap: wrap;
     gap: 12px;
     margin: 4px 0;
 }
@@ -1488,26 +1529,64 @@
 .dash-partos-anio-meses,
 .dash-partos-anio-grid {
     display: grid;
-    grid-template-columns: repeat(27, 1fr);
+    grid-template-columns: repeat(27, minmax(0, 1fr));
     gap: 2px;
 }
 
 .dash-partos-anio-meses span {
-    font-size: 0.6rem;
-    color: #94A3B8;
+    font-size: 0.75rem;
+    color: #475569;
     white-space: nowrap;
-    height: 14px;
+    height: 18px;
 }
 
 .dash-partos-anio-grid {
     flex: 1;
-    grid-template-rows: repeat(7, minmax(10px, 1fr));
+    grid-template-rows: repeat(7, 18px);
     grid-auto-flow: column;
 }
 
 .dash-partos-cell {
     border-radius: 2px;
 }
+
+.dash-partos-dia {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+/* Con mouse se abren desde el gráfico: la lista es para pantallas táctiles */
+.dash-partos-proximos {
+    flex-basis: 100%;
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    column-gap: 24px;
+}
+
+.dash-partos-proximos .dash-ver-todas-btn {
+    justify-self: start;
+}
+
+.dash-partos-escala {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+.dash-partos-escala .dash-partos-cell {
+    width: 16px;
+    height: 16px;
+}
+
+.dash-partos-escala .dash-partos-cell-n1 { margin-left: 4px; }
+.dash-partos-escala .dash-partos-cell-n4 { margin-right: 4px; }
 
 .dash-partos-cell-off {
     background: transparent;
@@ -1518,43 +1597,44 @@
 }
 
 .dash-partos-cell-n1 {
-    background: #BFD0E6;
-    cursor: help;
+    background: #6F92BE;
 }
 
 .dash-partos-cell-n2 {
-    background: #7E9DC4;
-    cursor: help;
+    background: #4F73A3;
 }
 
 .dash-partos-cell-n3 {
-    background: #3E6596;
-    cursor: help;
+    background: #365A8A;
 }
 
 .dash-partos-cell-n4 {
     background: #1A3558;
-    cursor: help;
 }
 
 .dash-partos-cell:not(.dash-partos-cell-n0):not(.dash-partos-cell-off):hover {
     outline: 2px solid #2d5a9e;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767.98px) {
     .dash-partos-anio {
         flex-direction: column;
+        flex-wrap: nowrap;
+    }
+
+    .dash-partos-proximos {
+        flex-basis: auto;
     }
 }
 
 .dash-partos-sub {
-    font-size: 0.73rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     margin-top: 6px;
 }
 
 .dash-partos-subfecha {
-    color: #D69E2E;
+    color: #8A6A00;
 }
 
 /* ── Desempeño reproductivo — funnel bars ──────────────────────── */
@@ -1572,8 +1652,8 @@
 }
 
 .dash-desempenyo-label {
-    font-size: 0.78rem;
-    color: #64748B;
+    font-size: 0.875rem;
+    color: #475569;
     width: 110px;
     flex-shrink: 0;
     white-space: nowrap;
@@ -1588,30 +1668,15 @@
 }
 
 .dash-desempenyo-bar-fill {
+    background: #1A3558;
     height: 100%;
     border-radius: 5px;
     transition: width 0.4s ease;
     min-width: 2px;
 }
 
-.dash-desempenyo-bar-celo {
-    background: #1A3558;
-}
-
-.dash-desempenyo-bar-atend {
-    background: rgba(26, 53, 88, 0.55);
-}
-
-.dash-desempenyo-bar-ins {
-    background: #3B8D99;
-}
-
-.dash-desempenyo-bar-gest {
-    background: #38A169;
-}
-
 .dash-desempenyo-val {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #1A3558;
     width: 26px;
@@ -1621,8 +1686,8 @@
 }
 
 .dash-desempenyo-note {
-    font-size: 0.7rem;
-    color: #CBD5E1;
+    font-size: 0.875rem;
+    color: #475569;
     margin-top: 10px;
     padding-top: 8px;
     border-top: 1px solid #F1F5F9;
@@ -1634,14 +1699,15 @@
     align-items: center;
     justify-content: space-between;
     padding: 7px 4px;
-    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
     border-bottom: 1px solid #F8FAFC;
     transition: background 0.1s;
     border-radius: 4px;
     gap: 8px;
 }
 
-.dash-salud-reincidencia-row:hover {
+a.dash-salud-reincidencia-row:hover {
     background: #F8FAFC;
 }
 
@@ -1650,40 +1716,41 @@
 }
 
 .dash-salud-reincidencia-nombre {
-    font-size: 0.84rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #1A3558;
     flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .dash-salud-reincidencia-count {
-    font-size: 0.75rem;
-    color: #94A3B8;
+    font-size: 0.875rem;
+    color: #475569;
     white-space: nowrap;
 }
 
 /* ── Última intervención ───────────────────────────────────────── */
 .dash-salud-interv-ultima {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     color: #1A3558;
     padding: 8px 10px;
     margin-bottom: 12px;
     background: #F8FAFC;
     border-radius: 6px;
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
 }
 
-.dash-salud-interv-ultima-tipo {
-    font-weight: 600;
+.dash-salud-interv-ultima > span {
+    flex: 1;
 }
 
 .dash-salud-interv-note {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 500;
-    color: #64748B;
+    color: #475569;
     margin-bottom: 10px;
 }
 
@@ -1692,7 +1759,8 @@
     align-items: center;
     gap: 8px;
     padding: 6px 4px;
-    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
     border-radius: 4px;
     transition: background 0.1s;
 }
@@ -1702,14 +1770,12 @@
 }
 
 .dash-salud-interv-nombre {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: #1A3558;
-    width: 80px;
+    width: 116px;
     flex-shrink: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .dash-salud-interv-bar-wrap {
@@ -1729,48 +1795,18 @@
 }
 
 .dash-salud-interv-dias {
-    font-size: 0.75rem;
-    color: #64748B;
-    width: 36px;
+    font-size: 0.875rem;
+    color: #475569;
+    min-width: 60px;
+    margin-left: auto;
     text-align: right;
+    white-space: nowrap;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
 }
 
-/* ── Ganancia de peso — empty state ────────────────────────────── */
-.dash-salud-peso-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 28px 16px;
-    text-align: center;
-}
-
-.dash-salud-peso-empty-text {
-    font-size: 0.82rem;
-    color: #94A3B8;
-    font-weight: 500;
-}
-
-.dash-salud-peso-empty-sub {
-    font-size: 0.72rem;
-    color: #CBD5E1;
-}
-
 .dash-salud-completitud.dash-salud-peso-cobertura-baja {
-    color: #D69E2E;
-}
-
-/* Card en columna: la línea de cobertura queda abajo y el número ocupa el alto libre */
-.dash-peso-card {
-    display: flex;
-    flex-direction: column;
-}
-
-.dash-peso-card .dash-salud-completitud {
-    margin-top: auto;
+    color: #8A6A00;
 }
 
 .dash-peso-headline {
@@ -1786,15 +1822,22 @@
     margin: 4px 0 2px;
 }
 
-.dash-peso-help {
+.dash-ayuda {
     cursor: help;
-    font-size: 0.8rem;
+    padding: 4px;
+    margin: -4px 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: #475569;
+    font-size: 1rem;
+    line-height: 1;
 }
 
 .dash-peso-unidad {
     font-size: 1.1rem;
     font-weight: 500;
-    color: #64748B;
+    color: #475569;
 }
 
 .dash-peso-variacion {
@@ -1803,51 +1846,262 @@
 }
 
 .dash-peso-variacion-sube {
-    color: #38A169;
+    color: #00753B;
 }
 
 .dash-peso-variacion-baja {
-    color: #E53E3E;
+    color: #B00000;
 }
 
 .dash-peso-gana {
-    background: #38A169;
+    background: #00893A;
 }
 
-/* Verde oscuro */
 .dash-peso-estable {
-    background: #CBD5E1;
+    background: #8292A8;
 }
 
-/* Gris */
 .dash-peso-pierde {
-    background: #E53E3E;
+    background: #D50000;
 }
-
-/* Rojo */
 
 /* ── Responsive ────────────────────────────────────────────────── */
 @media (max-width: 900px) {
     .dash-salud-kpi-row {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .dash-salud-main-grid,
     .dash-salud-mid-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-salud-main-grid > :nth-child(2) {
+        grid-area: auto;
     }
 
     .dash-salud-bottom-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 600px) {
     .dash-salud-kpi-row {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    .dash-salud-title {
-        font-size: 1.2rem;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CELULAR Y PANTALLAS TÁCTILES — controles de al menos 44 px para tocar
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 767.98px), (pointer: coarse) {
+    .dash-header .btn,
+    .dash-aviso .btn,
+    .dash-exec-ver-btn,
+    .dash-tab,
+    .dash-lote-select,
+    .dash-ver-todas-btn,
+    .dash-cola-btn,
+    .dash-ventana-btn,
+    .dash-cola-masiva .btn,
+    .dash-empty .btn,
+    .dash-plegable > summary,
+    .dash-salud-revisar-row,
+    a.dash-salud-reincidencia-row,
+    a.dash-salud-interv-ultima,
+    .dash-salud-interv-row {
+        min-height: 44px;
+    }
+
+    a.dash-indicador {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .dash-ayuda {
+        padding: 14px;
+        margin: -14px 0 -14px -8px;
+    }
+
+    /* Con menos de 16 px, iOS hace zoom al tocar el select */
+    .dash-lote-select {
+        font-size: 1rem;
+    }
+
+    /* El nombre se toca en 44 px sin separar más las filas */
+    .dash-cola-nombre a,
+    a.dash-ventana-id {
+        display: inline-block;
+        padding: 10px 0;
+        margin: -10px 0;
+    }
+
+    .dash-partos-dia {
+        display: none;
+    }
+
+    .dash-partos-proximos {
+        display: grid;
+    }
+
+    .dash-kpi-problemas summary {
+        min-height: 44px;
+    }
+
+    /* Las barras son finas para el dedo: las semanas se abren desde la lista de abajo */
+    button.dash-partos-bar-col {
+        pointer-events: none;
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* Encabezado compacto: título chico, Refrescar solo con el ícono y nombres de pestaña cortos */
+    .dash-header {
+        margin-bottom: 8px;
+    }
+
+    .dash-header-left h1 {
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+    .dash-header-controles {
+        width: 100%;
+    }
+
+    .dash-actualizado {
+        flex: 1 1 0;
+        min-width: 88px;
+        align-self: center;
+        line-height: 1.3;
+        white-space: normal;
+    }
+
+    .dash-header .dash-lote-filter {
+        flex: 1 1 130px;
+    }
+
+    .dash-header .dash-lote-select {
+        width: 100%;
+    }
+
+    .dash-refrescar {
+        min-width: 44px;
+        margin-left: auto;
+    }
+
+    .dash-refrescar .me-1 {
+        margin: 0 !important;
+    }
+
+    .dash-refrescar-texto {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .dash-tab-resto {
+        display: none;
+    }
+
+    .dash-tab {
+        flex: 1;
+        padding: 8px 6px 10px;
+    }
+
+    /* Los que llevan más detalle ocupan la fila entera */
+    .dash-kpi-ancho {
+        grid-column: 1 / -1;
+    }
+
+    /* Alineado con el texto de las filas */
+    .dash-salud-revisar-section > .dash-salud-revisar-seclabel {
+        padding-left: 4px;
+    }
+
+    /* Nombre y tiempo arriba; estado y lote abajo */
+    .dash-salud-revisar-row > :is(.dash-atender, .dash-ir) {
+        grid-area: 1 / 4 / 4 / 5;
+        align-self: center;
+    }
+
+    .dash-salud-revisar-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        align-content: center;
+        gap: 2px 10px;
+    }
+
+    .dash-salud-revisar-nombre {
+        grid-area: 1 / 1 / 2 / 3;
+    }
+
+    .dash-salud-revisar-tiempo {
+        grid-area: 1 / 3;
+    }
+
+    /* "23 días sin intervenciones" no entra al lado de una caravana: va abajo */
+    .dash-salud-revisar-dias {
+        grid-area: 3 / 1 / 4 / 4;
+        text-align: left;
+    }
+
+    .dash-salud-revisar-nombre:has(~ .dash-salud-revisar-dias) {
+        grid-column-end: 4;
+    }
+
+    .dash-salud-revisar-estado {
+        grid-area: 2 / 1;
+        width: auto;
+    }
+
+    .dash-salud-revisar-lote {
+        grid-area: 2 / 2 / 3 / 4;
+    }
+
+    /* Los celos no llevan estado: el tiempo baja y el nombre usa todo el ancho */
+    .dash-salud-revisar-row:not(:has(.dash-salud-revisar-estado)) > .dash-salud-revisar-nombre {
+        grid-area: 1 / 1 / 2 / 4;
+    }
+
+    .dash-salud-revisar-row:not(:has(.dash-salud-revisar-estado)) > .dash-salud-revisar-tiempo {
+        grid-area: 2 / 1 / 3 / 4;
+    }
+}
+
+/* Celulares angostos: la caravana entera no entra al lado del tiempo */
+@media (max-width: 374.98px) {
+    .dash-header .dash-lote-filter {
+        flex-basis: 100px;
+    }
+
+    .dash-header .dash-lote-filter > .bi {
+        display: none;
+    }
+
+    .dash-cola-row {
+        grid-template-areas:
+            "nombre nombre nombre"
+            "sev    tipo   tipo"
+            "aviso  aviso  aviso"
+            "tiempo tiempo boton";
+    }
+
+    .dash-cola-tiempo {
+        text-align: left;
+    }
+
+    .dash-salud-revisar-row > .dash-salud-revisar-nombre {
+        grid-area: 1 / 1 / 2 / 4;
+    }
+
+    .dash-salud-revisar-estado ~ .dash-salud-revisar-tiempo {
+        grid-area: 3 / 1 / 4 / 4;
+        text-align: left;
     }
 }

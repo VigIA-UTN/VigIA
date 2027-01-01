@@ -1074,6 +1074,7 @@ public class AnimalServiceImpl implements AnimalService {
                                 .subtipo(alerta.getTipo())
                                 .animalId(alerta.getAnimal() != null ? alerta.getAnimal().getId() : null)
                                 .animalIdentificador(alerta.getAnimal() != null ? alerta.getAnimal().getIdCaravanaOficial() : null)
+                                .animalAlias(alerta.getAnimal() != null ? alerta.getAnimal().getAlias() : null)
                                 .tsGeneracion(alerta.getTsGeneracion())
                                 .latitud(alerta.getLatitud())
                                 .longitud(alerta.getLongitud())

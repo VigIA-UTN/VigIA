@@ -605,9 +605,9 @@ export default function AnimalesPage() {
                                 variant="outline-secondary"
                                 size="sm"
                                 onClick={() => setSearchParams({})}
-                                title="Quitar filtro de rodeo"
+                                title="Quitar filtro de lote"
                             >
-                                Rodeo: {rodeoLotes.find(l => l.id === rodeoFiltro)?.nombre ?? `#${rodeoFiltro}`}
+                                Lote: {animales.find(an => an.rodeoLoteId === rodeoFiltro)?.rodeoLoteNombre ?? `#${rodeoFiltro}`}
                                 <i className="bi bi-x-lg ms-1" />
                             </Button>
                         )}

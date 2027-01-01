@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -34,10 +35,13 @@ class DashboardCentroMandoIT extends MapaDashboardItBase {
     @Test
     @DisplayName("H0043-01 - Centro de mando - Indicadores con el escenario")
     void H0043_01_indicadoresConElEscenario() throws Exception {
+        insertarAnestro(EST_A, "A-101", "PENDIENTE", ahora().minusDays(1));
+
         JsonNode cm = centroMando(Map.of());
 
         JsonNode pendientes = cm.get("alertasPendientes");
-        assertThat(pendientes.get("total").asLong()).isEqualTo(5);
+        assertThat(pendientes.get("total").asLong()).isEqualTo(6);
+        assertThat(pendientes.get("anestro").asLong()).as("el anestro no cuenta como celo").isEqualTo(1);
         assertThat(pendientes.get("celo").asLong()).isEqualTo(2);
         assertThat(pendientes.get("salud").asLong()).isEqualTo(1);
         assertThat(pendientes.get("perimetro").asLong()).isEqualTo(1);
@@ -127,7 +131,12 @@ class DashboardCentroMandoIT extends MapaDashboardItBase {
         JsonNode indicador = cm.get("ventanasAbiertas");
         assertThat(indicador.get("total").asLong()).as("ventanas abiertas").isEqualTo(2);
         assertThat(indicador.get("porVencer").asLong()).isEqualTo(1);
-        assertThat(indicador.get("perdidasUltimos30Dias").asLong()).isEqualTo(2);
+        // A-104 y A-105 sin atender, y el de A-105 confirmado que nadie inseminó.
+        assertThat(indicador.get("perdidasUltimos30Dias").asLong()).isEqualTo(3);
+
+        // Con la inseminación cargada en la ficha dentro de la ventana, deja de estar perdido.
+        estadoReproductivo(EST_A, "A-105", "INSEMINADA", null, ahora.minusDays(4).toLocalDate(), ahora.minusDays(4));
+        assertThat(centroMando(Map.of()).get("ventanasAbiertas").get("perdidasUltimos30Dias").asLong()).isEqualTo(2);
 
         List<String> lista = new ArrayList<>();
         cm.get("ventanas").forEach(v -> lista.add(v.get("animal").get("idCaravanaOficial").asText() + " "
@@ -138,6 +147,36 @@ class DashboardCentroMandoIT extends MapaDashboardItBase {
             assertThat(cm.get("ventanas").get(i).get("ventana").get("tiempoRestanteSegundos").asLong())
                     .as(lista.get(i)).isCloseTo(restantes[i] * 3600, within(120L));
         }
+    }
+
+    @Test
+    @DisplayName("H0043-04b - Centro de mando - Celo confirmado: figura por inseminar hasta cargar la intervención")
+    void H0043_04b_celosPorInseminar() throws Exception {
+        LocalDateTime ahora = ahora();
+        for (String animal : List.of("A-101", "A-103", "A-104", "A-105")) {
+            estadoReproductivo(EST_A, animal, "CELO", null, null, ahora);
+        }
+        Long celo = insertarCelo(EST_A, "A-101", "Celo Detectado", "CONFIRMADA", ahora.minusHours(22));
+        // Sin ventana propia: vale la por defecto (de 6 a 24 h).
+        insertarAlertaResuelta(EST_A, "A-103", "Celo Detectado", "CELO", "CONFIRMADA", ahora.minusHours(10),
+                ahora.minusHours(9));
+        insertarAlertaResuelta(EST_A, "A-104", "Anestro Detectado", "CELO", "CONFIRMADA", ahora.minusHours(10),
+                ahora.minusHours(9));
+        insertarCelo(EST_A, "A-105", "Celo Detectado", "CONFIRMADA", ahora.minusHours(25));
+
+        JsonNode cm = centroMando(Map.of());
+
+        assertThat(cm.get("porInseminar").findValuesAsText("idCaravanaOficial")).containsExactly("A-101", "A-103");
+        assertThat(cm.get("ventanasAbiertas").get("total").asLong()).isEqualTo(2);
+        assertThat(cola(cm)).startsWith("A-101 CELO", "A-103 CELO").doesNotContain("A-105 CELO");
+
+        // La tabla no admite cambios: la intervención se inserta ya asociada a la alerta.
+        jdbcTemplate.update("INSERT INTO intervenciones (animal_id, interventor_id, descripcion, fecha_hora, tipo, "
+                        + "alerta_id) VALUES (?, ?, 'Inseminación', ?, 'INSEMINACION', ?)",
+                idAnimal(EST_A, "A-101"), idUsuario(email("productorA")), Timestamp.valueOf(ahora), celo);
+
+        assertThat(centroMando(Map.of()).get("porInseminar").findValuesAsText("idCaravanaOficial"))
+                .containsExactly("A-103");
     }
 
     @Test
@@ -161,15 +200,11 @@ class DashboardCentroMandoIT extends MapaDashboardItBase {
         assertThat(cobertura.get("bateriaBaja").asLong()).isEqualTo(1);
         assertThat(cobertura.get("sinCaravana").asLong()).isEqualTo(1);
         assertThat(cobertura.get("porcentaje").asInt()).isEqualTo(33);
+        assertThat(cobertura.get("idsSinSenial").get(0).asLong()).isEqualTo(idAnimal(EST_A, "A-101"));
+        assertThat(cobertura.get("idsSinCaravana").get(0).asLong()).isEqualTo(idAnimal(EST_A, "A-105"));
 
-        // A-101 no tiene alertas: la caravana que no transmite entra a la cola como un ítem propio.
-        Long a101 = idAnimal(EST_A, "A-101");
-        assertThat(cola(cm)).contains("A-101 CARAVANA");
-        cm.get("cola").forEach(item -> {
-            if ("CARAVANA".equals(item.get("alerta").get("tipo").asText())) {
-                assertThat(item.get("alerta").get("id").asLong()).isEqualTo(-a101);
-            }
-        });
+        // No es una alerta: no entra a la cola.
+        assertThat(cola(cm)).noneMatch(item -> item.startsWith("A-101"));
     }
 
     @Test

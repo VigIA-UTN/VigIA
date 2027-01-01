@@ -1,5 +1,5 @@
-import { Modal, Button } from 'react-bootstrap';
-import { useDialogStore } from '../store/dialogStore';
+import { Modal, Button, CloseButton, Toast } from 'react-bootstrap';
+import { showAviso, useDialogStore } from '../store/dialogStore';
 import type { DialogVariant } from '../store/dialogStore';
 import VigiaModal from './ui/VigiaModal';
 import './DialogHost.css';
@@ -19,6 +19,41 @@ const TITULOS_DEFAULT: Record<DialogVariant, string> = {
 };
 
 export default function DialogHost() {
+  return (
+    <>
+      <Dialogo />
+      <Aviso />
+    </>
+  );
+}
+
+function Aviso() {
+  const aviso = useDialogStore((s) => s.aviso);
+  // La zona está siempre en la página: un lector de pantalla solo anuncia lo que cambia adentro.
+  return (
+    <div role="status" className="aviso-zona">
+      {aviso && (
+        <Toast key={aviso.id} onClose={() => showAviso(null)} delay={5000} autohide={!aviso.accion} role={undefined}
+          aria-live={undefined} className="undo-toast">
+          <Toast.Body>
+            <div className="d-flex align-items-center justify-content-between gap-3">
+              <span><i className="bi bi-check-circle-fill me-2" aria-hidden />{aviso.texto}</span>
+              {aviso.accion && <CloseButton variant="white" aria-label="Cerrar aviso" onClick={() => showAviso(null)} />}
+            </div>
+            {aviso.accion && (
+              <Button variant="vigia" size="sm" className="w-100 mt-3 text-truncate" autoFocus
+                onClick={() => { showAviso(null); aviso.accion!.alPresionar(); }}>
+                {aviso.accion.texto}
+              </Button>
+            )}
+          </Toast.Body>
+        </Toast>
+      )}
+    </div>
+  );
+}
+
+function Dialogo() {
   const dialog = useDialogStore((s) => s.queue[0]);
   const close = useDialogStore((s) => s.close);
 
@@ -43,13 +78,14 @@ export default function DialogHost() {
       <Modal.Footer>
         {esConfirm ? (
           <>
-            <Button variant="vigia-cancel" onClick={handleHide}>
+            {/* Si no se puede deshacer, Enter sin leer no tiene que ejecutarlo */}
+            <Button variant="vigia-cancel" onClick={handleHide} autoFocus={dialog.danger}>
               {dialog.cancelText ?? 'Cancelar'}
             </Button>
             <Button
               variant={dialog.danger ? 'vigia-danger' : 'vigia'}
               onClick={() => close(dialog.id, true)}
-              autoFocus
+              autoFocus={!dialog.danger}
             >
               {dialog.confirmText ?? 'Confirmar'}
             </Button>

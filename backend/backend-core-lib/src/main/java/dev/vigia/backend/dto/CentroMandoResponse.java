@@ -21,10 +21,15 @@ public class CentroMandoResponse {
     private VentanasAbiertas ventanasAbiertas;
     private BajoObservacion bajoObservacion;
     private Cobertura cobertura;
-    /** Hasta {@code umbrales.colaMax} ítems, del más urgente al menos urgente. */
+    /**
+     * Hasta {@code umbrales.colaMax}, de lo más urgente a lo menos: alertas pendientes y celos confirmados sin
+     * inseminar con la ventana abierta.
+     */
     private List<ItemCola> cola;
     /** Ventanas abiertas o por abrir: primero las abiertas, cada grupo por tiempo restante. */
     private List<VentanaAlertaResponse> ventanas;
+    /** Celos ya confirmados sin inseminación cargada, hasta que cierra su ventana; en el mismo orden. */
+    private List<VentanaAlertaResponse> porInseminar;
     private Embudo embudo;
     private Tendencia tendencia;
     private UmbralesDashboardResponse umbrales;
@@ -35,9 +40,13 @@ public class CentroMandoResponse {
     @AllArgsConstructor
     public static class AlertasPendientes {
         private long total;
+        /** Celos detectados, sin los anestros (que también llegan con disparador CELO). */
         private long celo;
+        private long anestro;
         private long salud;
         private long perimetro;
+        private long aislamiento;
+        private long abigeato;
     }
 
     @Data
@@ -45,10 +54,11 @@ public class CentroMandoResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class VentanasAbiertas {
+        /** De celos pendientes o confirmados sin inseminar. */
         private long total;
         /** Ventanas ya abiertas que cierran en 3 h o menos. */
         private long porVencer;
-        /** Celos de los últimos 30 días que se archivaron sin atender: la ventana se perdió. */
+        /** Celos de los últimos 30 días cuya ventana cerró sin atenderlos o, ya confirmados, sin inseminar. */
         private long perdidasUltimos30Dias;
     }
 
@@ -60,9 +70,14 @@ public class CentroMandoResponse {
         /** Animales enfermos o en observación. */
         private long total;
         private long enfermos;
+        /** Enfermos y en observación. */
+        private List<Long> ids;
     }
 
-    /** Cada animal activo cae en un solo grupo, en este orden: sin caravana, calibrando, sin señal, batería baja, ok. */
+    /**
+     * Cada animal activo cae en un solo grupo, en este orden: sin caravana, calibrando (si no dejó de transmitir), sin
+     * señal, batería baja, ok. De los grupos con algo por resolver van también los ids, para abrir la lista.
+     */
     @Data
     @Builder
     @NoArgsConstructor
@@ -76,12 +91,13 @@ public class CentroMandoResponse {
         private long sinCaravana;
         /** Monitoreados sobre el total, redondeado. */
         private int porcentaje;
+        private List<Long> idsCalibrando;
+        private List<Long> idsSinSenial;
+        private List<Long> idsBateriaBaja;
+        private List<Long> idsSinCaravana;
     }
 
-    /**
-     * Una alerta pendiente, o una caravana que no transmite (tipo {@code CARAVANA}, con id negativo) para un animal
-     * que no tiene otra alerta.
-     */
+    /** Una alerta pendiente o un celo confirmado sin inseminar. */
     @Data
     @Builder
     @NoArgsConstructor

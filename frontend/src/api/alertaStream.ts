@@ -11,13 +11,15 @@ import type { AlertaResponse } from './alertaApi';
 
 export interface SuscriptorAlertas {
   onAlerta: (alerta: AlertaResponse) => void;
-  /** Volvió la conexión después de un corte. El replay del backend solo trae alertas nuevas, no cambios. */
-  onReconectado?: () => void;
+  /** true al abrirse la conexión, false al cortarse. Quien se suma recibe el estado que ya había. */
+  onEstado?: (enVivo: boolean) => void;
 }
 
 interface Conexion {
   source: EventSource;
   suscriptores: Set<SuscriptorAlertas>;
+  /** null: todavía no abrió. */
+  enVivo: boolean | null;
 }
 
 const conexiones = new Map<string, Conexion>();
@@ -32,6 +34,7 @@ export function suscribirAlertas(establecimientoId: number, token: string | null
     conexiones.set(clave, conexion);
   }
   conexion.suscriptores.add(suscriptor);
+  if (conexion.enVivo !== null) suscriptor.onEstado?.(conexion.enVivo);
 
   const actual = conexion;
   return () => {
@@ -52,7 +55,7 @@ function abrirConexion(clave: string, establecimientoId: number, token: string |
 
   const source = new EventSource(url);
   const suscriptores = new Set<SuscriptorAlertas>();
-  let reconectando = false;
+  const conexion: Conexion = { source, suscriptores, enVivo: null };
 
   // Cada suscriptor por separado: si uno falla, los demás igual reciben la alerta.
   const avisar = (aviso: (s: SuscriptorAlertas) => void) => {
@@ -77,19 +80,20 @@ function abrirConexion(clave: string, establecimientoId: number, token: string |
   };
 
   source.onopen = () => {
-    if (reconectando) avisar((s) => s.onReconectado?.());
-    reconectando = false;
+    conexion.enVivo = true;
+    avisar((s) => s.onEstado?.(true));
   };
 
   // EventSource reintenta solo ante cortes de red; si queda CLOSED (p. ej. 401/403) no vuelve, y se
   // la saca del mapa para que el próximo suscriptor abra una nueva.
   source.onerror = (error) => {
-    reconectando = true;
+    conexion.enVivo = false;
     console.error('SSE de alertas: conexión cortada', error);
+    avisar((s) => s.onEstado?.(false));
     if (source.readyState === EventSource.CLOSED && conexiones.get(clave)?.source === source) {
       conexiones.delete(clave);
     }
   };
 
-  return { source, suscriptores };
+  return conexion;
 }

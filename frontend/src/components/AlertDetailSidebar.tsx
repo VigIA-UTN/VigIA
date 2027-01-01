@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useId, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Button, Spinner } from 'react-bootstrap';
 import type { AlertaResponse, AlertaDetalleResponse, AnimalAislado, SeveridadNivel, DetalleGeoespacial } from '../api/alertaApi';
 import { updateAlertaEstado, getAlertaDetalle, esAnestro, esAislamiento, estadoAislado, identificadorAnimal } from '../api/alertaApi';
-import { formatFecha, formatFechaLocal, formatMinutos } from '../utils/fechas';
+import { formatFecha, formatFechaLocal, formatHora, formatMinutos } from '../utils/fechas';
 import { mensajeDeError } from '../utils/errores';
+import { showAviso, showConfirm, type AccionAviso } from '../store/dialogStore';
 import { SEVERIDAD } from '../utils/severidadColores';
 import SanitarioAlertDetail from './SanitarioAlertDetail';
 import SeveridadBadge from './ui/SeveridadBadge';
@@ -11,23 +13,39 @@ import DiagnosticoSection from './DiagnosticoSection';
 import { useAuthStore } from '../store/authStore';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { useVentanaInseminacion, formatCountdown } from '../hooks/useVentanaInseminacion';
+import { opcionesSalida, preguntarSiHayTexto, usePanelLateral } from '../hooks/usePanelLateral';
+import { AVISO_CAMPERO_SALUD } from '../utils/colaAtencion';
+import { ESTADO_REPRODUCTIVO_LABEL } from '../api/animalesApi';
 import { formatUltimaSenial } from '../utils/caravanaTelemetria';
 
 interface AlertDetailSidebarProps {
   alerta: AlertaResponse;
+  /** Nombre del animal, si la pantalla ya lo sabe: se muestra mientras carga el detalle o si falla. */
+  alias?: string | null;
   onClose: () => void;
   onActionComplete: (alertaId: number, nuevoEstado: 'CONFIRMADA' | 'DESCARTADA') => void;
   /** 'absolute' (default) positions relative to nearest positioned ancestor (MapPage).
    *  'fixed' positions relative to the viewport — use this when rendering from AnimalesPage. */
   mode?: 'absolute' | 'fixed';
   onOpenIntervencion?: () => void;
+  /** Se ofrece después de resolver la alerta, para seguir sin volver a la lista. */
+  siguiente?: AccionAviso;
 }
 
 const AISLADOS_VISIBLES = 3;
 
-export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, mode = 'absolute', onOpenIntervencion }: AlertDetailSidebarProps) {
+/** Cada alerta estrena su panel: la nota, el error y el foco de una no pasan a la siguiente. */
+export default function AlertDetailSidebar(props: AlertDetailSidebarProps) {
+  return <Panel key={props.alerta.id} {...props} />;
+}
+
+function Panel({ alerta, alias, onClose, onActionComplete, mode = 'absolute', onOpenIntervencion, siguiente }: AlertDetailSidebarProps) {
   const [isClosing, setIsClosing] = useState(false);
-  const [actionLoading, setActionLoading] = useState(false);
+  const tituloId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const montado = useRef(true);
+  // Botón que se está guardando: lleva el spinner; los demás quedan deshabilitados con su texto.
+  const [guardando, setGuardando] = useState<'descartar' | 'confirmar' | 'inseminar' | null>(null);
   const [notas, setNotas] = useState('');
   // H0010: error al confirmar/descartar; conflicto = otro usuario ya la procesó (409)
   const [actionError, setActionError] = useState<{ mensaje: string; conflicto: boolean } | null>(null);
@@ -37,6 +55,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
   const [detalle, setDetalle] = useState<AlertaDetalleResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(true);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
 
   const { rol } = useAuthStore();
   const { selectedId } = useEstablecimientoStore();
@@ -51,7 +70,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
   // El anestro llega con disparador CELO pero no tiene ventana: sin countdown ni archivado automático.
   const isAnestro = esAnestro(alerta);
   const isCelo = (tipoNorm === 'celo' || tipoNorm === 'reproductivo' || tipoNorm.includes('celo')) && !isAnestro;
-  const { ventana, segundosRestantes, loading: loadingVentana } = useVentanaInseminacion(
+  const { ventana, segundosRestantes, loading: loadingVentana, error: errorVentana, reintentar: reintentarVentana } = useVentanaInseminacion(
     isCelo ? alerta.id : null,
     selectedId ?? null,
     isCelo,
@@ -85,6 +104,8 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   
   // Add derived estadoVisual early so the useEffect can use it
+  /** El formulario de diagnóstico aparece más abajo: recibe el foco, que lo trae a la vista. */
+  const [recienConfirmada, setRecienConfirmada] = useState(false);
   const estadoVisual = detalle ? detalle.estadoActual : alerta.estado;
 
   useEffect(() => {
@@ -125,7 +146,12 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
     return () => {
       isMounted = false;
     };
-  }, [alerta.id, selectedId]);
+  }, [alerta.id, selectedId, intento]);
+
+  useEffect(() => {
+    montado.current = true;
+    return () => { montado.current = false; };
+  }, []);
 
   const handleClose = () => {
     if (estadoPorSincronizar.current) {
@@ -134,21 +160,51 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
     }
     setIsClosing(true);
     setTimeout(() => {
-      onClose();
+      // Si mientras tanto se abrió otra alerta, este panel ya no está: no hay que cerrar el nuevo.
+      if (montado.current) onClose();
     }, 280);
   };
 
-  const handleAccion = async (nuevoEstado: 'CONFIRMADA' | 'DESCARTADA', triggerIntervencion: boolean = true, notaOverride?: string) => {
-    setActionLoading(true);
+  // La nota y el diagnóstico sin guardar se pierden al salir; mientras se guarda ya están en camino.
+  const puedeSalir = async () => !!guardando || await preguntarSiHayTexto(panelRef.current);
+  const cerrar = async () => { if (await puedeSalir()) handleClose(); };
+  const irA = async (ruta: string) => {
+    if (!await puedeSalir()) return;
+    handleClose();
+    navigate(ruta, opcionesSalida());
+  };
+
+  const alTeclear = usePanelLateral(panelRef, cerrar, isClosing);
+
+  const descartar = async () => {
+    if (guardando) return;
+    const seguro = await showConfirm(`¿Descartar la alerta de ${isAislamiento ? tituloAislamiento : animalName}? No se puede deshacer.`, {
+      title: 'Descartar alerta', confirmText: 'Descartar', danger: true,
+    });
+    if (seguro) handleAccion('DESCARTADA', false);
+  };
+
+  const handleAccion = async (nuevoEstado: 'CONFIRMADA' | 'DESCARTADA', triggerIntervencion: boolean = true) => {
+    if (guardando) return;
+    setGuardando(nuevoEstado === 'DESCARTADA' ? 'descartar' : triggerIntervencion ? 'inseminar' : 'confirmar');
     setActionError(null);
     try {
-      await updateAlertaEstado(alerta.id, nuevoEstado, notas.trim() || notaOverride);
+      await updateAlertaEstado(alerta.id, nuevoEstado, notas.trim() || undefined);
 
       onActionComplete(alerta.id, nuevoEstado);
-      // Confirmar una alerta sanitaria deja el sidebar abierto para cargar el diagnóstico.
-      if (isSanitaria && nuevoEstado === 'CONFIRMADA') {
+      const accion = nuevoEstado === 'CONFIRMADA' ? 'confirmad' : 'descartad';
+      // Si falta cargar la inseminación o el diagnóstico, todavía no se pasa a la siguiente.
+      const sigueAca = nuevoEstado === 'CONFIRMADA' && (triggerIntervencion || (isSanitaria && rol === 'VETERINARIO'));
+      // El formulario de inseminación que se abre ya dice que el celo quedó confirmado: el aviso taparía su título.
+      if (!(triggerIntervencion && nuevoEstado === 'CONFIRMADA' && onOpenIntervencion)) showAviso(
+        isCelo ? `Celo de ${animalName} ${accion}o` : `Alerta de ${isAislamiento ? tituloAislamiento : animalName} ${accion}a${sigueAca ? '. Cargá el diagnóstico.' : ''}`,
+        sigueAca ? undefined : siguiente,
+      );
+      // Confirmar una alerta sanitaria deja el sidebar abierto para que el veterinario cargue el diagnóstico.
+      if (isSanitaria && sigueAca) {
         setDetalle(d => d && { ...d, estadoActual: nuevoEstado });
-        setActionLoading(false);
+        setRecienConfirmada(true);
+        setGuardando(null);
         return;
       }
       if (nuevoEstado === 'CONFIRMADA' && triggerIntervencion) {
@@ -174,9 +230,9 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
           }
         }
       } else {
-        setActionError({ mensaje: mensajeDeError(err, 'No se pudo actualizar la alerta. Intentá de nuevo.'), conflicto: false });
+        setActionError({ mensaje: mensajeDeError(err, 'No se pudo actualizar la alerta. Intentá de nuevo.') + (notas.trim() ? ' Tu nota sigue acá.' : ''), conflicto: false });
       }
-      setActionLoading(false);
+      setGuardando(null);
     }
   };
 
@@ -186,7 +242,8 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
   let windowEnd = new Date();
   
   const caravanaText = detalle?.animalCaravanaOficial || identificadorAnimal(alerta);
-  const animalName = detalle?.animalAlias || 'Vaca';
+  const nombre = detalle?.animalAlias || alias || alerta.animalAlias;
+  const animalName = nombre || `#${caravanaText}`;
   // Link a la ficha, salvo que el panel ya esté abierto dentro de la ficha de este animal
   const fichaAnimal = `/animales/${alerta.animalId}`;
   const enFichaDelAnimal = pathname === fichaAnimal || pathname.startsWith(`${fichaAnimal}/`);
@@ -196,8 +253,12 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
   // El campero actúa sobre alertas de celo y geoespaciales, pero no sobre las sanitarias.
   const canActOnAlerts = rol === 'VETERINARIO' || rol === 'PRODUCTOR' || (rol === 'CAMPERO' && !isSanitaria);
   const detSan = detalle?.detalleSanitario ?? null;
+  const urgente = ventana?.estado === 'ACTIVA' && ventana.proximaAVencer;
+  const tono = ventana?.estado === 'ACTIVA' ? SEVERIDAD[urgente ? 'ALTA' : 'BAJA']
+    : ventana?.estado === 'FUTURA' ? { ...SEVERIDAD.PERIMETRO, fg: '#1E3A5F' }
+      : { bar: '#64748B', bg: '#F1F5F9', fg: '#475569' };
   const sevHeader: SeveridadNivel | null =
-    (isSanitaria ? detSan?.severidad : (alerta.severidad as SeveridadNivel | undefined)) ?? null;
+    (isSanitaria ? detSan?.severidad : null) ?? (alerta.severidad as SeveridadNivel | undefined) ?? null;
 
   try {
     const ts = detalle ? detalle.tsGeneracion : alerta.tsGeneracion;
@@ -205,38 +266,31 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
       date = new Date(ts);
       if (isNaN(date.getTime())) throw new Error("Invalid date");
     }
-    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const monthStr = date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
-    detectedText = `Detectado el ${monthStr} a las ${timeStr}`;
+    detectedText = `Detectado el ${formatFecha(date.getTime())} a las ${formatHora(date.getTime())}`;
 
     if (detalle && detalle.ventanaInicioIns && detalle.ventanaFinIns) {
       windowStart = new Date(detalle.ventanaInicioIns);
       windowEnd = new Date(detalle.ventanaFinIns);
     } else {
-      windowStart = new Date(date.getTime() - 6 * 60 * 60 * 1000);
-      windowEnd = date;
+      // Sin fechas guardadas vale la ventana por defecto, la misma del contador (VentanaInseminacionCalculadora).
+      windowStart = new Date(date.getTime() + 6 * 3600e3);
+      windowEnd = new Date(date.getTime() + 24 * 3600e3);
     }
   } catch (e) {
     console.error("Error parsing date:", e, alerta?.tsGeneracion);
   }
 
-  const formatHour = (d: Date) => isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const formatDateOnly = (d: Date) => isNaN(d.getTime()) ? '--' : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  const formatHour = (d: Date) => isNaN(d.getTime()) ? '--:--' : formatHora(d.getTime());
+  const formatDateOnly = (d: Date) => formatFecha(d.getTime());
 
-  // Calculate dynamic bar percentages based on a 24-hour window centered around the event
-  let startPerc = 15;
-  let endPerc = 85;
-  if (!isNaN(windowStart.getTime()) && !isNaN(windowEnd.getTime())) {
-    const windowDuration = windowEnd.getTime() - windowStart.getTime();
-    const midPoint = windowStart.getTime() + windowDuration / 2;
-    const totalMs = 24 * 60 * 60 * 1000;
-
-    // The grey line represents a 24-hour period centered on the midpoint of our window
-    const grayStart = midPoint - totalMs / 2;
-
-    startPerc = Math.max(0, ((windowStart.getTime() - grayStart) / totalMs) * 100);
-    endPerc = Math.min(100, ((windowEnd.getTime() - grayStart) / totalMs) * 100);
-  }
+  // La ventana ocupa del 20 al 80 % de la barra. El "ahora" sale del contador, que sigue la hora del backend.
+  const inicioPerc = 20;
+  const finPerc = 80;
+  const duracionVentana = (windowEnd.getTime() - windowStart.getTime()) / 1000;
+  const segundosDesdeInicio = ventana?.estado === 'ACTIVA' ? duracionVentana - segundosRestantes
+    : ventana?.estado === 'FUTURA' ? -segundosRestantes : null;
+  const ahoraPerc = segundosDesdeInicio !== null && duracionVentana > 0
+    ? Math.min(100, Math.max(0, inicioPerc + (segundosDesdeInicio / duracionVentana) * (finPerc - inicioPerc))) : null;
 
   const textoAccionRecomendada = (detalle: AlertaDetalleResponse | null) => {
     if (detalle?.accionRecomendada) {
@@ -256,72 +310,58 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
     }
   }
 
-  /** Formatea segundos en "Xh Ym Zs" o "Ym Zs" o "Zs" */
+  const icono = (accion: typeof guardando, clase: string) => guardando === accion
+    ? <Spinner size="sm" className="me-1" aria-hidden />
+    : <i className={`bi ${clase} me-1`} aria-hidden></i>;
+
+  /** '2 h 5 min 9 s', '5 min 9 s' o '9 s'. */
   const formatTiempoFuera = (seg: number) => {
     const h = Math.floor(seg / 3600);
     const m = Math.floor((seg % 3600) / 60);
     const s = seg % 60;
-    if (h > 0) return `${h}h ${m}m ${s}s`;
-    if (m > 0) return `${m}m ${s}s`;
-    return `${s}s`;
+    if (h > 0) return `${h} h ${m} min ${s} s`;
+    if (m > 0) return `${m} min ${s} s`;
+    return `${s} s`;
   };
 
   return (
+    <>
+    {mode === 'fixed' && <div className={`panel-lateral-fondo${isClosing ? ' cerrando' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={cerrar} />}
     <div
-      style={{
-        position: mode === 'fixed' ? 'fixed' : 'absolute',
-        top: 0,
-        right: 0,
-        bottom: 0,
-        width: 'min(550px, 100vw)',
-        maxWidth: '100vw',
-        backgroundColor: '#FAFAFA',
-        zIndex: 1050,
-        boxShadow: '-2px 0 10px rgba(0,0,0,0.2)',
-        display: 'flex',
-        flexDirection: 'column',
-        borderTopLeftRadius: '12px',
-        borderBottomLeftRadius: '12px',
-        border: '3px solid #13D4FB',
-        borderRight: 'none',
-        animation: isClosing ? 'slideOutRight 0.3s ease-in forwards' : 'slideInRight 0.3s ease-out forwards',
-        overflow: 'hidden'
-      }}
+      ref={panelRef}
+      role="dialog"
+      aria-modal
+      aria-labelledby={tituloId}
+      tabIndex={-1}
+      onKeyDown={alTeclear}
+      className={`panel-lateral${isClosing ? ' cerrando' : ''}`}
+      style={{ position: mode, width: 'min(550px, 100vw)', zIndex: 1050 }}
     >
       {/* Header */}
-      <div className="p-4 bg-white border-bottom" style={{ zIndex: 10, borderRadius: '12px 0 0 0' }}>
+      <div className="p-4 bg-white border-bottom">
         <div className="d-flex justify-content-between align-items-start mb-2">
-          <button className="btn btn-link text-secondary p-0 border-0" onClick={handleClose}>
-            <i className="bi bi-x-lg fs-5"></i>
+          <button type="button" className="btn btn-link text-secondary p-0 border-0 panel-lateral-cerrar" onClick={cerrar} aria-label="Cerrar detalle">
+            <i className="bi bi-x-lg fs-5" aria-hidden></i>
           </button>
         </div>
 
         <div className="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
           <div style={{ minWidth: 0 }}>
-            <h2 className="m-0 fw-bold text-break" style={{ color: '#1E3A5F' }}>{isAislamiento ? tituloAislamiento : animalName}</h2>
-            <p className="m-0 text-muted fs-6">{isAislamiento ? detAisl?.nombreLote ?? 'Aislamiento social' : `#${caravanaText}`}</p>
+            <h2 id={tituloId} className="m-0 fw-bold text-break" style={{ color: '#1E3A5F' }}>{isAislamiento ? tituloAislamiento : animalName}</h2>
+            <p className="m-0 text-muted fs-6">{isAislamiento ? detAisl?.nombreLote ?? 'Aislamiento social' : nombre && `#${caravanaText}`}</p>
             {/* Aislamiento ya linkea a cada animal desde su lista */}
             {!isAislamiento && !enFichaDelAnimal && (
               <button
                 type="button"
-                className="btn btn-link p-0 border-0 mt-1 d-inline-flex align-items-center gap-1"
+                className="btn btn-link p-0 border-0 d-inline-flex align-items-center gap-1 panel-lateral-ficha"
                 style={{ fontSize: '0.85rem', color: '#1E3A5F', textDecoration: 'none', fontWeight: 600 }}
-                onClick={() => {
-                  handleClose();
-                  navigate(fichaAnimal);
-                }}
+                onClick={() => irA(fichaAnimal)}
               >
-                Ver ficha del animal <i className="bi bi-arrow-right"></i>
+                Ver ficha del animal <i className="bi bi-arrow-right" aria-hidden></i>
               </button>
             )}
           </div>
-          {sevHeader ? (
-            <SeveridadBadge severidad={sevHeader} />
-          ) : (
-            <div className="d-flex align-items-center gap-2" style={{ color: '#B00020', fontWeight: 'bold' }}>
-              ALTO <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#B00020' }}></div>
-            </div>
-          )}
+          {sevHeader && <SeveridadBadge severidad={sevHeader} />}
         </div>
 
         <div className="text-muted mt-3 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
@@ -329,7 +369,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
         </div>
       </div>
 
-      <div className="p-4 d-flex flex-column gap-4 flex-grow-1 custom-scrollbar" style={{ overflowY: 'auto' }}>
+      <div className="p-4 d-flex flex-column gap-4 panel-lateral-cuerpo app-scroll">
 
         {loadingDetail ? (
           <div className="d-flex justify-content-center align-items-center h-100 flex-column text-muted">
@@ -341,11 +381,12 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
         ) : errorDetail ? (
           <div className="d-flex justify-content-center align-items-center h-100 flex-column text-danger text-center px-4">
             <i className="bi bi-exclamation-triangle-fill fs-1 mb-3"></i>
-            <h5 className="fw-bold">Error al cargar alerta</h5>
+            <h3 className="h5 fw-bold">Error al cargar alerta</h3>
             <p>{errorDetail}</p>
-            <button className="btn btn-outline-danger mt-3 rounded-pill px-4" onClick={handleClose}>
-              Cerrar
-            </button>
+            <div className="d-flex gap-2 mt-3">
+              <Button variant="vigia-outline" onClick={handleClose}>Cerrar</Button>
+              <Button variant="vigia" onClick={() => setIntento(n => n + 1)}>Reintentar</Button>
+            </div>
           </div>
         ) : (
           <>
@@ -386,9 +427,9 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                 </p>
 
                 <div>
-                  <h6 className="fw-bold mb-2" style={{ color: '#5A5A5A', fontSize: '0.8rem', letterSpacing: '.04em' }}>
+                  <h3 className="h6 fw-bold mb-2" style={{ color: '#5A5A5A', fontSize: '0.8rem', letterSpacing: '.04em' }}>
                     ANIMALES QUE SE ALEJARON
-                  </h6>
+                  </h3>
                   <div className="rounded-4 overflow-hidden bg-white" style={{ boxShadow: 'inset 0 0 0 1px #E8E7E7' }}>
                     {(verTodosAislados ? aislados : aislados.slice(0, AISLADOS_VISIBLES)).map((a, i) => (
                       <button
@@ -397,21 +438,21 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                         className="aislado-row w-100 d-flex align-items-center gap-3 px-3 py-2 text-start bg-transparent border-0"
                         style={{ borderTop: i ? '1px solid #E8E7E7' : 'none', opacity: a.tsRegreso ? 0.7 : 1 }}
                         title={`Abrir ficha de #${a.identificador}`}
-                        onClick={() => navigate(`/animales/${a.animalId}?tab=actividad`)}
+                        onClick={() => irA(`/animales/${a.animalId}?tab=actividad`)}
                       >
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, backgroundColor: SEVERIDAD[a.severidad].bar }} />
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, backgroundColor: SEVERIDAD[a.severidad].fg }} />
                         <span className="flex-grow-1" style={{ minWidth: 0 }}>
                           <span className="d-block fw-semibold" style={{ color: '#1E3A5F' }}>
                             #{a.identificador}
                             {estadoAislado(a) === 'VOLVIO' && (
                               <span className="badge rounded-pill ms-2" style={{ backgroundColor: '#E6F4EA', color: '#2E7D32', fontWeight: 600 }}>
-                                Volvió {new Date(a.tsRegreso!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                Volvió {formatHora(new Date(a.tsRegreso!).getTime())}
                               </span>
                             )}
                             {estadoAislado(a) === 'SIN_DATOS' && (
                               <span className="badge rounded-pill ms-2" style={{ backgroundColor: '#EDF2F7', color: '#4A5568', fontWeight: 600 }}
                                 title="La caravana dejó de transmitir: no se sabe si volvió al grupo.">
-                                Sin datos desde {new Date(a.tsRegreso!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                Sin datos desde {formatHora(new Date(a.tsRegreso!).getTime())}
                               </span>
                             )}
                           </span>
@@ -440,11 +481,99 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
               </div>
             )}
 
+            {/* Ventana de inseminacion (solo reproductivo, no sanitario, no geoespacial) */}
+            {isCelo && (
+              <div>
+                <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+                  Ventana de inseminación
+                </h3>
+
+                {/* Countdown en tiempo real */}
+                {(ventana || loadingVentana || errorVentana) && (
+                  <div className="card border-0 rounded-4" style={{ backgroundColor: tono.bg, color: tono.fg }}>
+                    <div className="card-body py-3 px-4 d-flex align-items-center justify-content-between gap-3">
+                      {!ventana ? (loadingVentana ? (
+                        <div className="d-flex align-items-center gap-2">
+                          <Spinner size="sm" aria-hidden />
+                          <small>Calculando tiempo restante...</small>
+                        </div>
+                      ) : (
+                        <>
+                          <span role="alert">No pudimos calcular el tiempo restante.</span>
+                          <Button variant="vigia-outline" size="sm" onClick={reintentarVentana}>Reintentar</Button>
+                        </>
+                      )) : (
+                        <>
+                          <div className="d-flex align-items-center gap-3">
+                            <i className={`bi ${urgente ? 'bi-exclamation-triangle-fill' : ventana.estado === 'ACTIVA' ? 'bi-hourglass-split' : 'bi-clock-history'} fs-3`} aria-hidden></i>
+                            {ventana.estado === 'VENCIDA' ? (
+                              <div>
+                                <div className="fw-bold">Ventana vencida</div>
+                                <small>La oportunidad de inseminación ha expirado</small>
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="fw-bold font-monospace" style={{ fontSize: '1.5rem', letterSpacing: '0.05em' }}>
+                                  {formatCountdown(segundosRestantes)}
+                                </div>
+                                <small>
+                                  {ventana.estado === 'FUTURA' ? 'Tiempo hasta inicio de ventana óptima'
+                                    : urgente ? `Menos de ${ventana.horasPorVencer} horas — actuar con urgencia`
+                                      : 'Tiempo restante en ventana óptima'}
+                                </small>
+                              </div>
+                            )}
+                          </div>
+                          {ventana.estado === 'ACTIVA' && (
+                            <div className="text-end" style={{ minWidth: '80px' }}>
+                              <div className="rounded-pill overflow-hidden mb-1" style={{ height: '6px', backgroundColor: '#FFFFFF' }}>
+                                <div
+                                  style={{
+                                    height: '100%',
+                                    width: `${Math.min(100, ventana.porcentajeTranscurrido)}%`,
+                                    backgroundColor: tono.fg,
+                                  }}
+                                />
+                              </div>
+                              <small style={{ fontSize: '0.75rem' }}>{Math.round(ventana.porcentajeTranscurrido)}% transcurrido</small>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Barra de horarios inicio-fin */}
+                <div className="card border-0 shadow-sm rounded-4 mt-3">
+                  <div className="card-body d-flex justify-content-between align-items-center">
+                    <div className="text-center">
+                      <div className="h4 m-0 fw-bold">{formatHour(windowStart)}</div>
+                      <small className="text-muted">{formatDateOnly(windowStart)}</small>
+                    </div>
+
+                    <div className="flex-grow-1 mx-3 position-relative panel-lateral-barra">
+                      <div style={{ top: 2, height: 4, width: '100%', backgroundColor: '#E0E0E0' }}></div>
+                      <div style={{ top: 0, height: 8, left: `${inicioPerc}%`, width: `${finPerc - inicioPerc}%`, backgroundColor: tono.bar, borderRadius: 4 }}></div>
+                      {ahoraPerc !== null && (
+                        <div className="panel-lateral-ahora" style={{ left: `${ahoraPerc}%` }}>Ahora</div>
+                      )}
+                    </div>
+
+                    <div className="text-center">
+                      <div className="h4 m-0 fw-bold">{formatHour(windowEnd)}</div>
+                      <small className="text-muted">{formatDateOnly(windowEnd)}</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Dato de origen — misma seccion para cualquier tipo de alerta */}
             <div>
-              <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+              <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
                 Dato de origen
-              </h6>
+              </h3>
               <div className="card border-0 shadow-sm rounded-4">
                 <div className="card-body">
                   <p className="m-0" style={{ color: '#2D3748', fontSize: '0.95rem' }}>
@@ -456,9 +585,9 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
             </div>
 
             <div>
-              <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+              <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
                 Acción recomendada
-              </h6>
+              </h3>
               <div className="card border-0 shadow-sm rounded-4">
                 <div className="card-body">
                   <p className="m-0" style={{ color: '#2D3748', fontSize: '0.95rem' }}>
@@ -477,26 +606,25 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                 alertaId={alerta.id}
                 animalId={detalle?.animalId ?? alerta.animalId}
                 showForm={rol === 'VETERINARIO' && estadoVisual === 'CONFIRMADA'}
+                enfocar={recienConfirmada}
+                onRegistrado={() => showAviso(`Diagnóstico de ${animalName} registrado`, siguiente)}
               />
             )}
 
             {/* Detalle geoespacial (solo alertas FUERA_DE_PERIMETRO) */}
             {isGeoespacial && (
               <div>
-                <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+                <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
                   <i className="bi bi-geo-alt-fill" style={{ color: '#dc3545' }}></i> Detalle de salida del perímetro
-                </h6>
+                </h3>
 
                 {/* Contador vivo */}
                 <div
                   className="card border-0 shadow-sm rounded-4 mb-3"
-                  style={{
-                    background: 'linear-gradient(135deg, #FFF0F0 0%, #FFE0E0 100%)',
-                    border: '1px solid #dc3545',
-                  }}
+                  style={{ backgroundColor: SEVERIDAD.ALTA.bg }}
                 >
                   <div className="card-body py-3 px-4 d-flex align-items-center gap-3">
-                    <i className="bi bi-clock-history fs-3 urgency-pulse" style={{ color: '#dc3545' }}></i>
+                    <i className="bi bi-clock-history fs-3" style={{ color: SEVERIDAD.ALTA.fg }}></i>
                     <div>
                       <div
                         className="fw-bold font-monospace"
@@ -518,12 +646,10 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                       <div className="col-6">
                         <small className="text-muted d-block mb-1"><i className="bi bi-alarm me-1"></i>Hora de salida</small>
                         <span className="fw-semibold" style={{ color: '#1E3A5F' }}>
-                          {date && !isNaN(date.getTime())
-                            ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-                            : '--:--'}
+                          {formatHour(date)}
                         </span>
                         <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>
-                          {date && !isNaN(date.getTime()) ? date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
+                          {formatDateOnly(date)}
                         </small>
                       </div>
 
@@ -531,7 +657,7 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                       <div className="col-6">
                         <small className="text-muted d-block mb-1"><i className="bi bi-layers me-1"></i>Lote / Rodeo</small>
                         <span className="fw-semibold" style={{ color: '#1E3A5F' }}>
-                          {detGeo?.nombreLote ?? detalle?.animalRaza ?? '—'}
+                          {detGeo?.nombreLote ?? 'Sin lote'}
                         </span>
                       </div>
 
@@ -561,191 +687,37 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                           <span className="text-muted fst-italic" style={{ fontSize: '0.85rem' }}>No disponible para esta alerta</span>
                         </div>
                       )}
+
+                      {pathname !== '/mapa' && (
+                        <div className="col-12">
+                          <Link
+                            className="btn btn-sm btn-vigia-outline panel-lateral-btn"
+                            to={`/mapa?animal=${alerta.animalId}`}
+                            onClick={(e) => { e.preventDefault(); irA(`/mapa?animal=${alerta.animalId}`); }}
+                          >
+                            <i className="bi bi-geo-alt me-1" aria-hidden></i> Ver en el mapa
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
             )}
-
-            {/* Ventana de inseminacion (solo reproductivo, no sanitario, no geoespacial) */}
-            {!isSanitaria && !isGeoespacial && !isAislamiento && !isAnestro && (
-              <div>
-                <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
-                  Ventana de inseminación
-                </h6>
-
-                {/* Barra de horarios inicio-fin */}
-                <div className="card border-0 shadow-sm rounded-4 mb-3">
-                  <div className="card-body d-flex justify-content-between align-items-center">
-                    <div className="text-center">
-                      <h4 className="m-0 fw-bold">{formatHour(windowStart)}</h4>
-                      <small className="text-muted">{formatDateOnly(windowStart)}</small>
-                    </div>
-
-                    <div className="flex-grow-1 mx-3 position-relative d-flex align-items-center justify-content-start">
-                      <div style={{ height: '4px', width: '100%', backgroundColor: '#E0E0E0', position: 'absolute' }}></div>
-                      <div style={{ height: '8px', left: `${startPerc}%`, width: `${endPerc - startPerc}%`, backgroundColor: ventana?.estado === 'VENCIDA' ? '#9E9E9E' : ventana?.proximaAVencer ? '#FF6B35' : '#E05252', position: 'absolute', borderRadius: '4px', transition: 'background-color 0.5s ease' }}></div>
-                      <div style={{ position: 'absolute', left: `${startPerc}%`, height: '16px', width: '2px', backgroundColor: '#333' }}></div>
-                      <div style={{ position: 'absolute', left: `${endPerc}%`, height: '16px', width: '2px', backgroundColor: '#333' }}></div>
-                    </div>
-
-                    <div className="text-center">
-                      <h4 className="m-0 fw-bold">{formatHour(windowEnd)}</h4>
-                      <small className="text-muted">{formatDateOnly(windowEnd)}</small>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Countdown en tiempo real */}
-                {isCelo && (
-                  <div
-                    className="card border-0 shadow-sm rounded-4"
-                    style={{
-                      background: ventana?.estado === 'VENCIDA'
-                        ? 'linear-gradient(135deg, #F5F5F5 0%, #EEEEEE 100%)'
-                        : ventana?.estado === 'FUTURA'
-                          ? 'linear-gradient(135deg, #E1F5FE 0%, #B3E5FC 100%)'
-                          : ventana?.proximaAVencer
-                            ? 'linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%)'
-                            : 'linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%)',
-                      border: ventana?.estado === 'VENCIDA'
-                        ? '1px solid #BDBDBD'
-                        : ventana?.estado === 'FUTURA'
-                          ? '1px solid #0288D1'
-                          : ventana?.proximaAVencer
-                            ? '1px solid #FF6B35'
-                            : '1px solid #4CAF50',
-                      transition: 'background 0.6s ease, border-color 0.6s ease',
-                    }}
-                  >
-                    <div className="card-body py-3 px-4">
-                      {loadingVentana && !ventana ? (
-                        <div className="d-flex align-items-center gap-2 text-muted">
-                          <div className="spinner-border spinner-border-sm" role="status"><span className="visually-hidden">Cargando...</span></div>
-                          <small>Calculando tiempo restante...</small>
-                        </div>
-                      ) : ventana?.estado === 'FUTURA' ? (
-                        <div className="d-flex align-items-center justify-content-between">
-                          <div className="d-flex align-items-center gap-3">
-                            <i className="bi bi-clock-history fs-3" style={{ color: '#0288D1' }}></i>
-                            <div>
-                              <div
-                                className="fw-bold font-monospace"
-                                style={{
-                                  fontSize: '1.5rem',
-                                  color: '#0277BD',
-                                  letterSpacing: '0.05em',
-                                }}
-                              >
-                                {formatCountdown(segundosRestantes)}
-                              </div>
-                              <small style={{ color: '#0288D1' }}>Tiempo hasta inicio de ventana óptima</small>
-                            </div>
-                          </div>
-                        </div>
-                      ) : ventana?.estado === 'VENCIDA' ? (
-                        <div className="d-flex align-items-center gap-3">
-                          <i className="bi bi-clock-history fs-3" style={{ color: '#9E9E9E' }}></i>
-                          <div>
-                            <div className="fw-bold" style={{ color: '#616161', fontSize: '1rem' }}>Ventana vencida</div>
-                            <small style={{ color: '#9E9E9E' }}>La oportunidad de inseminación ha expirado</small>
-                          </div>
-                        </div>
-                      ) : ventana ? (
-                        <div className="d-flex align-items-center justify-content-between">
-                          <div className="d-flex align-items-center gap-3">
-                            {ventana.proximaAVencer ? (
-                              <i className="bi bi-exclamation-triangle-fill fs-3 urgency-pulse" style={{ color: '#FF6B35' }}></i>
-                            ) : (
-                              <i className="bi bi-hourglass-split fs-3" style={{ color: '#4CAF50' }}></i>
-                            )}
-                            <div>
-                              <div
-                                className="fw-bold font-monospace"
-                                style={{
-                                  fontSize: '1.5rem',
-                                  color: ventana.proximaAVencer ? '#E64A19' : '#2E7D32',
-                                  letterSpacing: '0.05em',
-                                  transition: 'color 0.5s ease',
-                                }}
-                              >
-                                {formatCountdown(segundosRestantes)}
-                              </div>
-                              <small style={{ color: ventana.proximaAVencer ? '#BF360C' : '#388E3C' }}>
-                                {ventana.proximaAVencer ? '\u26a0\ufe0f Menos de 2 horas — actuar con urgencia' : 'Tiempo restante en ventana óptima'}
-                              </small>
-                            </div>
-                          </div>
-                          {/* Barra de progreso */}
-                          <div className="text-end" style={{ minWidth: '80px' }}>
-                            <div
-                              className="rounded-pill"
-                              style={{ height: '6px', backgroundColor: '#E0E0E0', overflow: 'hidden', marginBottom: '4px' }}
-                            >
-                              <div
-                                style={{
-                                  height: '100%',
-                                  width: `${Math.min(100, ventana.porcentajeTranscurrido)}%`,
-                                  backgroundColor: ventana.proximaAVencer ? '#FF6B35' : '#4CAF50',
-                                  transition: 'width 1s linear, background-color 0.5s ease',
-                                }}
-                              />
-                            </div>
-                            <small style={{ color: '#757575', fontSize: '0.72rem' }}>
-                              {Math.round(ventana.porcentajeTranscurrido)}% transcurrido
-                            </small>
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Informacion Adicional */}
-            <div>
-              <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
-                Información adicional
-              </h6>
-              <div className="card border-0 shadow-sm rounded-4">
-                <div className="card-body d-flex justify-content-between">
-                  <div>
-                    <small className="text-muted d-block mb-1">ID Alerta</small>
-                    <span className="fw-semibold text-dark">#{alerta.id}</span>
-                  </div>
-                  <div>
-                    <small className="text-muted d-block mb-1">Estado</small>
-                    <span className="fw-semibold text-dark">{estadoVisual}</span>
-                    {detalle?.usuarioAccion && estadoVisual !== 'PENDIENTE' && (
-                      <small className="d-block text-muted mt-1" style={{ fontSize: '0.75rem' }}>
-                        por {detalle.usuarioAccion}
-                      </small>
-                    )}
-                  </div>
-                  {detalle?.animalRaza && (
-                    <div>
-                      <small className="text-muted d-block mb-1">Raza</small>
-                      <span className="fw-semibold text-dark">{detalle.animalRaza}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
 
             {/* Ultimos Estados Reproductivos (solo reproductivo, no geoespacial) */}
             {!isSanitaria && !isGeoespacial && !isAislamiento && detalle?.ultimosEstadosReproductivos && detalle.ultimosEstadosReproductivos.length > 0 && (
               <div>
-                <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+                <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
                   <i className="bi bi-activity"></i> Últimos estados reproductivos
-                </h6>
+                </h3>
                 <div className="d-flex flex-column gap-2">
                   {detalle.ultimosEstadosReproductivos.map((estado, idx) => (
                     <div key={estado.id || idx} className="card border-0 shadow-sm rounded-3">
                       <div className="card-body py-2 px-3 d-flex justify-content-between align-items-center">
                         <div>
                           <span className="fw-semibold d-block" style={{ color: '#1E3A5F' }}>
-                            {estado.estado.replace(/_/g, ' ')}
+                            {ESTADO_REPRODUCTIVO_LABEL[estado.estado] ?? estado.estado}
                           </span>
                           <small className="text-muted d-block" style={{ fontSize: '0.8rem' }}>
                             {estado.fechaRegistro ? formatFecha(estado.fechaRegistro) : '--'}
@@ -772,14 +744,24 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
             )}
 
             {/* Notas — oculto para VETERINARIO */}
-            {rol !== 'VETERINARIO' && (
+            {detalle?.nota && (
               <div>
-                <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+                <h3 className="h6 fw-bold mb-3" style={{ color: '#1E3A5F' }}>
+                  {estadoVisual === 'DESCARTADA' ? 'Motivo del descarte' : 'Nota'}
+                </h3>
+                <p className="m-0 text-break" style={{ color: '#2D3748', fontSize: '0.95rem' }}>{detalle.nota}</p>
+              </div>
+            )}
+            {rol !== 'VETERINARIO' && canActOnAlerts && estadoVisual === 'PENDIENTE' && (
+              <div>
+                <label htmlFor={`${tituloId}-notas`} className="h6 fw-bold mb-3 d-block" style={{ color: '#1E3A5F' }}>
                   Notas
-                </h6>
+                </label>
                 <div className="position-relative">
                   <textarea
-                    className="form-control rounded-4 shadow-sm border-0"
+                    id={`${tituloId}-notas`}
+                    className="form-control rounded-3"
+                    maxLength={200}
                     rows={3}
                     placeholder="Agregá una nota (opcional)..."
                     value={notas}
@@ -792,9 +774,40 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
                 </div>
               </div>
             )}
+
+            {(detalle?.animalRaza || estadoVisual !== 'PENDIENTE') && (
+            <div>
+              <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+                Información adicional
+              </h3>
+              <div className="card border-0 shadow-sm rounded-4">
+                <div className="card-body d-flex flex-wrap gap-4">
+                  {estadoVisual !== 'PENDIENTE' && (
+                    <div>
+                      <small className="text-muted d-block mb-1">Estado</small>
+                      <span className="fw-semibold text-dark">{estadoVisual}</span>
+                      {detalle?.usuarioAccion && <small className="d-block text-muted mt-1">por {detalle.usuarioAccion}</small>}
+                    </div>
+                  )}
+                  {detalle?.animalRaza && (
+                    <div>
+                      <small className="text-muted d-block mb-1">Raza</small>
+                      <span className="fw-semibold text-dark">{detalle.animalRaza}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            )}
           </>
         )}
       </div>
+
+      {rol === 'CAMPERO' && isSanitaria && !loadingDetail && !errorDetail && estadoVisual === 'PENDIENTE' && (
+        <p className="m-0 px-4 py-3 bg-white border-top" style={{ color: '#1E3A5F' }}>
+          <i className="bi bi-info-circle me-2" aria-hidden></i>{AVISO_CAMPERO_SALUD}
+        </p>
+      )}
 
       {/* H0010: aviso de error al confirmar/descartar, fijo sobre el pie para que siempre se vea */}
       {actionError && (
@@ -815,72 +828,45 @@ export default function AlertDetailSidebar({ alerta, onClose, onActionComplete, 
 
       {/* Acciones — Productor y Veterinario siempre; Campero salvo en alertas sanitarias */}
       {canActOnAlerts && !loadingDetail && !errorDetail && estadoVisual === 'PENDIENTE' && (
-        <div className="p-4 bg-white border-top d-flex flex-column gap-2" style={{ zIndex: 10, borderRadius: '0 0 0 12px' }}>
+        <div className="px-4 py-3 bg-white border-top d-flex flex-column gap-2 panel-lateral-pie">
+          <p className="m-0" style={{ color: '#475569', fontSize: '0.875rem' }}>
+            Confirmar o descartar es definitivo: no se puede deshacer.
+          </p>
           <div className="d-flex gap-3 justify-content-between">
-            <button
-              className="btn rounded-3 fw-semibold flex-grow-1 py-2 d-flex justify-content-center align-items-center gap-2"
-              style={{ color: '#D32F2F', backgroundColor: 'white', border: '1px solid #D32F2F' }}
-              onClick={() => handleAccion('DESCARTADA', false)}
-              disabled={actionLoading}
+            <Button
+              variant="vigia-outline"
+              className="flex-grow-1 py-2"
+              onClick={descartar}
+              aria-disabled={!!guardando}
             >
-              <i className="bi bi-trash"></i> {actionLoading ? '...' : 'Descartar alerta'}
-            </button>
-            <button
-              className="btn rounded-3 fw-semibold flex-grow-1 py-2 d-flex justify-content-center align-items-center gap-2"
-              style={{ backgroundColor: isSanitaria ? '#198754' : 'white', color: isSanitaria ? 'white' : '#198754', border: '1px solid #198754' }}
-              onClick={() => handleAccion('CONFIRMADA', false, isSanitaria ? 'Alerta sanitaria atendida' : undefined)}
-              disabled={actionLoading}
+              {icono('descartar', 'bi-x-circle')} Descartar alerta
+            </Button>
+            <Button
+              variant={isCelo ? 'vigia-outline' : 'vigia'}
+              className="flex-grow-1 py-2"
+              onClick={() => handleAccion('CONFIRMADA', false)}
+              aria-disabled={!!guardando}
             >
-              <i className="bi bi-check2"></i> {actionLoading ? '...' : isSanitaria ? 'Confirmar alerta' : isGeoespacial ? 'Confirmar salida' : isAislamiento ? 'Confirmar aislamiento' : isAnestro ? 'Confirmar anestro' : 'Confirmar celo'}
-            </button>
+              {icono('confirmar', 'bi-check2')} {isSanitaria ? 'Confirmar alerta' : isGeoespacial ? 'Confirmar salida' : isAislamiento ? 'Confirmar aislamiento' : isCelo ? 'Confirmar celo' : isAnestro ? 'Confirmar anestro' : 'Confirmar alerta'}
+            </Button>
           </div>
-          {!isSanitaria && !isGeoespacial && !isAislamiento && !isAnestro && (
-            <button
-              className="btn rounded-3 fw-semibold w-100 py-2 d-flex justify-content-center align-items-center gap-2"
-              style={{ backgroundColor: '#198754', color: 'white', border: '1px solid #198754' }}
+          {isCelo && (
+            <Button
+              variant="vigia"
+              className="w-100 py-2"
               onClick={() => handleAccion('CONFIRMADA', true)}
-              disabled={actionLoading}
+              aria-disabled={!!guardando}
             >
-              <i className="bi bi-clipboard-plus"></i> {actionLoading ? '...' : 'Confirmar celo e inseminación'}
-            </button>
+              {icono('inseminar', 'bi-clipboard-plus')} Confirmar celo y cargar inseminación
+            </Button>
           )}
         </div>
       )}
 
       <style>{`
-        @keyframes slideInRight {
-          from { opacity: 0; transform: translateX(20px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes slideOutRight {
-          from { opacity: 1; transform: translateX(0); }
-          to   { opacity: 0; transform: translateX(20px); }
-        }
-        @keyframes urgencyPulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50%       { opacity: 0.6; transform: scale(1.15); }
-        }
         .aislado-row:hover { background-color: #F8F9FC !important; }
-        .urgency-pulse {
-          animation: urgencyPulse 1.2s ease-in-out infinite;
-        }
-        /* Custom Scrollbar */
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 12px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background-color: #13D4FB;
-          border-radius: 10px;
-          border: 3px solid transparent;
-          background-clip: padding-box;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background-color: #0A96B1;
-        }
       `}</style>
     </div>
+    </>
   );
 }

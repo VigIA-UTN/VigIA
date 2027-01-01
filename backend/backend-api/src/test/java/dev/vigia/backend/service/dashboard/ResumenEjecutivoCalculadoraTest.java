@@ -45,7 +45,7 @@ class ResumenEjecutivoCalculadoraTest {
             EstadoAlerta estado, Double horasHastaResolver) {
         LocalDateTime ts = AHORA.minusDays(diasAtras);
         return new AlertaGenerada(animalId, disparador, tipo, ts, estado,
-                horasHastaResolver == null ? null : ts.plusMinutes(Math.round(horasHastaResolver * 60)));
+                horasHastaResolver == null ? null : ts.plusMinutes(Math.round(horasHastaResolver * 60)), false);
     }
 
     private static ResumenEjecutivoResponse calcular(List<AnimalDashboard> animales, List<RodeoDashboard> rodeos,
@@ -138,6 +138,7 @@ class ResumenEjecutivoCalculadoraTest {
         // 4 resueltas de 6 generadas; 1 descartada de 4.
         assertThat(e.getPorcentajeAtendidas()).isEqualTo(67);
         assertThat(e.getPorcentajeDescartadas()).isEqualTo(25);
+        assertThat(e.getTotalGeneradas()).isEqualTo(6);
         assertThat(e.getTotalAtendidas()).isEqualTo(4);
         assertThat(e.getTiempoAtencion()).extracting(RangoAtencion::getRango)
                 .containsExactly("<6h", "6-24h", "1-3d", ">3d");

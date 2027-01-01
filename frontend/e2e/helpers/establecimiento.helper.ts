@@ -16,7 +16,7 @@ async function resolverSelectorEstablecimiento(page: Page) {
   const hamburger = page.locator('button[aria-label="Abrir menú"]:visible');
   if (await hamburger.isVisible()) {
     await hamburger.click();
-    const selectorDrawer = page.locator('.mobile-drawer select#navbar-establecimiento-selector:visible');
+    const selectorDrawer = page.locator('select#drawer-establecimiento-selector:visible');
     await selectorDrawer.waitFor({ state: 'visible', timeout: 5000 });
     return selectorDrawer;
   }

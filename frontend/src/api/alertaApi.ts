@@ -9,6 +9,8 @@ export interface AlertaResponse {
   animalId: number;
   /** Caravana oficial del animal: lo que se muestra como "#…". */
   animalIdentificador?: string | null;
+  /** Nombre del animal, si tiene: se muestra antes que la caravana. */
+  animalAlias?: string | null;
   tsGeneracion: string;
   /** Momento en que se confirmó, descartó o archivó la alerta. */
   tsConfirmacion?: string | null;
@@ -175,6 +177,12 @@ export const textoAccionRecomendada = (alerta: AlertaResponse | null) => {
     return 'Revisar al animal y realizar seguimiento clínico.';
   } else if (alerta && alerta.tipo === 'CELO') {
     return 'Realizar inseminación artificial dentro de la ventana óptima.';
+  } else if (alerta && esAislamiento(alerta)) {
+    return 'Recorrer la zona y verificar el estado de los animales alejados del rodeo.';
+  } else if (alerta?.tipo === 'FUERA_DE_PERIMETRO') {
+    return 'Verificar ubicación del animal en el mapa y retornarlo al perímetro autorizado.';
+  } else if (alerta?.tipo === 'ABIGEATO') {
+    return 'Ubicar al animal en el mapa y verificar en el campo: puede ser un robo.';
   } else {
     return 'Revisar al animal y realizar seguimiento.';
   }
@@ -184,13 +192,15 @@ export async function getAlertas(
   establecimientoId: number,
   tipo?: string,
   severidad?: string,
-  estado?: string
+  estado?: string,
+  rodeoId?: number
 ): Promise<AlertaResponse[]> {
   const params = new URLSearchParams();
   params.append('establecimientoId', establecimientoId.toString());
   if (tipo) params.append('tipo', tipo);
   if (severidad) params.append('severidad', severidad);
   if (estado) params.append('estado', estado);
+  if (rodeoId) params.append('rodeoId', rodeoId.toString());
   const response = await axiosClient.get<AlertaResponse[]>(`/alertas?${params.toString()}`);
   return response.data;
 }
@@ -298,6 +308,8 @@ export interface AlertaDetalleResponse {
   datoDisparador: string;
   estadoActual: string;
   usuarioAccion?: string;
+  /** Lo que escribió quien la confirmó o descartó. */
+  nota?: string | null;
   accionRecomendada: string;
   ultimosEstadosReproductivos?: {
     id: number;
@@ -366,6 +378,8 @@ export interface VentanaInseminacionResponse {
   tiempoRestanteSegundos: number;
   porcentajeTranscurrido: number;
   proximaAVencer: boolean;
+  /** Con cuántas horas o menos hasta el cierre se la da por próxima a vencer. */
+  horasPorVencer: number;
   estado: 'ACTIVA' | 'FUTURA' | 'VENCIDA';
 }
 

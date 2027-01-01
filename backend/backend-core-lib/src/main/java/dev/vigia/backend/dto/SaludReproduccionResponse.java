@@ -45,13 +45,15 @@ public class SaludReproduccionResponse {
         private long diasAbiertosPromedio;
         /** Vacas todavía no preñadas con parto registrado: la base del promedio. */
         private long vacasAbiertas;
+        private List<Long> idsVacasAbiertas;
         /** Alertas sanitarias pendientes generadas hace más de {@code umbrales.horasSaludSinAtender}. */
         private long saludSinAtender;
         /** Celos con ventana abierta o por abrir. */
         private long celosSinAtender;
         private long celosPorVencer;
-        /** Con caravana y todavía sin perfil de salud: sus alertas sanitarias no son confiables aún. */
+        /** Con caravana y todavía sin perfil de salud: no generan alertas sanitarias hasta tenerlo. */
         private long animalesEnCalibracion;
+        private List<Long> idsEnCalibracion;
     }
 
     @Data
@@ -105,7 +107,7 @@ public class SaludReproduccionResponse {
         private List<DiaPartos> porDia;
         private long gestantesSinFecha;
         /** Gestantes cuya fecha esperada ya pasó: posible parto sin registrar. */
-        private long vencidos;
+        private List<AnimalResumenResponse> vencidos;
         private long totalGestantes;
     }
 
@@ -135,12 +137,18 @@ public class SaludReproduccionResponse {
     public static class Desempenyo {
         private long reproductivos;
         private long celosDetectados;
+        /** Los confirmados. */
         private long celosAtendidos;
+        private long celosDescartados;
         /** Celos del período archivados sin atender. */
         private long ventanasPerdidas;
+        /** Los animales de esas ventanas, sin repetir: pueden ser menos que las ventanas. */
+        private List<Long> idsVentanasPerdidas;
         private long inseminadas;
         /** De las inseminadas en el período, las que hoy están gestantes. */
         private long gestantes;
+        /** De las inseminadas en el período, las que siguen sin diagnóstico de preñez. */
+        private long inseminadasSinDiagnostico;
     }
 
     @Data
@@ -169,6 +177,8 @@ public class SaludReproduccionResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LoteSalidas {
+        /** Null si los animales no tienen rodeo. */
+        private Long id;
         private String nombre;
         private long salidas;
     }

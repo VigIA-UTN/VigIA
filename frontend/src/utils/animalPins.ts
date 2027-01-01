@@ -21,12 +21,15 @@ const PIN_ICONS = Object.fromEntries(
   ['normal', 'borde', 'critico', 'sindatos'].map(e => [e, [makePin(e, false), makePin(e, true)]])
 ) as Record<string, [L.Icon, L.Icon]>;
 
-/** Pin del animal según sus alertas pendientes (crítico / borde / normal) o si no tiene datos recientes. */
-export function determinarIcono(animal: AnimalMapa, selected = false) {
+/** Estado del animal en el mapa según sus alertas pendientes (crítico / borde / normal) o si no tiene datos recientes. */
+export function estadoPin(animal: AnimalMapa) {
   const severidades = alertasVigentes(animal.alertasAnimal).map(a => severidadParaAnimal(a, animal.id));
-  const estado = animal.sinDatosRecientes ? 'sindatos'
+  return animal.sinDatosRecientes ? 'sindatos'
     : severidades.includes('ALTA') ? 'critico'
       : severidades.includes('MEDIA') || severidades.includes('BAJA') ? 'borde'
         : 'normal';
-  return PIN_ICONS[estado][selected ? 1 : 0];
+}
+
+export function determinarIcono(animal: AnimalMapa, selected = false) {
+  return PIN_ICONS[estadoPin(animal)][selected ? 1 : 0];
 }

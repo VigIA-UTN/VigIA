@@ -3,6 +3,7 @@ import {
 } from 'recharts';
 import type { BloqueComparativo, DetalleSanitario } from '../api/alertaApi';
 import SeveridadBadge from './ui/SeveridadBadge';
+import { formatDateTime } from '../utils/fechas';
 
 // ─── Gráfico comparativo ─────────────────────────────────────────────────────
 
@@ -26,27 +27,26 @@ interface TooltipProps {
   active?: boolean;
   label?: string;
   payload?: { name: string; value: number | null; color: string; payload: ChartRow }[];
-  unidad: string;
 }
 
-function ChartTooltip({ active, label, payload, unidad }: TooltipProps) {
+function ChartTooltip({ active, label, payload }: TooltipProps) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
   return (
     <div style={{ background: '#fff', border: '1px solid #E2E8F0', borderRadius: 8, padding: '8px 12px', fontSize: '0.82rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
-      <p style={{ margin: 0, fontWeight: 700, color: '#1E3A5F' }}>Bloque {label}</p>
-      <p style={{ margin: '4px 0 0', color: '#38A169' }}>
-        Actual: {row?.actual != null ? row.actual.toFixed(1) : 's/d'} {unidad}
+      <p style={{ margin: 0, fontWeight: 700, color: '#1E3A5F' }}>{label}</p>
+      <p style={{ margin: '4px 0 0', color: '#1A3558' }}>
+        Actual: {row?.actual != null ? row.actual.toFixed(1) : 'sin datos'}
       </p>
-      <p style={{ margin: '2px 0 0', color: '#3182CE' }}>
-        Referencia: {row?.referencia != null ? row.referencia.toFixed(1) : 's/d'}
-        {row?.desvio != null ? ` ± ${row.desvio.toFixed(1)}` : ''} {unidad}
+      <p style={{ margin: '2px 0 0', color: '#475569' }}>
+        Lo habitual: {row?.referencia != null ? row.referencia.toFixed(1) : 'sin datos'}
+        {row?.desvio != null ? ` ± ${row.desvio.toFixed(1)}` : ''}
       </p>
     </div>
   );
 }
 
-function ComparativoChart({ titulo, subtitulo, serie, unidad }: { titulo: string; subtitulo: string; serie: BloqueComparativo[] | null; unidad: string }) {
+function ComparativoChart({ titulo, serie }: { titulo: string; serie: BloqueComparativo[] | null }) {
   const sinTelemetria = serie == null;
   const rows = serie ? toRows(serie) : [];
   const hayReferencia = rows.some((r) => r.referencia != null);
@@ -55,38 +55,47 @@ function ComparativoChart({ titulo, subtitulo, serie, unidad }: { titulo: string
   return (
     <div className="card border-0 shadow-sm rounded-4 mb-3">
       <div className="card-body">
-        <div className="d-flex justify-content-between align-items-baseline mb-1">
-          <span className="fw-semibold" style={{ color: '#1E3A5F' }}>{titulo}</span>
-          <small className="text-muted">{unidad}</small>
-        </div>
-        <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>{subtitulo}</p>
+        <h4 className="fw-semibold mb-2" style={{ color: '#1E3A5F', fontSize: '1rem' }}>{titulo}</h4>
 
         {sinTelemetria || !hayActual ? (
           <div className="text-muted text-center py-4" style={{ fontSize: '0.85rem' }}>
             <i className="bi bi-graph-up d-block fs-4 mb-2" />
-            No hay telemetría suficiente en la ventana evaluada para reconstruir el gráfico.
+            No llegaron datos suficientes de la caravana para armar el gráfico.
           </div>
         ) : (
           <>
+            <table className="visually-hidden">
+              <caption>{titulo}</caption>
+              <thead><tr><th>Horas</th><th>Actual</th><th>Lo habitual</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.bloque}>
+                    <th>{r.bloque}</th><td>{r.actual?.toFixed(1) ?? 'sin datos'}</td><td>{r.referencia?.toFixed(1) ?? 'sin datos'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div aria-hidden>
             <ResponsiveContainer width="100%" height={190}>
-              <BarChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barGap={2} barCategoryGap="28%">
+              <BarChart accessibilityLayer={false} data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barGap={2} barCategoryGap="28%">
                 <CartesianGrid strokeDasharray="3 3" stroke="#F0F4F8" vertical={false} />
-                <XAxis dataKey="bloque" tick={{ fontSize: 11, fill: '#718096' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#A0AEC0' }} axisLine={false} tickLine={false} />
-                <Tooltip content={<ChartTooltip unidad={unidad} />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
-                <Legend wrapperStyle={{ fontSize: '0.78rem' }} />
-                <Bar dataKey="actual" name="Actual" fill="#48BB78" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                <XAxis dataKey="bloque" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
+                <Legend wrapperStyle={{ fontSize: '0.875rem' }} formatter={(nombre) => <span style={{ color: '#334155' }}>{nombre}</span>} />
+                <Bar dataKey="actual" name="Actual" fill="#1A3558" radius={[4, 4, 0, 0]} maxBarSize={26} />
                 {hayReferencia && (
-                  <Bar dataKey="referencia" name="Perfil de referencia" fill="#90CDF4" radius={[4, 4, 0, 0]} maxBarSize={26}>
-                    <ErrorBar dataKey="desvio" width={4} strokeWidth={1.5} stroke="#3182CE" />
+                  <Bar dataKey="referencia" name="Lo habitual" fill="#8292A8" radius={[4, 4, 0, 0]} maxBarSize={26}>
+                    <ErrorBar dataKey="desvio" width={4} strokeWidth={1.5} stroke="#334155" />
                   </Bar>
                 )}
               </BarChart>
             </ResponsiveContainer>
+            </div>
             {!hayReferencia && (
-              <p className="text-muted mb-0 mt-1" style={{ fontSize: '0.76rem' }}>
+              <p className="text-muted mb-0 mt-1" style={{ fontSize: '0.875rem' }}>
                 <i className="bi bi-info-circle me-1" />
-                Sin perfil de referencia disponible (animal en calibración o recalibración): se muestra solo el comportamiento actual.
+                Todavía no sabemos cómo se mueve normalmente este animal: se muestra solo lo actual.
               </p>
             )}
           </>
@@ -98,21 +107,14 @@ function ComparativoChart({ titulo, subtitulo, serie, unidad }: { titulo: string
 
 // ─── Componente principal ────────────────────────────────────────────────────
 
-function formatDateTime(iso: string | null) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '—';
-  return d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
 export default function SanitarioAlertDetail({ detalle }: { detalle: DetalleSanitario }) {
   return (
     <>
       {/* Descripción del desvío + severidad */}
       <div>
-        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+        <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
           Desvío sanitario detectado
-        </h6>
+        </h3>
         <div className="card border-0 shadow-sm rounded-4">
           <div className="card-body">
             <div className="d-flex justify-content-between align-items-center">
@@ -129,45 +131,44 @@ export default function SanitarioAlertDetail({ detalle }: { detalle: DetalleSani
         <div>
           <span className="fw-semibold d-block mb-1">Posible causa</span>
           <p className="m-0" style={{ fontSize: '0.95rem' }}>
-            {detalle.posibleCausa || 'No determinada por el modelo.'}
+            {detalle.posibleCausa || 'Todavía no sabemos la causa.'}
           </p>
         </div>
       </div>
 
       {/* Gráfico comparativo actual vs. referencia */}
       <div>
-        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
-          Comportamiento actual vs. perfil de referencia
-        </h6>
+        <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+          Cómo se movió, comparado con lo habitual
+        </h3>
         <ComparativoChart
-          titulo="Actividad"
-          subtitulo="Nivel de movimiento promedio por bloque de 6 h de la ventana evaluada"
+          titulo="Cuánto se movió cada 6 horas"
           serie={detalle.serieActividad}
-          unidad="mov."
         />
         <ComparativoChart
-          titulo="Desplazamiento"
-          subtitulo="Distancia GPS recorrida (proxy) por bloque de 6 h"
+          titulo="Cuánto caminó cada 6 horas"
           serie={detalle.serieDesplazamiento}
-          unidad="dist."
         />
+        <p className="m-0" style={{ color: '#475569', fontSize: '0.875rem' }}>
+          Los números son un índice para comparar al animal con él mismo: no son pasos ni kilómetros.
+        </p>
       </div>
 
       {/* Metadatos del análisis */}
       <div>
-        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
-          Detalle del análisis
-        </h6>
+        <h3 className="h6 fw-bold mb-3 d-flex align-items-center gap-2" style={{ color: '#1E3A5F' }}>
+          Período analizado
+        </h3>
         <div className="card border-0 shadow-sm rounded-4">
           <div className="card-body d-flex flex-wrap gap-3">
             <div style={{ flex: '1 1 12rem', minWidth: 0 }}>
-              <small className="text-muted d-block mb-1">Ventana evaluada</small>
+              <small className="text-muted d-block mb-1">Datos usados</small>
               <span className="fw-semibold text-dark text-break">
                 {formatDateTime(detalle.ventanaDesde)} → {formatDateTime(detalle.ventanaHasta)}
               </span>
             </div>
             <div style={{ flex: '1 1 12rem', minWidth: 0 }}>
-              <small className="text-muted d-block mb-1">Perfil de referencia</small>
+              <small className="text-muted d-block mb-1">Lo habitual</small>
               <span className="fw-semibold text-dark text-break">
                 {detalle.perfilCalculadoEn ? `calculado ${formatDateTime(detalle.perfilCalculadoEn)}` : 'no disponible'}
               </span>

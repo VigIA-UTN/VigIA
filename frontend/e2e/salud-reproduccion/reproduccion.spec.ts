@@ -47,7 +47,7 @@ test.describe('H0009 - Detalle del evento de celo (UI)', () => {
     await expect(page.getByText(/A-102/).first()).toBeVisible();
     await expect(page.getByText('Ventana de inseminación')).toBeVisible();
     await expect(page.getByText(/Realizar inseminación artificial/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Confirmar celo e inseminación/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Confirmar celo y cargar inseminación/i })).toBeVisible();
   });
 });
 
@@ -72,16 +72,16 @@ test.describe('H0016 - Countdown de la ventana óptima (UI)', () => {
 
     await expect(page.getByText(/Tiempo restante/)).toBeVisible();
     await expect(page.getByText(/% transcurrido/)).toBeVisible();
-    await expect(page.getByText(/Menos de 2 horas/)).toHaveCount(0);
+    await expect(page.getByText(/Menos de 3 horas/)).toHaveCount(0);
   });
 
-  test('H0016-07 - Últimas 2 horas', async ({ page, request }) => {
+  test('H0016-07 - Últimas 3 horas', async ({ page, request }) => {
     const animal = await animalNuevo(request);
     crearAlertaCelo(animal.id, 23);
     await loginPorClave(page, 'productorA');
     await abrirDetalleAlerta(page, animal.id);
 
-    await expect(page.getByText(/Menos de 2 horas/)).toBeVisible();
+    await expect(page.getByText(/Menos de 3 horas/)).toBeVisible();
   });
 
   test('H0016-08 - Ventana vencida', async ({ page, request }) => {

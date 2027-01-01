@@ -186,6 +186,25 @@ class ResolucionAlertaIT extends CicloAlertasItBase {
     }
 
     @Test
+    @DisplayName("H0010-11 - Nota al resolver - Se guarda y se ve en el detalle, no se reescribe y tiene un máximo")
+    void H0010_11_notaAlResolver() throws Exception {
+        Long celo = idAlerta(EST_A, "A-106", "CELO");
+        MvcResult larga = resolver("productorA", celo, "CONFIRMADA", "x".repeat(201));
+        assertThat(estado(larga)).as(texto(larga)).isEqualTo(400);
+        assertThat(estadoEnBase(celo)).isEqualTo("PENDIENTE");
+
+        ok(resolver("productorA", celo, "CONFIRMADA", "  Montaba a la mañana  "));
+        assertThat(detalle("productorA", EST_A, celo).get("nota").asText()).isEqualTo("Montaba a la mañana");
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE alertas SET nota_confirmacion = 'Otra' WHERE id = ?", celo))
+                .isInstanceOf(DataAccessException.class).hasMessageContaining("Acción prohibida");
+
+        Long salud = idAlerta(EST_A, "A-103", "SALUD");
+        ok(resolver("veterinarioA", salud, "DESCARTADA", "Error de lectura"));
+        assertThat(detalle("productorA", EST_A, salud).get("nota").asText()).isEqualTo("Error de lectura");
+    }
+
+    @Test
     @DisplayName("H0010-05 - Resolver alerta - Permisos y alertas que no se pueden resolver")
     void H0010_05_permisosYAlertaInexistente() throws Exception {
         Long celo = idAlerta(EST_A, "A-102", "CELO");

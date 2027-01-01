@@ -105,7 +105,8 @@ class CentroMandoCalculadoraTest {
 
     private static CentroMandoResponse calcular(List<AnimalDashboard> animales, List<AlertaResponse> pendientes,
             Map<Long, VentanaInseminacionResponse> ventanas, List<AlertaGenerada> generadas) {
-        return CentroMandoCalculadora.calcular(animales, pendientes, ventanas, generadas, UMBRALES, AHORA);
+        return CentroMandoCalculadora.calcular(animales, pendientes, ventanas, List.of(), Map.of(), generadas,
+                UMBRALES, AHORA);
     }
 
     // ── Indicadores ──────────────────────────────────────────────────────────
@@ -116,20 +117,25 @@ class CentroMandoCalculadoraTest {
         List<AnimalDashboard> animales = List.of(
                 vaca(1), vaca(2), conSalud(vaca(3), TipoEstadoSalud.ENFERMO),
                 conSalud(vaca(4), TipoEstadoSalud.EN_OBSERVACION), conSalud(vaca(5), TipoEstadoSalud.SANO));
+        AlertaResponse anestro = alerta(15, 5, DisparadorAlerta.CELO, "MEDIA", AHORA.minusDays(2));
+        anestro.setSubtipo("Anestro Detectado");
         List<AlertaResponse> pendientes = List.of(
                 alerta(10, 1, DisparadorAlerta.CELO, "ALTA", AHORA.minusHours(8)),
                 alerta(11, 2, DisparadorAlerta.CELO, "ALTA", AHORA.minusHours(1)),
                 alerta(12, 3, DisparadorAlerta.SALUD, "MEDIA", AHORA.minusHours(2)),
                 alerta(13, 4, DisparadorAlerta.FUERA_DE_PERIMETRO, "ALTA", AHORA.minusMinutes(30)),
-                alerta(14, 5, DisparadorAlerta.AISLAMIENTO_SOCIAL, "ALTA", AHORA.minusHours(2)));
+                alerta(14, 5, DisparadorAlerta.AISLAMIENTO_SOCIAL, "ALTA", AHORA.minusHours(2)),
+                anestro);
         Map<Long, VentanaInseminacionResponse> ventanas = Map.of(
                 10L, ventana("ACTIVA", 2 * 3600),
                 11L, ventana("FUTURA", 5 * 3600));
 
         CentroMandoResponse r = calcular(animales, pendientes, ventanas, List.of());
 
-        assertThat(r.getAlertasPendientes().getTotal()).isEqualTo(5);
+        assertThat(r.getAlertasPendientes().getTotal()).isEqualTo(6);
+        // El anestro llega como CELO, pero se cuenta aparte.
         assertThat(r.getAlertasPendientes().getCelo()).isEqualTo(2);
+        assertThat(r.getAlertasPendientes().getAnestro()).isEqualTo(1);
         assertThat(r.getAlertasPendientes().getSalud()).isEqualTo(1);
         assertThat(r.getAlertasPendientes().getPerimetro()).isEqualTo(1);
         // La FUTURA de la alerta 11 todavía no abrió: no cuenta como abierta.
@@ -137,6 +143,7 @@ class CentroMandoCalculadoraTest {
         assertThat(r.getVentanasAbiertas().getPorVencer()).isEqualTo(1);
         assertThat(r.getBajoObservacion().getTotal()).isEqualTo(2);
         assertThat(r.getBajoObservacion().getEnfermos()).isEqualTo(1);
+        assertThat(r.getBajoObservacion().getIds()).containsExactly(3L, 4L);
         assertThat(r.getUmbrales()).isEqualTo(UMBRALES);
     }
 
@@ -173,30 +180,6 @@ class CentroMandoCalculadoraTest {
             assertThat(cola.get(0).getVentana().getTiempoRestanteSegundos()).isEqualTo(4 * 3600);
             assertThat(cola.get(0).getAnimal().getIdCaravanaOficial()).isEqualTo("A-5");
             assertThat(cola.get(2).getVentana()).isNull();
-        }
-
-        @Test
-        @DisplayName("Caravanas sin señal o animales sin caravana entran como CARAVANA si no tienen otra alerta")
-        void caravanasSilenciosas() {
-            List<AnimalDashboard> animales = List.of(
-                    vaca(1),
-                    conCaravana(vaca(2), false, false, null, null),
-                    conCaravana(vaca(3), true, false, AHORA.minusHours(7), 80.0),
-                    // Sin señal pero ya tiene una alerta: no se duplica.
-                    conCaravana(vaca(4), true, false, AHORA.minusHours(9), 80.0),
-                    // Caravana que nunca transmitió: no entra (no hay desde cuándo contar).
-                    conCaravana(vaca(5), true, true, null, null));
-            List<AlertaResponse> pendientes = List.of(alerta(10, 4, DisparadorAlerta.SALUD, "MEDIA", AHORA));
-
-            List<ItemCola> cola = calcular(animales, pendientes, Map.of(), List.of()).getCola();
-
-            assertThat(cola).extracting(i -> i.getAlerta().getId()).containsExactlyInAnyOrder(10L, -2L, -3L);
-            ItemCola sinSenial = cola.stream().filter(i -> i.getAlerta().getId() == -3L).findFirst().orElseThrow();
-            assertThat(sinSenial.getAlerta().getTipo()).isEqualTo("CARAVANA");
-            assertThat(sinSenial.getAlerta().getAnimalId()).isEqualTo(3L);
-            assertThat(sinSenial.getAlerta().getTsGeneracion()).isEqualTo(AHORA.minusHours(7));
-            ItemCola sinCaravana = cola.stream().filter(i -> i.getAlerta().getId() == -2L).findFirst().orElseThrow();
-            assertThat(sinCaravana.getAlerta().getTsGeneracion()).isEqualTo(HOY.minusYears(1).atStartOfDay());
         }
 
         @Test
@@ -241,6 +224,54 @@ class CentroMandoCalculadoraTest {
     }
 
     @Test
+    @DisplayName("Un celo confirmado sigue en la lista hasta que se carga la inseminación o cierra la ventana")
+    void porInseminar() {
+        List<AnimalDashboard> animales = List.of(
+                conReproductivo(vaca(1), TipoReproductivo.CELO, null, null),
+                conReproductivo(vaca(2), TipoReproductivo.INSEMINADA, null, HOY),
+                conReproductivo(vaca(3), TipoReproductivo.CELO, null, null));
+        List<AlertaResponse> confirmados = List.of(
+                alerta(10, 1, DisparadorAlerta.CELO, "ALTA", AHORA),
+                alerta(11, 2, DisparadorAlerta.CELO, "ALTA", AHORA),
+                alerta(12, 3, DisparadorAlerta.CELO, "ALTA", AHORA),
+                alerta(13, 99, DisparadorAlerta.CELO, "ALTA", AHORA)); // de otro rodeo
+        Map<Long, VentanaInseminacionResponse> ventanas = Map.of(
+                10L, ventana("ACTIVA", 3600),
+                11L, ventana("ACTIVA", 3600),
+                12L, ventana("VENCIDA", 0),
+                13L, ventana("ACTIVA", 3600));
+
+        CentroMandoResponse r = CentroMandoCalculadora.calcular(animales, List.of(), Map.of(), confirmados, ventanas,
+                List.of(), UMBRALES, AHORA);
+
+        assertThat(r.getPorInseminar()).extracting(v -> v.getAlerta().getId()).containsExactly(10L);
+        assertThat(r.getVentanasAbiertas().getTotal()).isEqualTo(1);
+        assertThat(r.getVentanasAbiertas().getPorVencer()).isEqualTo(1);
+        assertThat(r.getVentanas()).isEmpty();
+        // También va en la cola: sin alertas pendientes, igual hay algo que hacer.
+        assertThat(r.getCola()).extracting(i -> i.getAlerta().getId()).containsExactly(10L);
+    }
+
+    @Test
+    @DisplayName("La cola mezcla pendientes y confirmados sin inseminar por tiempo restante; los que no abrieron no van")
+    void colaConPorInseminar() {
+        List<AlertaResponse> pendientes = List.of(alerta(20, 4, DisparadorAlerta.CELO, "ALTA", AHORA),
+                alerta(21, 5, DisparadorAlerta.FUERA_DE_PERIMETRO, "ALTA", AHORA));
+        List<AlertaResponse> confirmados = List.of(alerta(10, 1, DisparadorAlerta.CELO, "MEDIA", AHORA),
+                alerta(11, 2, DisparadorAlerta.CELO, "ALTA", AHORA),
+                alerta(12, 3, DisparadorAlerta.CELO, "ALTA", AHORA));
+
+        CentroMandoResponse r = CentroMandoCalculadora.calcular(
+                List.of(vaca(1), vaca(2), vaca(3), vaca(4), vaca(5)), pendientes,
+                Map.of(20L, ventana("ACTIVA", 7200)), confirmados,
+                Map.of(10L, ventana("ACTIVA", 3600), 11L, ventana("ACTIVA", 9000), 12L, ventana("FUTURA", 60)),
+                List.of(), UMBRALES, AHORA);
+
+        assertThat(r.getCola()).extracting(i -> i.getAlerta().getId()).containsExactly(10L, 20L, 11L, 21L);
+        assertThat(r.getAlertasPendientes().getTotal()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Un anestro llega como CELO pero no tiene ventana")
     void anestroSinVentana() {
         AlertaResponse anestro = alerta(10, 1, DisparadorAlerta.CELO, "MEDIA", AHORA);
@@ -262,25 +293,31 @@ class CentroMandoCalculadoraTest {
                 vaca(1),
                 vaca(2),
                 conCaravana(vaca(3), false, false, null, null),
-                // Calibrando aunque no tenga señal: gana calibración.
-                conCaravana(vaca(4), true, true, AHORA.minusHours(10), 10.0),
+                // Calibrando y todavía no transmitió: gana calibración.
+                conCaravana(vaca(4), true, true, null, null),
                 conCaravana(vaca(5), true, false, AHORA.minusHours(7), 80.0),
                 conCaravana(vaca(6), true, false, null, null),
                 // Sin señal y con batería baja: gana sin señal.
                 conCaravana(vaca(7), true, false, AHORA.minusHours(8), 5.0),
                 conCaravana(vaca(8), true, false, AHORA.minusMinutes(5), 20.0),
                 // Batería desconocida: no cuenta como baja.
-                conCaravana(vaca(9), true, false, AHORA.minusMinutes(5), null));
+                conCaravana(vaca(9), true, false, AHORA.minusMinutes(5), null),
+                // Calibrando, pero dejó de transmitir: gana sin señal.
+                conCaravana(vaca(10), true, true, AHORA.minusHours(10), 80.0));
 
         CentroMandoResponse.Cobertura c = calcular(animales, List.of(), Map.of(), List.of()).getCobertura();
 
-        assertThat(c.getTotal()).isEqualTo(9);
+        assertThat(c.getTotal()).isEqualTo(10);
         assertThat(c.getSinCaravana()).isEqualTo(1);
         assertThat(c.getCalibrando()).isEqualTo(1);
-        assertThat(c.getSinSenial()).isEqualTo(3);
+        assertThat(c.getSinSenial()).isEqualTo(4);
         assertThat(c.getBateriaBaja()).isEqualTo(1);
         assertThat(c.getOk()).isEqualTo(3);
-        assertThat(c.getPorcentaje()).isEqualTo(33);
+        assertThat(c.getPorcentaje()).isEqualTo(30);
+        assertThat(c.getIdsSinCaravana()).containsExactly(3L);
+        assertThat(c.getIdsCalibrando()).containsExactly(4L);
+        assertThat(c.getIdsSinSenial()).containsExactly(5L, 6L, 7L, 10L);
+        assertThat(c.getIdsBateriaBaja()).containsExactly(8L);
     }
 
     @Test
@@ -327,17 +364,17 @@ class CentroMandoCalculadoraTest {
     void tendencia() {
         EstadoAlerta p = EstadoAlerta.PENDIENTE;
         List<AlertaGenerada> generadas = List.of(
-                new AlertaGenerada(1L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusHours(1), p, null),
+                new AlertaGenerada(1L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusHours(1), p, null, false),
                 new AlertaGenerada(1L, DisparadorAlerta.CELO, "Celo Detectado", LocalDateTime.of(2026, 11, 2, 0, 0),
-                        EstadoAlerta.ARCHIVADA, null),
-                new AlertaGenerada(1L, DisparadorAlerta.CELO, "Anestro Detectado", AHORA.minusHours(2), p, null),
+                        EstadoAlerta.ARCHIVADA, null, false),
+                new AlertaGenerada(1L, DisparadorAlerta.CELO, "Anestro Detectado", AHORA.minusHours(2), p, null, false),
                 // Domingo: semana anterior.
-                new AlertaGenerada(2L, DisparadorAlerta.SALUD, "SALUD", LocalDateTime.of(2026, 11, 1, 23, 59), p, null),
+                new AlertaGenerada(2L, DisparadorAlerta.SALUD, "SALUD", LocalDateTime.of(2026, 11, 1, 23, 59), p, null, false),
                 new AlertaGenerada(3L, DisparadorAlerta.FUERA_DE_PERIMETRO, "Fuera de Perímetro",
-                        LocalDateTime.of(2026, 9, 14, 8, 0), p, null),
+                        LocalDateTime.of(2026, 9, 14, 8, 0), p, null, false),
                 // Antes de la primera semana: no entra.
                 new AlertaGenerada(3L, DisparadorAlerta.FUERA_DE_PERIMETRO, "Fuera de Perímetro",
-                        LocalDateTime.of(2026, 9, 13, 23, 0), p, null));
+                        LocalDateTime.of(2026, 9, 13, 23, 0), p, null, false));
 
         CentroMandoResponse.Tendencia t = calcular(List.of(), List.of(), Map.of(), generadas).getTendencia();
 
@@ -351,25 +388,28 @@ class CentroMandoCalculadoraTest {
     }
 
     @Test
-    @DisplayName("Ventanas perdidas: celos archivados o vencidos de los últimos 30 días, sin anestros")
+    @DisplayName("Ventanas perdidas: celos archivados, vencidos o sin inseminar de los últimos 30 días, sin anestros")
     void ventanasPerdidas() {
         List<AlertaGenerada> generadas = List.of(
                 new AlertaGenerada(1L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusDays(29),
-                        EstadoAlerta.ARCHIVADA, null),
+                        EstadoAlerta.ARCHIVADA, null, false),
                 new AlertaGenerada(2L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusDays(1),
-                        EstadoAlerta.ARCHIVADA, null),
+                        EstadoAlerta.ARCHIVADA, null, false),
                 // Fuera del período, atendido o anestro: no cuentan.
                 new AlertaGenerada(3L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusDays(31),
-                        EstadoAlerta.ARCHIVADA, null),
+                        EstadoAlerta.ARCHIVADA, null, false),
                 new AlertaGenerada(4L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusDays(2),
-                        EstadoAlerta.CONFIRMADA, null),
+                        EstadoAlerta.CONFIRMADA, null, false),
+                // Confirmado, pero la ventana cerró sin inseminar.
+                new AlertaGenerada(7L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusDays(4),
+                        EstadoAlerta.CONFIRMADA, null, true),
                 new AlertaGenerada(6L, DisparadorAlerta.CELO, "Celo Detectado", AHORA.minusDays(3),
-                        EstadoAlerta.VENCIDA, null),
+                        EstadoAlerta.VENCIDA, null, false),
                 new AlertaGenerada(5L, DisparadorAlerta.CELO, "Anestro Detectado", AHORA.minusDays(2),
-                        EstadoAlerta.ARCHIVADA, null));
+                        EstadoAlerta.ARCHIVADA, null, false));
 
         assertThat(calcular(List.of(), List.of(), Map.of(), generadas).getVentanasAbiertas()
-                .getPerdidasUltimos30Dias()).isEqualTo(3);
+                .getPerdidasUltimos30Dias()).isEqualTo(4);
     }
 
     @Test

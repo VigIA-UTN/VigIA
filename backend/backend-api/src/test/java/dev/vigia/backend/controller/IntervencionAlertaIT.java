@@ -86,6 +86,31 @@ class IntervencionAlertaIT extends CicloAlertasItBase {
     }
 
     @Test
+    @DisplayName("H0021-02b - Intervención - La inseminación se puede registrar sin descripción")
+    void H0021_02b_inseminacionSinDescripcion() throws Exception {
+        Long celo = confirmada("productorA", idAlerta(EST_A, "A-102", "CELO"));
+
+        MvcResult resultado = intervenir("productorA", celo, "INSEMINACION", null, null, null);
+
+        assertThat(estado(resultado)).as(texto(resultado)).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT descripcion FROM intervenciones WHERE alerta_id = ?",
+                String.class, celo)).isEqualTo("Inseminación");
+    }
+
+    @Test
+    @DisplayName("H0021-02c - Intervención - No admite una fecha futura")
+    void H0021_02c_fechaFutura() throws Exception {
+        Long celo = confirmada("productorA", idAlerta(EST_A, "A-102", "CELO"));
+
+        MvcResult resultado = intervenir("productorA", celo, "INSEMINACION", null,
+                java.time.LocalDateTime.now().plusDays(1).withNano(0), null);
+
+        assertThat(estado(resultado)).as(texto(resultado)).isEqualTo(400);
+        assertThat(texto(resultado)).contains("no puede ser futura");
+        assertThat(cantidadIntervenciones(celo)).isZero();
+    }
+
+    @Test
     @DisplayName("H0021-03 - Intervención - Permisos por rol y establecimiento")
     void H0021_03_permisos() throws Exception {
         Long salud = confirmada("veterinarioA", idAlerta(EST_A, "A-103", "SALUD"));

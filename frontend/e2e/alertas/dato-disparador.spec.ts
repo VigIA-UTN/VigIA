@@ -79,7 +79,7 @@ test.describe('H0022 - Ver dato que disparó la alerta (UI)', () => {
     await filaAlerta(page, animal.id).first().getByRole('button', { name: /Ver Detalle/i }).click();
 
     await expect(page.getByText(/signos de celo.*confianza del 90%/)).toBeVisible();
-    await expect(page.locator('.card-body', { hasText: 'ID Alerta' })).toContainText('CONFIRMADA');
+    await expect(page.locator('.card-body', { hasText: 'Estado' })).toContainText('CONFIRMADA');
     await expect(page.getByText('por Veterinario A', { exact: true })).toBeVisible();
     // Ya resuelta, no ofrece confirmar ni descartar.
     await expect(page.getByRole('button', { name: 'Descartar alerta' })).toHaveCount(0);

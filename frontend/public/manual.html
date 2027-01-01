@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<!-- Generado por "npm run manual" desde docs/manual-usuario/manual.md: no editar a mano. -->
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>Manual de usuario - VigIA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1A3558; }
+    h1 { font-size: 2rem; font-weight: 500; }
+    h2 { font-size: 1.6rem; margin-top: 3rem; }
+    h3 { font-size: 1.25rem; margin-top: 2.5rem; }
+    h4 { font-size: 1.05rem; margin-top: 2rem; }
+    a { color: #1F5FA8; }
+    :focus-visible { outline: 2px solid #1A3558; outline-offset: 2px; }
+    nav ul { list-style: none; padding: 0; }
+    nav a { display: inline-block; padding: 6px 0; }
+    .n2 { padding-left: 20px; }
+    .tabla { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+    th, td { border: 1px solid #CBD5E1; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #F4F6F9; }
+  </style>
+</head>
+<body>
+  <h1>Manual de usuario de VigIA</h1>
+  <nav aria-label="Índice"><ul>
+<li class="n1"><a href="#s1">1. ¿Qué es VigIA?</a></li>
+<li class="n1"><a href="#s2">2. Objetivos de VigIA</a></li>
+<li class="n1"><a href="#s3">3. Prerrequisitos</a></li>
+<li class="n1"><a href="#s4">4. Desarrollo del manual de usuario</a></li>
+<li class="n2"><a href="#s4.1">4.1. Inicio de sesión</a></li>
+<li class="n2"><a href="#s4.2">4.2. Página principal</a></li>
+<li class="n2"><a href="#s4.3">4.3. Configuración general: configuración del establecimiento</a></li>
+<li class="n2"><a href="#s4.4">4.4. Establecimientos</a></li>
+<li class="n2"><a href="#s4.5">4.5. Usuarios e invitaciones</a></li>
+<li class="n2"><a href="#s4.6">4.6. Caravanas</a></li>
+<li class="n2"><a href="#s4.7">4.7. Rodeo y animales</a></li>
+<li class="n2"><a href="#s4.8">4.8. Reproducción</a></li>
+<li class="n2"><a href="#s4.9">4.9. Salud</a></li>
+<li class="n2"><a href="#s4.10">4.10. Alertas</a></li>
+<li class="n2"><a href="#s4.11">4.11. Mapa</a></li>
+<li class="n2"><a href="#s4.12">4.12. Dashboard</a></li>
+<li class="n1"><a href="#sA">Anexo A. Funcionamiento automático</a></li>
+<li class="n1"><a href="#sB">Anexo B. Preguntas frecuentes y solución de problemas</a></li>
+<li class="n1"><a href="#sC">Anexo C. Glosario</a></li>
+  </ul></nav>
+  <main>
+<h2 id="s1">1. ¿Qué es VigIA?</h2>
+<p>VigIA es una plataforma web de monitoreo ganadero. Cada animal lleva una caravana electrónica con un sensor de movimiento y un GPS. La caravana transmite datos durante todo el día y VigIA los convierte en información concreta para el establecimiento:</p>
+<ul>
+<li>avisa cuándo una vaca está en celo y cuánto tiempo queda para inseminarla;</li>
+<li>avisa cuándo un animal se comporta distinto de lo habitual, lo que puede anticipar un problema de salud;</li>
+<li>avisa cuándo un animal sale del perímetro del campo o se aparta del rodeo;</li>
+<li>avisa cuándo una vaca lleva demasiados días sin mostrar celo (anestro).</li>
+</ul>
+<p>Además, VigIA reúne en un solo lugar el registro del rodeo: los datos de cada animal, su historial reproductivo, su historial clínico, su peso y su ubicación en el mapa.</p>
+<p>VigIA está pensada para las personas que trabajan en el establecimiento: el productor, el veterinario y el personal de campo (campero). No hace falta tener conocimientos de informática para usarla.</p>
+<h2 id="s2">2. Objetivos de VigIA</h2>
+<ul>
+<li>Detectar a tiempo los celos, para no perder la ventana de inseminación.</li>
+<li>Detectar en forma temprana los cambios de comportamiento que pueden indicar una enfermedad.</li>
+<li>Controlar la ubicación del rodeo, aun de noche, y avisar si un animal sale del campo o queda aislado.</li>
+<li>Llevar un registro ordenado y trazable del rodeo: estados reproductivos, estados de salud, diagnósticos, intervenciones y pesadas.</li>
+<li>Dar a cada integrante del equipo la información que necesita según su rol, y avisarle por la plataforma y por correo electrónico cuando algo requiere atención.</li>
+</ul>
+<h2 id="s3">3. Prerrequisitos</h2>
+<p>Para utilizar VigIA usted necesita:</p>
+<ul>
+<li><strong>Un dispositivo con navegador web actualizado:</strong> computadora, tablet o celular. VigIA funciona en Google Chrome, Mozilla Firefox y Microsoft Edge. No es necesario instalar ningún programa.</li>
+<li><strong>Conexión a internet.</strong> Una conexión móvil 4G es suficiente.</li>
+<li><strong>Una cuenta en VigIA.</strong> Las cuentas se crean únicamente por invitación: el administrador de la plataforma invita al productor, y el productor invita a su veterinario y a sus camperos. La invitación llega por correo electrónico.</li>
+<li><strong>Una dirección de correo electrónico</strong> para recibir la invitación y los avisos de alertas. Si usa una cuenta de Google, puede ingresar con ella.</li>
+<li><strong>Caravanas VigIA colocadas en los animales.</strong> El administrador de la plataforma da de alta las caravanas de cada establecimiento. Sin caravana vinculada, el animal figura en el rodeo pero no genera datos ni alertas automáticas.</li>
+</ul>
+<h2 id="s4">4. Desarrollo del manual de usuario</h2>
+<p>En este manual los textos que aparecen en la pantalla (botones, menús, títulos y campos) se escriben entre comillas, tal como los muestra VigIA. Por ejemplo: presione &quot;Guardar&quot;.</p>
+<h3 id="s4.1">4.1. Inicio de sesión</h3>
+<h4 id="s4.1.1">4.1.1. Ingresar con email y contraseña</h4>
+<p><strong>Para qué sirve:</strong> acceder a VigIA con su cuenta.</p>
+<p><strong>Quién puede hacerlo:</strong> todos los usuarios registrados.</p>
+<ol>
+<li>Abra el navegador e ingrese a la dirección de VigIA.</li>
+<li>En la pantalla &quot;Iniciá sesión en VigIA&quot;, escriba su correo en el campo &quot;Email&quot;.</li>
+<li>Escriba su contraseña en el campo &quot;Contraseña&quot;. Puede presionar el ícono del ojo para ver lo que escribió.</li>
+<li>Presione &quot;Iniciar Sesión&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Email&quot;</td>
+<td>Correo con el que se registró en VigIA.</td>
+<td>Sí</td>
+<td>Un correo con formato válido (por ejemplo, <a href="mailto:nombre@dominio.com">nombre@dominio.com</a>).</td>
+</tr>
+<tr>
+<td>&quot;Contraseña&quot;</td>
+<td>Su contraseña de VigIA.</td>
+<td>Sí</td>
+<td>Cualquier texto.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> VigIA abre la página principal que corresponde a su rol (ver <a href="#s4.2">4.2</a>).</p>
+<p><strong>Errores posibles y cómo resolverlos:</strong></p>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué significa</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Ingresá un email válido&quot; / &quot;La contraseña es requerida&quot;</td>
+<td>Falta un dato o el correo está mal escrito.</td>
+<td>Complete los dos campos y revise el correo.</td>
+</tr>
+<tr>
+<td>&quot;Credenciales incorrectas. Verificá tu email y contraseña.&quot;</td>
+<td>El correo o la contraseña no coinciden.</td>
+<td>Vuelva a escribirlos con cuidado.</td>
+</tr>
+<tr>
+<td>&quot;Tu cuenta fue bloqueada por múltiples intentos fallidos. Revisá tu correo o contactá al administrador.&quot;</td>
+<td>Se ingresó una contraseña incorrecta 5 veces seguidas.</td>
+<td>Espere 30 minutos e intente de nuevo, o contacte al administrador.</td>
+</tr>
+<tr>
+<td>&quot;La cuenta no está activa. Contactá al administrador.&quot;</td>
+<td>El administrador desactivó su usuario.</td>
+<td>Contacte al administrador de la plataforma.</td>
+</tr>
+<tr>
+<td>&quot;No se pudo conectar al servidor.&quot;</td>
+<td>No hay conexión con VigIA.</td>
+<td>Revise su conexión a internet e intente más tarde.</td>
+</tr>
+</tbody></table></div>
+<h4 id="s4.1.2">4.1.2. Ingresar con Google</h4>
+<p><strong>Para qué sirve:</strong> acceder con su cuenta de Google, sin recordar una contraseña aparte.</p>
+<p><strong>Quién puede hacerlo:</strong> cualquier usuario que ya tenga cuenta en VigIA con ese correo, o que tenga una invitación pendiente a ese correo.</p>
+<ol>
+<li>En la pantalla de inicio de sesión, presione &quot;Iniciar sesión con Google&quot;.</li>
+<li>Elija su cuenta de Google y autorice el acceso.</li>
+<li>VigIA muestra &quot;Iniciando sesión con SSO...&quot; y luego abre su página principal.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> ingresa a VigIA. Si es la primera vez y tenía una invitación, la cuenta se crea con el nombre y apellido de Google y con el rol de la invitación.</p>
+<p><strong>Errores posibles:</strong></p>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué significa</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;No se puede registrar mediante SSO sin una invitación previa.&quot;</td>
+<td>Su correo de Google no tiene cuenta en VigIA ni una invitación vigente.</td>
+<td>Pida una invitación al productor o al administrador.</td>
+</tr>
+<tr>
+<td>&quot;La cuenta no está activa.&quot;</td>
+<td>El administrador desactivó su usuario.</td>
+<td>Contacte al administrador de la plataforma.</td>
+</tr>
+<tr>
+<td>&quot;Hubo un problema al iniciar sesión con Google. Intentá de nuevo.&quot;</td>
+<td>La autenticación con Google no se completó.</td>
+<td>Vuelva a intentarlo.</td>
+</tr>
+</tbody></table></div>
+<h4 id="s4.1.3">4.1.3. Registrarse a partir de una invitación</h4>
+<p><strong>Para qué sirve:</strong> crear su cuenta en VigIA la primera vez.</p>
+<p><strong>Quién puede hacerlo:</strong> la persona que recibió la invitación por correo electrónico.</p>
+<ol>
+<li><p>Abra el correo &quot;Invitación a unirse como … en VigIA&quot; que recibió.</p>
+</li>
+<li><p>Presione el botón &quot;Aceptar invitación&quot; del correo.</p>
+</li>
+<li><p>Se abre la pantalla &quot;Te han invitado a unirte a&quot; con el nombre del establecimiento. Los campos &quot;Correo&quot; y &quot;Rol&quot; ya vienen completos y no se pueden modificar.</p>
+</li>
+<li><p>Elija una de las dos opciones:</p>
+<ul>
+<li>Presione &quot;Registrarse con Google&quot; para usar su cuenta de Google, o</li>
+<li>complete &quot;Nombre&quot;, &quot;Apellido&quot; y &quot;Contraseña&quot; y presione &quot;Registrarme y Aceptar&quot;.</li>
+</ul>
+</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Correo&quot;</td>
+<td>Correo al que se envió la invitación.</td>
+<td>—</td>
+<td>No se modifica.</td>
+</tr>
+<tr>
+<td>&quot;Rol&quot;</td>
+<td>Rol que tendrá en el establecimiento.</td>
+<td>—</td>
+<td>No se modifica.</td>
+</tr>
+<tr>
+<td>&quot;Nombre&quot;</td>
+<td>Su nombre.</td>
+<td>Sí</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Apellido&quot;</td>
+<td>Su apellido.</td>
+<td>Sí</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Contraseña&quot;</td>
+<td>La contraseña con la que ingresará.</td>
+<td>Sí</td>
+<td>Entre 8 y 32 caracteres, con al menos una mayúscula, una minúscula y un número o símbolo.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> la cuenta queda creada, asociada al establecimiento con el rol de la invitación, y VigIA abre su página principal.</p>
+<p><strong>Errores posibles y cómo resolverlos:</strong></p>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;El nombre es requerido&quot; / &quot;El apellido es requerido&quot;</td>
+<td>Complete el campo.</td>
+</tr>
+<tr>
+<td>&quot;Debe tener al menos 8 caracteres&quot;, &quot;No puede tener más de 32 caracteres&quot;, &quot;Debe contener al menos una mayúscula&quot;, &quot;Debe contener al menos una minúscula&quot;, &quot;Debe contener al menos un número o símbolo&quot;</td>
+<td>Elija una contraseña que cumpla la regla indicada.</td>
+</tr>
+<tr>
+<td>&quot;Algo salió mal&quot; con &quot;El enlace de invitación es inválido o ha expirado.&quot; o &quot;La invitación ha expirado&quot;</td>
+<td>La invitación vence a los 7 días o ya fue usada. Pida una nueva a quien lo invitó.</td>
+</tr>
+<tr>
+<td>&quot;No se proporcionó ningún token de invitación.&quot;</td>
+<td>El enlace está incompleto. Abra el enlace desde el correo, sin modificarlo.</td>
+</tr>
+<tr>
+<td>&quot;Estás logueado como …, pero esta invitación fue enviada a …&quot;</td>
+<td>Tiene abierta la sesión de otro usuario. Presione &quot;Cerrar sesión&quot; y vuelva a abrir el enlace.</td>
+</tr>
+</tbody></table></div>
+<h4 id="s4.1.4">4.1.4. Aceptar o rechazar invitaciones a otros establecimientos</h4>
+<p><strong>Para qué sirve:</strong> sumarse a otro establecimiento sin crear una cuenta nueva.</p>
+<p><strong>Quién puede hacerlo:</strong> veterinarios y camperos que ya tienen cuenta y reciben una invitación de otro productor.</p>
+<ol>
+<li>Cuando lo inviten, recibirá el correo &quot;Nueva invitación pendiente en VigIA&quot;.</li>
+<li>Ingrese a VigIA y presione &quot;Invitaciones&quot; en la barra superior.</li>
+<li>En &quot;Mis Invitaciones Pendientes&quot; verá cada invitación con el establecimiento, el &quot;Rol sugerido&quot;, &quot;Enviado por&quot;, la &quot;Fecha de envío&quot; y la fecha en que &quot;Vence el&quot;.</li>
+<li>Presione &quot;Aceptar Invitación&quot; para sumarse, o &quot;Rechazar&quot; para no aceptarla. Si rechaza, confirme con &quot;Sí, rechazar&quot;.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> al aceptar, el establecimiento aparece en el selector de la barra superior (ver <a href="#s4.2.1">4.2.1</a>).</p>
+<p>También puede aceptar la invitación desde el enlace del correo: si tiene la sesión iniciada con el mismo correo, VigIA muestra &quot;Ya iniciaste sesión como …&quot; con los botones &quot;Aceptar Invitación&quot; y &quot;Rechazar o Ignorar&quot;.</p>
+<p><strong>Errores posibles:</strong> &quot;Error al aceptar invitación.&quot; o &quot;Error al procesar tu invitación. Quizás ya fue usada o está expirada.&quot;: la invitación venció o ya fue usada. Pida una nueva.</p>
+<h4 id="s4.1.5">4.1.5. Cerrar sesión</h4>
+<ol>
+<li>Presione &quot;Salir&quot; en el extremo derecho de la barra superior. En el celular, abra el menú (ícono de tres líneas) y presione &quot;Cerrar sesión&quot;.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> VigIA vuelve a la pantalla de inicio de sesión.</p>
+<p>Por seguridad, VigIA cierra la sesión sola si usted no usa la aplicación durante 60 minutos.</p>
+<h4 id="s4.1.6">4.1.6. Mi Perfil</h4>
+<p><strong>Para qué sirve:</strong> consultar sus datos, corregir su nombre y apellido y cambiar su contraseña.</p>
+<p><strong>Quién puede hacerlo:</strong> todos los usuarios.</p>
+<p><strong>Modificación de datos personales</strong></p>
+<ol>
+<li>Presione &quot;Mi Perfil&quot; en la barra superior.</li>
+<li>En &quot;Datos Personales&quot;, corrija &quot;Nombre&quot; y &quot;Apellido&quot;.</li>
+<li>Presione &quot;Guardar Cambios&quot;.</li>
+</ol>
+<p><strong>Modificación de la contraseña</strong></p>
+<ol>
+<li>En &quot;Seguridad&quot;, complete &quot;Contraseña Actual&quot;, &quot;Nueva Contraseña&quot; y &quot;Confirmar Nueva Contraseña&quot;.</li>
+<li>Presione &quot;Actualizar Contraseña&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Correo Electrónico&quot;</td>
+<td>Correo de su cuenta.</td>
+<td>—</td>
+<td>No se modifica.</td>
+</tr>
+<tr>
+<td>&quot;Nombre&quot; / &quot;Apellido&quot;</td>
+<td>Sus datos personales.</td>
+<td>Sí</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Rol en VigIA&quot;</td>
+<td>Su rol.</td>
+<td>—</td>
+<td>No se modifica.</td>
+</tr>
+<tr>
+<td>&quot;Contraseña Actual&quot;</td>
+<td>La contraseña que usa hoy.</td>
+<td>Sí</td>
+<td>La contraseña vigente.</td>
+</tr>
+<tr>
+<td>&quot;Nueva Contraseña&quot;</td>
+<td>La contraseña nueva.</td>
+<td>Sí</td>
+<td>Mínimo 8 caracteres (máximo 32), con mayúscula, minúscula y un número o símbolo.</td>
+</tr>
+<tr>
+<td>&quot;Confirmar Nueva Contraseña&quot;</td>
+<td>Repetición de la nueva.</td>
+<td>Sí</td>
+<td>Igual a &quot;Nueva Contraseña&quot;.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Perfil actualizado correctamente.&quot; o &quot;Contraseña cambiada exitosamente.&quot;.</p>
+<p><strong>Errores posibles:</strong> &quot;Las contraseñas no coinciden.&quot; (escriba la misma contraseña en los dos campos); si la contraseña actual es incorrecta, VigIA muestra el error y no hace el cambio.</p>
+<p>Si usted ingresa con Google, la sección &quot;Seguridad&quot; muestra &quot;Inicio de sesión con Google&quot;: su contraseña se administra desde su cuenta de Google.</p>
+<h3 id="s4.2">4.2. Página principal</h3>
+<h4 id="s4.2.1">4.2.1. Elementos comunes</h4>
+<p>Todas las pantallas tienen una barra superior con:</p>
+<ul>
+<li><strong>Selector de establecimiento</strong> (a la izquierda): si usted trabaja en más de un establecimiento, elija aquí con cuál trabajar. Todo lo que ve (animales, alertas, mapa, Dashboard, empleados) corresponde al establecimiento elegido. VigIA recuerda la elección al recargar la página. Solo se ofrecen los establecimientos activos.</li>
+<li><strong>Engranaje</strong> (al lado del selector, solo productor y veterinario): abre la configuración del establecimiento elegido (ver <a href="#s4.3">4.3</a>).</li>
+<li><strong>Menú de secciones</strong>, que depende del rol.</li>
+<li><strong>&quot;Mi Perfil&quot;</strong> y <strong>&quot;Salir&quot;</strong> (a la derecha).</li>
+</ul>
+<p>En el celular, las secciones se abren desde el ícono de tres líneas (&quot;Abrir menú&quot;).</p>
+<h4 id="s4.2.2">4.2.2. Productor</h4>
+<p>Al ingresar, el productor ve el <strong>Dashboard</strong> en la pestaña &quot;Hoy&quot;, con lo que requiere atención hoy (ver <a href="#s4.12">4.12</a>).</p>
+<p>Menú: &quot;Inicio&quot; (el Dashboard), &quot;Establecimientos&quot;, &quot;Animales&quot;, &quot;Apareamientos&quot;, &quot;Mapa&quot;, &quot;Alertas&quot; y &quot;Calendario&quot;. Los empleados y las invitaciones se gestionan dentro de cada establecimiento.</p>
+<h4 id="s4.2.3">4.2.3. Veterinario</h4>
+<p>El veterinario también ingresa al Dashboard. Su menú es: &quot;Inicio&quot;, &quot;Animales&quot;, &quot;Apareamientos&quot;, &quot;Diagnósticos&quot;, &quot;Mapa&quot;, &quot;Alertas&quot;, &quot;Calendario&quot; e &quot;Invitaciones&quot;.</p>
+<h4 id="s4.2.4">4.2.4. Campero</h4>
+<p>El campero ingresa al Dashboard. Su menú es: &quot;Inicio&quot;, &quot;Animales&quot;, &quot;Apareamientos&quot;, &quot;Mapa&quot;, &quot;Alertas&quot;, &quot;Calendario&quot; e &quot;Invitaciones&quot;.</p>
+<h4 id="s4.2.5">4.2.5. Administrador</h4>
+<p>El administrador de la plataforma no trabaja dentro de un establecimiento: los administra a todos. Al ingresar ve la pantalla &quot;Establecimientos&quot;. Su menú es: &quot;Establecimientos&quot;, &quot;Caravanas&quot; y &quot;Usuarios&quot;. Las invitaciones se gestionan dentro de cada establecimiento.</p>
+<h4 id="s4.2.6">4.2.6. Roles y permisos</h4>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Tarea</th>
+<th align="center">Administrador</th>
+<th align="center">Productor</th>
+<th align="center">Veterinario</th>
+<th align="center">Campero</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Crear, desactivar y activar establecimientos</td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Editar nombre y ubicación del establecimiento</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">(solo ve)</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Configurar anestro y aislamiento</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Invitar productores</td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Invitar veterinarios y camperos; quitar empleados</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Activar y desactivar usuarios</td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Registrar, dar de baja y reactivar caravanas</td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Crear rodeos/lotes</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Dar de alta, editar y dar de baja animales; cargas masivas</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Vincular, desvincular y asignar caravanas a animales</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center">✔</td>
+</tr>
+<tr>
+<td>Ver animales, fichas, mapa, alertas y Dashboard</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+</tr>
+<tr>
+<td>Registrar peso</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+</tr>
+<tr>
+<td>Registrar estado reproductivo</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Registrar estado de salud</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Registrar intervenciones desde la ficha del animal</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Confirmar o descartar alertas de celo, perímetro, aislamiento y anestro</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+</tr>
+<tr>
+<td>Confirmar o descartar alertas sanitarias</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Registrar la intervención al confirmar un celo</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+</tr>
+<tr>
+<td>Registrar diagnósticos y ver la sección &quot;Diagnósticos&quot;</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+<tr>
+<td>Crear, editar, activar y eliminar perímetros</td>
+<td align="center"></td>
+<td align="center">✔</td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+</tbody></table></div>
+<h3 id="s4.3">4.3. Configuración general: configuración del establecimiento</h3>
+<p><strong>Para qué sirve:</strong> definir los datos del establecimiento y los umbrales con los que VigIA genera las alertas de anestro y de aislamiento.</p>
+<p><strong>Quién puede hacerlo:</strong> el productor (todas las secciones); el veterinario (solo &quot;Anestro&quot; y &quot;Aislamiento&quot;); el administrador (solo &quot;General&quot; y &quot;Ubicación&quot;).</p>
+<h4 id="s4.3.1">4.3.1. Visualización</h4>
+<ol>
+<li>Presione el engranaje de la barra superior. El administrador y el productor también pueden entrar desde &quot;Establecimientos&quot; → menú ⋮ de la tarjeta → &quot;Configuración&quot;.</li>
+<li>Se abre &quot;Configuración del establecimiento&quot;. A la izquierda, en &quot;SECCIONES&quot;, puede saltar a &quot;General&quot;, &quot;Ubicación&quot;, &quot;Anestro&quot; o &quot;Aislamiento&quot;.</li>
+</ol>
+<h4 id="s4.3.2">4.3.2. Modificación de los datos generales y la ubicación</h4>
+<ol>
+<li>En &quot;Datos generales&quot;, corrija el &quot;Nombre&quot;.</li>
+<li>En &quot;Ubicación&quot;, escriba &quot;Latitud&quot; y &quot;Longitud&quot;, o haga clic sobre el mapa para elegir el punto (&quot;Hacé click en el mapa para elegir la ubicación&quot;).</li>
+<li>Presione &quot;Guardar Cambios&quot;. El pie de página indica qué secciones tienen &quot;Cambios sin guardar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Nombre&quot;</td>
+<td>Nombre del establecimiento.</td>
+<td>Sí</td>
+<td>Entre 3 y 80 caracteres.</td>
+</tr>
+<tr>
+<td>&quot;Latitud&quot;</td>
+<td>Coordenada del casco.</td>
+<td>Sí</td>
+<td>Número entre -90 y 90.</td>
+</tr>
+<tr>
+<td>&quot;Longitud&quot;</td>
+<td>Coordenada del casco.</td>
+<td>Sí</td>
+<td>Número entre -180 y 180.</td>
+</tr>
+</tbody></table></div>
+<h4 id="s4.3.3">4.3.3. Modificación del umbral de anestro</h4>
+<ol>
+<li>En &quot;Días sin ciclo&quot;, ingrese la &quot;Cantidad de días&quot; sin actividad de ciclo reproductivo a partir de la cual VigIA genera una alerta de anestro.</li>
+<li>En &quot;Prioridad de la alerta&quot;, elija el &quot;Nivel de prioridad&quot;: &quot;Baja&quot;, &quot;Media&quot; o &quot;Alta&quot;.</li>
+<li>Presione &quot;Guardar Cambios&quot;.</li>
+</ol>
+<h4 id="s4.3.4">4.3.4. Modificación del umbral de aislamiento</h4>
+<ol>
+<li>En &quot;Umbral de aislamiento&quot;, ingrese la &quot;Distancia mínima al rodeo&quot; en metros. Un animal que permanece a esa distancia del resto del rodeo se considera aislado.</li>
+<li>Para volver al valor por defecto, presione &quot;Restablecer a 100 m&quot;.</li>
+<li>Presione &quot;Guardar Cambios&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Cantidad de días&quot;</td>
+<td>Días sin celo, inseminación ni parto antes de alertar anestro.</td>
+<td>Sí</td>
+<td>Número entero entre 1 y 365. Por defecto, 45.</td>
+</tr>
+<tr>
+<td>&quot;Nivel de prioridad&quot;</td>
+<td>Severidad de la alerta de anestro.</td>
+<td>Sí</td>
+<td>&quot;Baja&quot;, &quot;Media&quot; o &quot;Alta&quot;.</td>
+</tr>
+<tr>
+<td>&quot;Distancia mínima al rodeo&quot;</td>
+<td>Distancia para considerar aislado a un animal.</td>
+<td>Sí</td>
+<td>Número entero entre 10 y 1000 metros. Por defecto, 100.</td>
+</tr>
+</tbody></table></div>
+<p>Un valor de distancia menor detecta antes, pero puede generar más falsas alarmas.</p>
+<p><strong>Errores posibles:</strong> &quot;No tenés permiso para editar la configuración de este establecimiento.&quot; (su rol no puede modificar esa sección); los mensajes de validación de la tabla, por ejemplo &quot;Debe ser al menos 1 día&quot; o &quot;No puede superar los 1000 metros&quot;.</p>
+<h3 id="s4.4">4.4. Establecimientos</h3>
+<h4 id="s4.4.1">4.4.1. Alta de un establecimiento</h4>
+<p><strong>Quién puede hacerlo:</strong> el administrador.</p>
+<ol>
+<li>En &quot;Establecimientos&quot;, presione &quot;Nuevo&quot;.</li>
+<li>Complete &quot;Nombre&quot;, &quot;Latitud&quot; y &quot;Longitud&quot;.</li>
+<li>Presione &quot;Confirmar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Nombre&quot;</td>
+<td>Nombre del establecimiento.</td>
+<td>Sí</td>
+<td>Al menos 3 caracteres (&quot;El nombre es obligatorio&quot;, &quot;Debe tener al menos 3 caracteres&quot;).</td>
+</tr>
+<tr>
+<td>&quot;Latitud&quot;</td>
+<td>Coordenada del casco (ejemplo: -34.6037).</td>
+<td>Sí</td>
+<td>Número entre -90 y 90.</td>
+</tr>
+<tr>
+<td>&quot;Longitud&quot;</td>
+<td>Coordenada del casco (ejemplo: -58.3816).</td>
+<td>Sí</td>
+<td>Número entre -180 y 180.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> el establecimiento aparece en el listado como activo. El siguiente paso es invitar a su productor (ver <a href="#s4.5.1">4.5.1</a>).</p>
+<h4 id="s4.4.2">4.4.2. Visualización de detalles</h4>
+<p><strong>Quién puede hacerlo:</strong> el administrador y el productor (el productor ve solo los suyos).</p>
+<ol>
+<li>En &quot;Establecimientos&quot;, busque por nombre o número en &quot;Buscar por nombre o #id...&quot;.</li>
+<li>Presione &quot;Ver detalle&quot; (administrador) o el menú ⋮ → &quot;Ver detalle&quot; (productor).</li>
+<li>El detalle muestra la ubicación en el mapa, el botón &quot;Configuración&quot; y la lista de &quot;Lotes&quot; con su estado y fecha de alta.</li>
+</ol>
+<p>Desde este detalle el productor puede crear un lote: escriba el nombre en &quot;Nombre del nuevo lote&quot; y presione &quot;+ Nuevo Lote&quot; (ver también 4.7.2).</p>
+<h4 id="s4.4.3">4.4.3. Modificación</h4>
+<p>La modificación del nombre y la ubicación se hace desde la configuración del establecimiento (ver <a href="#s4.3.2">4.3.2</a>).</p>
+<h4 id="s4.4.4">4.4.4. Baja (desactivación) y reactivación</h4>
+<p><strong>Quién puede hacerlo:</strong> el administrador.</p>
+<ol>
+<li>En la tarjeta del establecimiento, presione &quot;Desactivar&quot;.</li>
+<li>Confirme con &quot;Desactivar&quot; en el mensaje &quot;¿Desactivar …?&quot;.</li>
+<li>Durante unos segundos aparece la opción &quot;Deshacer&quot; por si se equivocó.</li>
+<li>Para volver a habilitarlo, presione &quot;Activar&quot; en la tarjeta.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> un establecimiento desactivado deja de estar disponible para sus usuarios, pero no se borra su historial.</p>
+<h3 id="s4.5">4.5. Usuarios e invitaciones</h3>
+<h4 id="s4.5.1">4.5.1. Alta de un productor (invitación)</h4>
+<p><strong>Quién puede hacerlo:</strong> el administrador.</p>
+<ol>
+<li>En &quot;Establecimientos&quot;, presione &quot;Invitaciones&quot; en la tarjeta del establecimiento. Se abre &quot;Productores Invitados&quot;.</li>
+<li>Presione &quot;Nuevo&quot;.</li>
+<li>Complete &quot;Email del Productor&quot;.</li>
+<li>Presione &quot;Invitar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Email del Productor&quot;</td>
+<td>Correo de la persona a invitar.</td>
+<td>Sí</td>
+<td>Correo válido (&quot;Debe ser un email válido&quot;).</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Invitación enviada correctamente a …&quot;. El productor recibe un correo con un enlace válido por 7 días. Si el correo ya pertenece a un productor registrado, VigIA lo asocia directamente: &quot;El usuario ya estaba registrado y fue asociado al establecimiento. Se le envió un email de notificación.&quot;.</p>
+<h4 id="s4.5.2">4.5.2. Alta de un empleado (invitación)</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En &quot;Establecimientos&quot;, presione &quot;Empleados&quot; en la tarjeta del establecimiento y elija la pestaña &quot;Invitaciones&quot;. Se abre &quot;Personal Invitado&quot;.</li>
+<li>Presione &quot;Nuevo&quot;.</li>
+<li>Complete &quot;Email del Empleado&quot; y elija el &quot;Rol&quot;: &quot;Veterinario&quot; o &quot;Campero&quot;.</li>
+<li>Presione &quot;Generar Invitación&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Email del Empleado&quot;</td>
+<td>Correo de la persona a invitar.</td>
+<td>Sí</td>
+<td>Correo válido (&quot;Debe ser un email válido&quot;).</td>
+</tr>
+<tr>
+<td>&quot;Rol&quot;</td>
+<td>Función que tendrá en el establecimiento.</td>
+<td>Sí</td>
+<td>&quot;Veterinario&quot; o &quot;Campero&quot; (&quot;Debe ser un rol válido&quot;).</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Invitación enviada correctamente a …&quot; y la invitación aparece en la lista como &quot;PENDIENTE&quot;.</p>
+<p><strong>Errores posibles:</strong> si ya existe una invitación pendiente y vigente para ese correo y establecimiento, VigIA no permite crear otra y muestra el motivo.</p>
+<h4 id="s4.5.3">4.5.3. Visualización y baja de invitaciones</h4>
+<ol>
+<li>En &quot;Productores Invitados&quot; (administrador) o &quot;Personal Invitado&quot; (productor), busque por correo en &quot;Buscar por email...&quot; y filtre por estado: &quot;PENDIENTE&quot;, &quot;USADA&quot; o &quot;EXPIRADA&quot;.</li>
+<li>Para eliminar una invitación pendiente, presione el ícono de papelera (&quot;Eliminar invitación&quot;) y confirme con &quot;Eliminar&quot;. Esta acción no se puede deshacer.</li>
+</ol>
+<h4 id="s4.5.4">4.5.4. Empleados: visualización y baja</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En &quot;Establecimientos&quot;, presione &quot;Empleados&quot; en la tarjeta del establecimiento. Verá nombre, email y rol de cada persona. Su propio usuario se marca con &quot;Vos&quot;.</li>
+<li>Use &quot;Buscar por nombre o email...&quot; y el filtro de roles para encontrar a alguien.</li>
+<li>Para quitar a un veterinario o campero del establecimiento, presione &quot;Quitar&quot; y confirme con &quot;Sí, quitar&quot;.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> la persona pierde el acceso a ese establecimiento, pero conserva su cuenta y se mantienen sus registros. Los productores no se pueden quitar desde aquí: los gestiona el administrador.</p>
+<h4 id="s4.5.5">4.5.5. Usuarios de la plataforma: activación y desactivación</h4>
+<p><strong>Quién puede hacerlo:</strong> el administrador.</p>
+<ol>
+<li>Presione &quot;Usuarios&quot;. Puede buscar por nombre o email y filtrar por rol.</li>
+<li>Presione &quot;Desactivar&quot; para bloquear el acceso de un usuario, o &quot;Activar&quot; para habilitarlo de nuevo.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> un usuario desactivado no puede iniciar sesión (&quot;La cuenta no está activa&quot;); su historial se conserva.</p>
+<h3 id="s4.6">4.6. Caravanas</h3>
+<p><strong>Quién puede hacerlo:</strong> el administrador.</p>
+<h4 id="s4.6.1">4.6.1. Alta de una caravana</h4>
+<ol>
+<li>Presione &quot;Caravanas&quot; y luego &quot;Nueva caravana&quot;.</li>
+<li>Complete los datos y presione &quot;Guardar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Dev EUI*&quot;</td>
+<td>Identificador electrónico único que viene impreso en la caravana.</td>
+<td>Sí</td>
+<td>Texto único (ejemplo: 0004A30B00C1F5E2).</td>
+</tr>
+<tr>
+<td>&quot;Código&quot;</td>
+<td>Número visible de la caravana.</td>
+<td>No</td>
+<td>Texto único (ejemplo: CAR-0145).</td>
+</tr>
+<tr>
+<td>&quot;Alias&quot;</td>
+<td>Nombre corto para reconocerla.</td>
+<td>No</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Establecimiento*&quot;</td>
+<td>Establecimiento al que se entrega.</td>
+<td>Sí</td>
+<td>Un establecimiento activo.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Caravana registrada exitosamente.&quot; La caravana queda &quot;LIBRE&quot;, lista para vincular a un animal.</p>
+<p><strong>Errores posibles:</strong> &quot;El Dev EUI es obligatorio.&quot;; &quot;Ya existe una caravana con este codigo&quot;.</p>
+<h4 id="s4.6.2">4.6.2. Visualización</h4>
+<p>El listado muestra &quot;Código&quot;, &quot;Alias&quot;, &quot;Establecimiento&quot;, &quot;Estado&quot; (&quot;LIBRE&quot;, &quot;ASIGNADA&quot; o &quot;BAJA&quot;), &quot;Batería&quot;, &quot;Última señal&quot; y &quot;Animal vinculado&quot;. Puede buscar por código y filtrar por estado y por establecimiento.</p>
+<h4 id="s4.6.3">4.6.3. Baja y reactivación</h4>
+<ol>
+<li>Presione &quot;Dar de baja&quot; en la fila de la caravana y confirme con &quot;Dar de baja&quot;. Si estaba vinculada a un animal, se desvincula.</li>
+<li>Para reactivarla, presione &quot;Reactivar&quot; y confirme. La caravana vuelve a &quot;LIBRE&quot;. El animal que tenía antes no se restaura: vuelva a vincularla desde &quot;Animales&quot;.</li>
+</ol>
+<h3 id="s4.7">4.7. Rodeo y animales</h3>
+<h4 id="s4.7.1">4.7.1. Visualización del listado de animales</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<ol>
+<li>Presione &quot;Animales&quot;.</li>
+<li>Elija la vista:<ul>
+<li>&quot;General&quot;: identificador, nombre, caravana (con batería y última señal), rodeo, estado, salud y estado reproductivo.</li>
+<li>&quot;Celo&quot;: estado reproductivo y fechas de último parto y de última inseminación.</li>
+<li>&quot;Salud&quot;: solo los animales &quot;En observación&quot; o &quot;Enfermo&quot;.</li>
+</ul>
+</li>
+<li>Escriba en &quot;Buscar por identificador, nombre o lote...&quot; para filtrar.</li>
+<li>Haga clic en el título de una columna para ordenar.</li>
+<li>En &quot;Acciones&quot;: &quot;Ver&quot; abre la ficha del animal; &quot;Alerta&quot; (si el animal tiene una alerta activa) abre su detalle.</li>
+</ol>
+<p>El botón ⋮ (&quot;Más acciones&quot;) agrupa las acciones de creación, importación y caravanas.</p>
+<h4 id="s4.7.2">4.7.2. Alta de un rodeo/lote</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En &quot;Animales&quot;, presione ⋮ → &quot;Rodeo&quot;.</li>
+<li>Escriba el &quot;Nombre*&quot; y presione &quot;Guardar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Nombre*&quot;</td>
+<td>Nombre del rodeo o lote (por ejemplo, &quot;Vaquillonas&quot;).</td>
+<td>Sí</td>
+<td>Texto.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> el lote queda activo y disponible para asignar animales, perímetros y filtros.</p>
+<h4 id="s4.7.3">4.7.3. Alta manual de un animal</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En &quot;Animales&quot;, presione &quot;+ Animal&quot;.</li>
+<li>Complete el formulario &quot;Nuevo Animal&quot;.</li>
+<li>Presione &quot;Guardar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Identificador*&quot;</td>
+<td>Número de caravana oficial o número interno del animal.</td>
+<td>Sí</td>
+<td>Texto, único dentro del establecimiento.</td>
+</tr>
+<tr>
+<td>&quot;Nombre&quot;</td>
+<td>Nombre o alias del animal.</td>
+<td>No</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Fecha de Nacimiento*&quot;</td>
+<td>Fecha de nacimiento.</td>
+<td>Sí</td>
+<td>Una fecha que no sea futura.</td>
+</tr>
+<tr>
+<td>&quot;Raza&quot;</td>
+<td>Raza del animal.</td>
+<td>No</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Lote*&quot;</td>
+<td>Rodeo o lote al que pertenece.</td>
+<td>Sí</td>
+<td>Un lote activo del establecimiento.</td>
+</tr>
+<tr>
+<td>&quot;Peso inicial (kg)&quot;</td>
+<td>Peso al momento del alta. Queda como primera pesada del historial.</td>
+<td>No</td>
+<td>Número mayor o igual a 0, con un decimal.</td>
+</tr>
+<tr>
+<td>&quot;Caravana&quot;</td>
+<td>Caravana electrónica a vincular.</td>
+<td>No</td>
+<td>Una caravana libre del establecimiento, o &quot;Sin caravana (vincular después)&quot;.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Animal registrado exitosamente.&quot; y el animal aparece en el listado. Si le vinculó una caravana, comienza su período de calibración de 7 días (ver Anexo A).</p>
+<p><strong>Errores posibles y cómo resolverlos:</strong></p>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Ingresá el identificador del animal.&quot; / &quot;Ingresá la fecha de nacimiento.&quot; / &quot;Seleccioná un lote.&quot;</td>
+<td>Complete el dato faltante.</td>
+</tr>
+<tr>
+<td>&quot;La fecha de nacimiento no puede ser futura.&quot;</td>
+<td>Corrija la fecha.</td>
+</tr>
+<tr>
+<td>Identificador ya registrado en el establecimiento</td>
+<td>Use otro identificador o busque el animal existente en el listado.</td>
+</tr>
+<tr>
+<td>&quot;El rodeo/lote no está activo.&quot;</td>
+<td>Elija otro lote o cree uno nuevo (ver <a href="#s4.7.2">4.7.2</a>).</td>
+</tr>
+</tbody></table></div>
+<h4 id="s4.7.4">4.7.4. Alta masiva de animales (CSV o Excel)</h4>
+<p><strong>Para qué sirve:</strong> dar de alta muchos animales de una vez a partir de una planilla.</p>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En &quot;Animales&quot;, presione ⋮ → &quot;Cargar animales&quot;.</li>
+<li>Descargue la plantilla con &quot;Descargar template CSV&quot; o &quot;Descargar template Excel&quot;.</li>
+<li>Complete la planilla, una fila por animal, respetando el orden de las columnas.</li>
+<li>En &quot;Archivo*&quot;, seleccione la planilla.</li>
+<li>Presione &quot;Subir Archivo&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Columna</th>
+<th>Qué es</th>
+<th>Obligatoria</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IdCaravana</td>
+<td>Identificador del animal.</td>
+<td>Sí</td>
+<td>Texto que no se repita en el archivo ni en el establecimiento.</td>
+</tr>
+<tr>
+<td>Alias</td>
+<td>Nombre del animal.</td>
+<td>No</td>
+<td>Texto que no se repita.</td>
+</tr>
+<tr>
+<td>FechaNacimiento</td>
+<td>Fecha de nacimiento.</td>
+<td>Sí</td>
+<td>Formato AAAA-MM-DD (por ejemplo, 2023-08-15), no futura.</td>
+</tr>
+<tr>
+<td>Raza</td>
+<td>Raza.</td>
+<td>No</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>RodeoLote</td>
+<td>Lote del animal.</td>
+<td>Sí</td>
+<td>Nombre de un lote existente y activo. La carga no crea lotes nuevos.</td>
+</tr>
+<tr>
+<td>Sensor</td>
+<td>Caravana a vincular.</td>
+<td>No</td>
+<td>DevEUI, código o alias de una caravana libre del establecimiento, sin repetir.</td>
+</tr>
+</tbody></table></div>
+<p>El archivo puede ser .csv, .xlsx o .xls, de hasta 5 MB. Las filas vacías se ignoran.</p>
+<p><strong>Resultado esperado:</strong> &quot;¡Carga procesada correctamente!&quot; con la cantidad de filas &quot;Procesados&quot;, &quot;Exitosos&quot; y &quot;Fallidos&quot;.</p>
+<p><strong>Si alguna fila tiene errores, no se guarda ningún animal.</strong> VigIA muestra &quot;Carga fallida. Se encontraron errores y no se guardó ningún registro.&quot; y el &quot;Detalle de errores:&quot; fila por fila. Corrija esas filas y vuelva a subir el archivo completo.</p>
+<p>Mensajes posibles por fila: &quot;El IdCaravana es obligatorio.&quot;, &quot;ID Caravana duplicado en el archivo: …&quot;, &quot;El ID Caravana … ya existe en el establecimiento.&quot;, &quot;Alias duplicado en el archivo: …&quot;, &quot;El Alias … ya existe en el establecimiento.&quot;, &quot;La fecha de nacimiento es obligatoria.&quot;, &quot;Formato de fecha inválido. Use YYYY-MM-DD.&quot;, &quot;La fecha de nacimiento no puede ser futura.&quot;, &quot;El rodeo/lote es obligatorio.&quot;, &quot;El rodeo/lote &#39;…&#39; no existe o no está activo en el establecimiento.&quot;, &quot;El sensor &#39;…&#39; no existe en el establecimiento.&quot;, &quot;El sensor &#39;…&#39; está dado de baja.&quot;, &quot;El sensor &#39;…&#39; ya está vinculado a otro animal.&quot;, &quot;El sensor &#39;…&#39; coincide con varias caravanas. Indicá su DevEUI.&quot;.</p>
+<p>Mensajes sobre el archivo completo: &quot;El archivo está vacío&quot;, &quot;El archivo excede el tamaño máximo permitido (5MB)&quot;, &quot;El archivo debe ser un Excel (.xlsx, .xls) o CSV (.csv)&quot;.</p>
+<h4 id="s4.7.5">4.7.5. Vinculación y desvinculación de caravanas</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor y el campero.</p>
+<p><strong>Vincular una caravana</strong></p>
+<ol>
+<li>En el listado, en la columna &quot;Caravana&quot; del animal que dice &quot;Sin vincular&quot;, presione &quot;Vincular&quot;.</li>
+<li>En &quot;Caravana disponible*&quot;, elija una caravana libre.</li>
+<li>Presione &quot;Vincular&quot;.</li>
+</ol>
+<p><strong>Desvincular una caravana</strong></p>
+<ol>
+<li>En la columna &quot;Caravana&quot;, presione la ✕ (&quot;Desvincular&quot;).</li>
+<li>Confirme con &quot;Sí, desvincular&quot;.</li>
+<li>Durante 5 segundos aparece &quot;Caravana desvinculada de …&quot; con la opción &quot;Deshacer&quot;.</li>
+</ol>
+<p><strong>Asignar caravanas automáticamente</strong></p>
+<ol>
+<li>Presione ⋮ → &quot;Asignar caravanas&quot;.</li>
+<li>En &quot;Rodeo / Lote&quot;, elija un lote o &quot;Todos los lotes&quot;. VigIA indica cuántos animales no tienen caravana y cuántas caravanas libres hay.</li>
+<li>Presione &quot;Asignar&quot;. Las caravanas libres se vinculan al azar a los animales sin caravana.</li>
+<li>En &quot;Caravanas asignadas&quot;, presione &quot;Descargar Excel&quot; para obtener la lista y colocar cada caravana en su animal.</li>
+</ol>
+<p><strong>Exportar sensores:</strong> ⋮ → &quot;Exportar sensores (N)&quot; descarga una planilla Excel con los animales con caravana que se ven en el listado.</p>
+<p><strong>Errores posibles:</strong> &quot;Seleccioná una caravana disponible.&quot;; &quot;No hay caravanas disponibles en este establecimiento.&quot; (pida al administrador que registre más caravanas); &quot;No se pudo deshacer la acción. La caravana ya podría estar vinculada a otro animal.&quot;.</p>
+<h4 id="s4.7.6">4.7.6. Visualización de detalles: ficha del animal</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<ol>
+<li>En el listado, presione &quot;Ver&quot; en el animal. También puede entrar desde el mapa (&quot;Ver ficha completa&quot;) o desde una alerta (&quot;Ver ficha del animal&quot;).</li>
+<li>La ficha tiene cuatro pestañas:<ul>
+<li><strong>&quot;Actividad&quot;</strong> (se abre por defecto): actividad motora de los últimos 7 días, &quot;Mapa de Calor — Posición&quot;, &quot;Evolución de Peso&quot;, &quot;Índice de cohesión&quot; y &quot;Alertas sanitarias&quot;.</li>
+<li><strong>&quot;Ficha&quot;</strong>: &quot;Información General&quot;, caravana vinculada (con batería y última señal) e &quot;Indicadores de Salud&quot;.</li>
+<li><strong>&quot;Reproducción&quot;</strong>: &quot;Línea de tiempo reproductiva&quot; e &quot;Historial Reproductivo&quot; (ver <a href="#s4.8">4.8</a>).</li>
+<li><strong>&quot;Historial clínico&quot;</strong>: alertas, diagnósticos, estados de salud e intervenciones (ver <a href="#s4.9">4.9</a>).</li>
+</ul>
+</li>
+</ol>
+<p>Si el animal está en calibración, la ficha muestra &quot;Período de calibración en proceso&quot; con los días que faltan (ver Anexo A).</p>
+<p><strong>Indicadores de Salud.</strong> Muestran tres indicadores con colores: &quot;Estado de movimiento&quot;, &quot;Estado reproductivo&quot; y &quot;Estado de salud&quot;. Verde significa &quot;Normal&quot;, amarillo &quot;Atención&quot;, rojo &quot;Alerta&quot; y gris &quot;Sin datos&quot;. Pase el puntero sobre cada indicador para leer qué significa.</p>
+<p><strong>Índice de cohesión.</strong> Indica cuán cerca del rodeo se mueve el animal. Puede elegir el período (&quot;24 h&quot;, &quot;7 d&quot;, &quot;30 d&quot;, &quot;90 d&quot; o &quot;Personalizado&quot;). El gráfico compara &quot;Este animal&quot; con el &quot;Promedio del rodeo&quot; y marca los umbrales &quot;cohesionado&quot; y &quot;alejado&quot;. Está &quot;Disponible al finalizar la calibración.&quot;.</p>
+<p><strong>Mapa de calor del animal.</strong> Muestra las zonas donde más tiempo estuvo el animal en el período elegido (por defecto, los últimos 7 días).</p>
+<h4 id="s4.7.7">4.7.7. Modificación de un animal</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En la ficha del animal, abra la pestaña &quot;Ficha&quot;.</li>
+<li>Presione &quot;Editar&quot;.</li>
+<li>Corrija los datos y presione &quot;Guardar&quot; (o &quot;Cancelar&quot; para descartar los cambios).</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Identificador Oficial*&quot;</td>
+<td>Identificador del animal.</td>
+<td>Sí</td>
+<td>Texto único en el establecimiento.</td>
+</tr>
+<tr>
+<td>&quot;Nombre/Alias&quot;</td>
+<td>Nombre del animal.</td>
+<td>No</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Fecha de Nacimiento*&quot;</td>
+<td>Fecha de nacimiento.</td>
+<td>Sí</td>
+<td>Fecha no futura.</td>
+</tr>
+<tr>
+<td>&quot;Raza&quot;</td>
+<td>Raza.</td>
+<td>No</td>
+<td>Texto.</td>
+</tr>
+<tr>
+<td>&quot;Rodeo/Lote*&quot;</td>
+<td>Lote del animal.</td>
+<td>Sí</td>
+<td>Un lote activo.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Errores posibles:</strong> los mismos del alta (ver <a href="#s4.7.3">4.7.3</a>), y &quot;No se puede editar un animal inactivo.&quot;.</p>
+<h4 id="s4.7.8">4.7.8. Baja de un animal</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En el listado, presione el ícono de papelera del animal.</li>
+<li>Confirme con &quot;Sí, dar de baja&quot;.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> el animal deja de mostrarse en el listado y en el mapa, su caravana queda libre y se conserva su historial.</p>
+<h4 id="s4.7.9">4.7.9. Registro de peso</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<ol>
+<li>En la ficha del animal, pestaña &quot;Actividad&quot;, vaya a &quot;Evolución de Peso&quot;.</li>
+<li>Presione &quot;Registrar Peso&quot;.</li>
+<li>Complete el formulario y presione &quot;Registrar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Fecha de pesaje*&quot;</td>
+<td>Día de la pesada.</td>
+<td>Sí</td>
+<td>Una fecha que no sea futura.</td>
+</tr>
+<tr>
+<td>&quot;Peso*&quot;</td>
+<td>Peso medido.</td>
+<td>Sí</td>
+<td>Número mayor que 0 (mínimo 0.1).</td>
+</tr>
+<tr>
+<td>Unidad</td>
+<td>Unidad del valor ingresado.</td>
+<td>Sí</td>
+<td>&quot;kg&quot; o &quot;lbs&quot;. VigIA guarda siempre en kilogramos.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;¡Peso registrado correctamente!&quot; El gráfico muestra la evolución con el &quot;Mínimo&quot;, el &quot;Máximo&quot; y el &quot;Promedio&quot;. Puede ver el gráfico en kg o en lbs.</p>
+<p><strong>Errores posibles:</strong> &quot;El peso debe ser un número positivo.&quot;; &quot;La fecha es obligatoria.&quot;; &quot;Error al registrar el peso. Verifique los datos ingresados.&quot;.</p>
+<h3 id="s4.8">4.8. Reproducción</h3>
+<h4 id="s4.8.1">4.8.1. Visualización del historial reproductivo</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero (el campero solo consulta).</p>
+<ol>
+<li>En la ficha del animal, abra la pestaña &quot;Reproducción&quot;.</li>
+<li>La &quot;Línea de tiempo reproductiva&quot; ubica en orden cronológico los estados, las alertas y las intervenciones. Puede filtrar el período (&quot;30 días&quot;, &quot;90 días&quot;, &quot;12 meses&quot;, &quot;Todo&quot;). Al hacer clic en un evento se abre su resumen, con el enlace &quot;Ver alerta #…&quot; cuando corresponde.</li>
+<li>El &quot;Historial Reproductivo&quot; lista cada registro con &quot;Estado&quot;, &quot;Último Parto&quot;, &quot;Última Inseminación&quot;, &quot;Origen&quot; (&quot;Automático&quot;, &quot;Manual&quot; o &quot;Carga masiva&quot;), &quot;Registrado por&quot; y &quot;Fecha Registro&quot;.</li>
+</ol>
+<h4 id="s4.8.2">4.8.2. Alta de un estado reproductivo</h4>
+<p><strong>Quién puede hacerlo:</strong> productor y veterinario.</p>
+<ol>
+<li>En la pestaña &quot;Reproducción&quot;, presione &quot;Registrar estado&quot;.</li>
+<li>Complete el formulario y presione &quot;Registrar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Estado Reproductivo*&quot;</td>
+<td>Situación actual del animal.</td>
+<td>Sí</td>
+<td>&quot;Vacía&quot;, &quot;Gestante&quot;, &quot;Celo&quot; o &quot;Anestro&quot;.</td>
+</tr>
+<tr>
+<td>&quot;Fecha Último Parto&quot;</td>
+<td>Fecha del último parto.</td>
+<td>No</td>
+<td>Fecha no futura, no anterior al último parto ya registrado.</td>
+</tr>
+<tr>
+<td>&quot;Fecha Última Inseminación&quot;</td>
+<td>Fecha de la última inseminación.</td>
+<td>No</td>
+<td>Fecha no futura. No puede ser posterior al último parto, salvo que el estado sea &quot;Gestante&quot;.</td>
+</tr>
+</tbody></table></div>
+<p>Los estados &quot;Posible celo&quot; e &quot;Inseminada&quot; no se cargan a mano: los registra VigIA cuando detecta un celo y cuando se registra una inseminación.</p>
+<p><strong>Resultado esperado:</strong> &quot;Estado registrado correctamente.&quot; Si registra &quot;Celo&quot;, VigIA genera además una alerta de celo con su ventana de inseminación (ver <a href="#s4.10.2">4.10.2</a>).</p>
+<p><strong>Errores posibles:</strong> &quot;La fecha de última inseminación no puede ser posterior al último parto sin un estado de gestación.&quot;; &quot;La fecha de último parto no puede ser anterior a la ya registrada (…).&quot;; &quot;La fecha de último parto no puede ser futura.&quot;; &quot;La fecha de última inseminación no puede ser futura.&quot;.</p>
+<h4 id="s4.8.3">4.8.3. Modificación del último estado</h4>
+<ol>
+<li>En el &quot;Historial Reproductivo&quot;, presione &quot;Editar&quot; en el primer registro de la lista (el más reciente).</li>
+<li>Corrija los datos y presione &quot;Actualizar&quot;.</li>
+</ol>
+<p>Solo se puede editar el registro más reciente, y no si corresponde a una inseminación.</p>
+<h4 id="s4.8.4">4.8.4. Alta masiva de estados reproductivos</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor.</p>
+<ol>
+<li>En &quot;Animales&quot;, presione ⋮ → &quot;Cargar estados&quot;.</li>
+<li>Descargue la plantilla (&quot;Descargar template CSV&quot; o &quot;Descargar template Excel&quot;), complétela, selecciónela en &quot;Archivo*&quot; y presione &quot;Subir Archivo&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Columna</th>
+<th>Qué es</th>
+<th>Obligatoria</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IdCaravana</td>
+<td>Identificador del animal.</td>
+<td>Una de las dos</td>
+<td>Identificador existente.</td>
+</tr>
+<tr>
+<td>Alias</td>
+<td>Nombre del animal.</td>
+<td>Una de las dos</td>
+<td>Alias existente.</td>
+</tr>
+<tr>
+<td>Estado</td>
+<td>Estado reproductivo.</td>
+<td>Sí</td>
+<td>VACIA, GESTANTE, CELO, ANESTRO, INSEMINADA o PARIDA.</td>
+</tr>
+<tr>
+<td>FechaUltimoParto</td>
+<td>Fecha del último parto.</td>
+<td>No</td>
+<td>Formato AAAA-MM-DD, no futura.</td>
+</tr>
+<tr>
+<td>FechaUltimaInseminacion</td>
+<td>Fecha de la última inseminación.</td>
+<td>No</td>
+<td>Formato AAAA-MM-DD, no futura.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Carga procesada&quot; con &quot;Procesados&quot;, &quot;Exitosos&quot; y &quot;Fallidos&quot;. Si alguna fila tiene errores, no se guarda ningún registro y se informan los &quot;Errores:&quot; fila por fila.</p>
+<h3 id="s4.9">4.9. Salud</h3>
+<h4 id="s4.9.1">4.9.1. Visualización del estado de salud</h4>
+<ul>
+<li><strong>Listado:</strong> la columna &quot;Salud&quot; de &quot;Animales&quot; y la vista &quot;Salud&quot; muestran los animales &quot;En observación&quot; o &quot;Enfermo&quot;.</li>
+<li><strong>Ficha:</strong> el indicador &quot;Estado de salud&quot; y el dato &quot;Estado de Salud&quot; de la pestaña &quot;Ficha&quot;.</li>
+<li><strong>Alertas sanitarias del animal:</strong> en la pestaña &quot;Actividad&quot;, la sección &quot;Alertas sanitarias&quot; lista los desvíos detectados con su severidad y estado. &quot;Ver detalle&quot; abre la alerta.</li>
+</ul>
+<h4 id="s4.9.2">4.9.2. Alta de un estado de salud</h4>
+<p><strong>Quién puede hacerlo:</strong> productor y veterinario.</p>
+<ol>
+<li>En la ficha del animal, abra &quot;Historial clínico&quot;.</li>
+<li>Presione &quot;Registrar estado de salud&quot;.</li>
+<li>Complete el formulario y presione &quot;Registrar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Fecha de revisión&quot;</td>
+<td>Día en que se revisó al animal.</td>
+<td>No</td>
+<td>Fecha no futura.</td>
+</tr>
+<tr>
+<td>&quot;Estado General*&quot;</td>
+<td>Estado del animal.</td>
+<td>Sí</td>
+<td>&quot;Sano&quot;, &quot;En observación&quot; o &quot;Enfermo&quot;.</td>
+</tr>
+<tr>
+<td>&quot;Diagnóstico / Notas&quot;</td>
+<td>Observaciones clínicas.</td>
+<td>No</td>
+<td>Texto de hasta 1000 caracteres.</td>
+</tr>
+<tr>
+<td>&quot;Tratamiento indicado&quot;</td>
+<td>Tratamiento indicado.</td>
+<td>No</td>
+<td>Texto de hasta 1000 caracteres.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Estado de salud registrado correctamente.&quot; El estado se ve en la ficha, en el listado y en el historial clínico.</p>
+<p><strong>Errores posibles:</strong> &quot;El estado general es obligatorio.&quot;.</p>
+<h4 id="s4.9.3">4.9.3. Alta de una intervención desde la ficha</h4>
+<p><strong>Quién puede hacerlo:</strong> el veterinario.</p>
+<ol>
+<li>En &quot;Historial clínico&quot;, presione &quot;Registrar intervención&quot;.</li>
+<li>Complete el formulario y presione &quot;Registrar&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Tipo*&quot;</td>
+<td>Clase de intervención.</td>
+<td>Sí</td>
+<td>&quot;Tratamiento&quot;, &quot;Vacunación&quot;, &quot;Revisión veterinaria&quot; u &quot;Otro&quot;.</td>
+</tr>
+<tr>
+<td>&quot;Fecha y hora&quot;</td>
+<td>Momento de la intervención.</td>
+<td>No</td>
+<td>Fecha y hora no futuras.</td>
+</tr>
+<tr>
+<td>&quot;Descripción*&quot;</td>
+<td>Qué se hizo.</td>
+<td>Sí</td>
+<td>Texto de hasta 1000 caracteres.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> &quot;Intervención registrada correctamente.&quot;.</p>
+<p><strong>Errores posibles:</strong> &quot;El tipo y la descripción son obligatorios.&quot;.</p>
+<h4 id="s4.9.4">4.9.4. Visualización del historial clínico</h4>
+<ol>
+<li>En la ficha del animal, abra &quot;Historial clínico&quot;.</li>
+<li>Use &quot;Tipo de evento&quot; para mostrar u ocultar &quot;Alertas&quot;, &quot;Diagnósticos&quot;, &quot;Estados de salud&quot; e &quot;Intervenciones&quot;, y &quot;Período&quot; para acotar las fechas. &quot;Limpiar filtros&quot; vuelve a mostrar todo.</li>
+<li>Presione un evento para ver su detalle, el &quot;Dato de origen&quot; y quién lo registró. &quot;Expandir todo&quot; abre todos los eventos.</li>
+</ol>
+<p>El historial no se puede modificar ni borrar: solo se agregan registros nuevos.</p>
+<h4 id="s4.9.5">4.9.5. Diagnósticos</h4>
+<p><strong>Quién puede hacerlo:</strong> el veterinario.</p>
+<p>Presione &quot;Diagnósticos&quot; en el menú. La pantalla lista todos los diagnósticos con &quot;Fecha&quot;, &quot;Animal&quot;, &quot;Establecimiento&quot;, &quot;Diagnóstico&quot;, &quot;Indicación o tratamiento&quot;, &quot;Veterinario&quot; y la &quot;Alerta&quot; asociada. Puede buscar por nombre o caravana y filtrar por establecimiento. Los diagnósticos se cargan desde una alerta sanitaria (ver <a href="#s4.10.5">4.10.5</a>).</p>
+<h3 id="s4.10">4.10. Alertas</h3>
+<h4 id="s4.10.1">4.10.1. Visualización del histórico de alertas</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<ol>
+<li>Presione &quot;Alertas&quot;. Se abre &quot;Histórico de Alertas&quot;.</li>
+<li>Use los filtros:<ul>
+<li>&quot;Estado&quot;: &quot;Pendientes&quot; (opción por defecto), &quot;Confirmadas&quot;, &quot;Descartadas&quot; o &quot;Todos los estados&quot;.</li>
+<li>&quot;Tipo&quot;: &quot;Celo&quot;, &quot;Salud&quot; o &quot;Geoespacial&quot;.</li>
+<li>&quot;Severidad&quot;: &quot;Alta&quot;, &quot;Media&quot; o &quot;Baja&quot;.</li>
+<li>Si llega desde el Dashboard con un lote elegido, arriba de la lista aparece &quot;Lote: …&quot;. Presiónelo para quitar ese filtro.</li>
+</ul>
+</li>
+<li>Las alertas se ordenan por severidad; haga clic en un título de columna para ordenar por otro dato.</li>
+<li>Presione &quot;Ver Detalle&quot; para abrir una alerta, o &quot;Refrescar&quot; para actualizar la lista.</li>
+</ol>
+<p>Las alertas nuevas aparecen solas, sin recargar la página. También se ven en el panel &quot;Alertas&quot; del mapa (ver <a href="#s4.11.2">4.11.2</a>) y en la &quot;Cola de atención&quot; del Dashboard (ver <a href="#s4.12">4.12</a>).</p>
+<h4 id="s4.10.2">4.10.2. Visualización del detalle de una alerta</h4>
+<p>El detalle se abre a la derecha de la pantalla. Arriba muestra el animal, la severidad y la fecha de detección; &quot;Ver ficha del animal&quot; abre su ficha. Para cerrarlo, presione la cruz, la tecla Escape, fuera del panel o, en el celular, el botón Atrás; si escribió algo sin guardar, VigIA pregunta antes de cerrar. Si al guardar no hay señal, VigIA avisa y lo que escribió sigue en el panel. Todas las alertas incluyen el &quot;Dato de origen&quot; (qué detectó VigIA) y la &quot;Acción recomendada&quot;. El contenido varía según el tipo:</p>
+<p><strong>Alerta de celo.</strong> Muestra primero la &quot;Ventana de inseminación&quot;: un contador y, debajo, una barra con la hora de inicio y de fin y la marca &quot;Ahora&quot;. El contador indica:</p>
+<ul>
+<li>antes de que abra la ventana: &quot;Tiempo hasta inicio de ventana óptima&quot;;</li>
+<li>con la ventana abierta: &quot;Tiempo restante en ventana óptima&quot;;</li>
+<li>en las últimas 3 horas, destacado: &quot;Menos de 3 horas — actuar con urgencia&quot; (el mismo criterio que usa el Dashboard);</li>
+<li>vencida: &quot;Ventana vencida — La oportunidad de inseminación ha expirado&quot;.</li>
+</ul>
+<p>También muestra los &quot;Últimos estados reproductivos&quot; y, al final, &quot;Información adicional&quot; cuando hay más datos del animal o la alerta ya se procesó.</p>
+<p><strong>Dato posiblemente desactualizado.</strong> Si la caravana del animal no transmite hace más de 2 horas, la alerta muestra &quot;Dato posiblemente desactualizado&quot; y, en los listados, &quot;Sin señal …&quot;. Verifique el animal en el campo antes de inseminar.</p>
+<p><strong>Alerta sanitaria.</strong> Muestra la severidad, la &quot;Posible causa&quot; y los gráficos &quot;Cómo se movió, comparado con lo habitual&quot; (nivel de movimiento y distancia recorrida por bloques de 6 horas). Los números son un índice para comparar al animal con él mismo, no pasos ni kilómetros. Cuando el veterinario confirma la alerta, el panel sigue abierto para que cargue el diagnóstico.</p>
+<p><strong>Alerta de salida del perímetro.</strong> Muestra el &quot;Detalle de salida del perímetro&quot;: &quot;Tiempo fuera del perímetro&quot; (actualizado en vivo), &quot;Hora de salida&quot;, &quot;Lote / Rodeo&quot; y &quot;Última posición conocida&quot;, con el enlace &quot;Ver en Google Maps&quot;. &quot;Ver en el mapa&quot; abre el mapa de VigIA en ese animal.</p>
+<p><strong>Alerta de aislamiento social.</strong> Muestra el &quot;Tiempo acumulado fuera del grupo&quot; en las últimas horas y la lista de animales que se alejaron, con el tiempo fuera y la distancia al grupo. Si varios animales se alejaron juntos, aparecen en una sola alerta.</p>
+<p><strong>Alerta de anestro.</strong> Indica que la vaca superó los días sin ciclo configurados (ver <a href="#s4.3.3">4.3.3</a>). El &quot;Dato de origen&quot; informa cuántos días lleva sin ciclo registrado y la acción recomendada es la revisión veterinaria. No tiene ventana de inseminación. Se confirma con &quot;Confirmar anestro&quot;.</p>
+<h4 id="s4.10.3">4.10.3. Confirmar un celo</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<ol>
+<li>Abra el detalle de la alerta de celo.</li>
+<li>Opcionalmente, escriba una nota en &quot;Notas&quot; (hasta 200 caracteres). Queda guardada y se ve al abrir la alerta.</li>
+<li>Elija una opción:<ul>
+<li>&quot;Confirmar celo&quot;: registra el celo en el historial reproductivo del animal. Hasta que cargue la inseminación o cierre la ventana, el animal figura en &quot;Hoy&quot; como &quot;Falta inseminar&quot;.</li>
+<li>&quot;Confirmar celo y cargar inseminación&quot;: confirma el celo y abre el panel &quot;Registrar inseminación&quot;.</li>
+</ul>
+</li>
+<li>En &quot;Registrar inseminación&quot;, complete los datos que quiera (todos son opcionales) y presione &quot;Registrar inseminación&quot;. La inseminación se registra recién en este paso: si presiona &quot;Cancelar&quot;, la alerta queda confirmada, pero el animal no figura como inseminado.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Toro o pajuela&quot;</td>
+<td>Con qué se inseminó. Se guarda al comienzo de la descripción.</td>
+<td>No</td>
+<td>Nombre, caravana o número de pajuela.</td>
+</tr>
+<tr>
+<td>&quot;Descripción&quot;</td>
+<td>Detalle de la inseminación.</td>
+<td>No</td>
+<td>Texto de hasta 500 caracteres.</td>
+</tr>
+<tr>
+<td>&quot;Fecha y hora&quot;</td>
+<td>Momento de la inseminación.</td>
+<td>No</td>
+<td>Fecha y hora, no futura. Si no se indica, se usa la actual.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> la alerta deja de estar pendiente. Al registrar la inseminación, el estado reproductivo del animal pasa a &quot;Inseminada&quot;.</p>
+<p><strong>Errores posibles:</strong> si la fecha es futura, VigIA no guarda y lo avisa (&quot;La fecha no puede ser futura.&quot;). Cada alerta admite una sola intervención: si ya tiene una, VigIA muestra el error.</p>
+<h4 id="s4.10.4">4.10.4. Confirmar o descartar las demás alertas</h4>
+<p><strong>Quién puede hacerlo:</strong> productor y veterinario, en todas las alertas; el campero, en todas menos las sanitarias.</p>
+<ol>
+<li>Abra el detalle de la alerta.</li>
+<li>Opcionalmente, escriba una nota en &quot;Notas&quot; (hasta 200 caracteres). Queda guardada y se ve al abrir la alerta; al descartar, es el motivo.</li>
+<li>Presione el botón de confirmación (&quot;Confirmar alerta&quot;, &quot;Confirmar salida&quot;, &quot;Confirmar aislamiento&quot; o &quot;Confirmar anestro&quot;) o &quot;Descartar alerta&quot;. Las dos opciones son definitivas: no se pueden deshacer. Al descartar, VigIA pide confirmarlo.</li>
+</ol>
+<p>Para resolver varias alertas del mismo tipo a la vez, use &quot;Elegir varias&quot; en la pestaña &quot;Hoy&quot; del Dashboard (ver <a href="#s4.12.1">4.12.1</a>).</p>
+<p><strong>Resultado esperado:</strong> VigIA avisa que la alerta se confirmó o se descartó, y deja de estar pendiente. En el detalle queda registrado quién la procesó y cuándo.</p>
+<p><strong>Errores posibles:</strong> &quot;Alerta ya procesada — Esta alerta ya fue procesada por otro usuario.&quot;: otra persona la resolvió antes; el detalle se actualiza con el estado real. &quot;Esta alerta ya fue archivada porque venció la ventana de inseminación.&quot;: la ventana del celo terminó (ver Anexo A). &quot;No se pudo actualizar la alerta. Intentá de nuevo.&quot;: reintente.</p>
+<h4 id="s4.10.5">4.10.5. Registrar un diagnóstico de una alerta sanitaria</h4>
+<p><strong>Quién puede hacerlo:</strong> el veterinario.</p>
+<ol>
+<li>Abra el detalle de la alerta sanitaria.</li>
+<li>Presione &quot;Confirmar alerta&quot;. El detalle queda abierto.</li>
+<li>En &quot;Cargar diagnóstico&quot;, complete &quot;Diagnóstico&quot; e &quot;Indicación o tratamiento&quot;.</li>
+<li>Presione &quot;Registrar diagnóstico&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Diagnóstico&quot;</td>
+<td>Diagnóstico del veterinario.</td>
+<td>Sí</td>
+<td>Texto de hasta 200 caracteres.</td>
+</tr>
+<tr>
+<td>&quot;Indicación o tratamiento&quot;</td>
+<td>Tratamiento indicado.</td>
+<td>No</td>
+<td>Texto de hasta 500 caracteres.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Resultado esperado:</strong> el diagnóstico aparece en &quot;Diagnósticos de esta alerta&quot;, en el historial clínico del animal y en la sección &quot;Diagnósticos&quot;. Un diagnóstico no se puede editar.</p>
+<p><strong>Errores posibles:</strong> &quot;Ingresá el diagnóstico.&quot;.</p>
+<h4 id="s4.10.6">4.10.6. Avisos por correo electrónico</h4>
+<p>Cada vez que VigIA genera una alerta nueva, envía un correo &quot;Alerta … en VigIA: …&quot; a todos los usuarios del establecimiento, aunque no tengan la aplicación abierta. El correo incluye un enlace a la sección &quot;Alertas&quot;. Los cambios de estado de una alerta no generan correos.</p>
+<h3 id="s4.11">4.11. Mapa</h3>
+<h4 id="s4.11.1">4.11.1. Visualización del mapa del rodeo</h4>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<ol>
+<li>Presione &quot;Mapa&quot;. Cada animal aparece con un pin en su última posición. Los pines se mueven solos cuando llegan datos nuevos.</li>
+<li>El color del pin indica el estado del animal: normal, con alerta de severidad media o baja, crítico (alerta de severidad alta) o sin datos recientes (no transmite hace más de 15 minutos).</li>
+<li>Arriba a la derecha, el resumen indica cuántas alertas activas hay de tipo &quot;Reproductivo&quot;, &quot;Sanitario&quot; y &quot;Geoespacial&quot;.</li>
+<li>Haga clic en un pin para abrir el panel del animal: &quot;Raza&quot;, &quot;Lote/Rodeo&quot;, &quot;Nacimiento&quot;, &quot;Estado Reproductivo&quot;, &quot;Última posición&quot; y sus alertas recientes. &quot;Ver ficha completa&quot; abre la ficha del animal.</li>
+</ol>
+<h4 id="s4.11.2">4.11.2. Panel de alertas del mapa</h4>
+<ol>
+<li>Presione el botón &quot;Alertas&quot; del mapa.</li>
+<li>Filtre por tipo con &quot;Celo&quot;, &quot;Salud&quot; o &quot;Geoespacial&quot;, y por severidad con &quot;Filtrar por Severidad (Todas)&quot;.</li>
+<li>Las tarjetas muestran la acción recomendada o el tiempo fuera del perímetro. Si varios animales salieron del perímetro en horarios cercanos, se agrupan.</li>
+<li>Haga clic en una tarjeta para abrir el detalle de la alerta (ver <a href="#s4.10.2">4.10.2</a>).</li>
+</ol>
+<h4 id="s4.11.3">4.11.3. Mapa de calor</h4>
+<ol>
+<li>Presione el botón &quot;Mapa de calor&quot; y active el interruptor del panel &quot;Mapa de Calor&quot;.</li>
+<li>En &quot;ALCANCE&quot;, elija &quot;Todo el rodeo&quot;, &quot;Rodeo&quot; (y luego el rodeo) o &quot;Animal&quot; (puede buscar por caravana).</li>
+<li>Si eligió un rodeo, puede activar &quot;Perímetro del rodeo&quot; para ver sus perímetros.</li>
+<li>En &quot;PERÍODO&quot;, elija &quot;7 días&quot;, &quot;30 días&quot;, &quot;Este mes&quot; o un rango en el calendario. &quot;Restablecer&quot; vuelve a los valores iniciales.</li>
+</ol>
+<p>Si no hay datos para el filtro elegido, el panel indica &quot;Sin datos para el filtro elegido.&quot;.</p>
+<h4 id="s4.11.4">4.11.4. Perímetros</h4>
+<p><strong>Quién puede hacerlo:</strong> el productor. El veterinario y el campero pueden ver los perímetros, pero no crearlos, modificarlos, activarlos ni eliminarlos.</p>
+<p><strong>Visualización</strong></p>
+<ol>
+<li>Presione el botón &quot;Perímetros&quot; del mapa. El panel lista cada perímetro con sus rodeos asignados y su tolerancia (&quot;Zona estricta&quot; o &quot;Tolerancia … m&quot;).</li>
+</ol>
+<p><strong>Alta</strong></p>
+<ol>
+<li>En el panel &quot;Perímetros&quot;, presione &quot;Nuevo&quot;.</li>
+<li>Haga clic sobre el mapa para marcar cada vértice del perímetro (mínimo 3). Puede arrastrar un vértice para moverlo y quitarlo con clic derecho o con &quot;Eliminar punto&quot;.</li>
+<li>Complete el formulario &quot;Nuevo Perímetro&quot;.</li>
+<li>Presione &quot;Terminado&quot;.</li>
+</ol>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Qué es</th>
+<th>Obligatorio</th>
+<th>Valores aceptados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Nombre del Perímetro&quot;</td>
+<td>Nombre para identificarlo.</td>
+<td>Sí</td>
+<td>Texto (&quot;El nombre del perímetro no puede estar vacío&quot;).</td>
+</tr>
+<tr>
+<td>&quot;Descripción&quot;</td>
+<td>Comentario opcional.</td>
+<td>No</td>
+<td>Texto de hasta 500 caracteres.</td>
+</tr>
+<tr>
+<td>&quot;Rodeos asignados&quot;</td>
+<td>Rodeos que deben permanecer dentro.</td>
+<td>No</td>
+<td>Uno o más rodeos activos.</td>
+</tr>
+<tr>
+<td>&quot;Zona estricta (sin tolerancia)&quot;</td>
+<td>Alerta apenas el animal sale.</td>
+<td>No</td>
+<td>Marcado o no.</td>
+</tr>
+<tr>
+<td>&quot;Distancia de tolerancia (metros)&quot;</td>
+<td>Margen antes de alertar.</td>
+<td>Sí, si no es zona estricta</td>
+<td>Número mayor o igual a 0.</td>
+</tr>
+<tr>
+<td>Vértices</td>
+<td>Puntos dibujados en el mapa.</td>
+<td>Sí</td>
+<td>Al menos 3 (&quot;El perímetro debe tener al menos 3 puntos&quot;).</td>
+</tr>
+</tbody></table></div>
+<p><strong>Modificación:</strong> presione el lápiz (&quot;Editar perímetro&quot;), modifique los datos o mueva los vértices y presione &quot;Terminado&quot;. &quot;Cancelar&quot; descarta los cambios.</p>
+<p><strong>Activación y desactivación:</strong> use la casilla de cada perímetro (&quot;Activar perímetro&quot; / &quot;Desactivar perímetro&quot;). Un perímetro desactivado no genera alertas.</p>
+<p><strong>Baja:</strong> presione la papelera (&quot;Eliminar perímetro&quot;) y confirme con &quot;Eliminar&quot;. Esta acción no se puede deshacer.</p>
+<p><strong>Errores posibles:</strong> &quot;La distancia de tolerancia debe ser un número mayor o igual a 0&quot;; &quot;Error guardando perímetro&quot;; &quot;No se pudo eliminar el perímetro.&quot;.</p>
+<h3 id="s4.12">4.12. Dashboard</h3>
+<p><strong>Quién puede hacerlo:</strong> productor, veterinario y campero.</p>
+<p>Presione &quot;Inicio&quot; o el logo de VigIA, o ingrese a la plataforma. El Dashboard tiene tres pestañas. Arriba a la derecha puede filtrar por lote (&quot;Lote: todos&quot;), elegir el período (&quot;Últimos … días&quot;, en las pestañas que lo usan) y presionar &quot;Refrescar&quot;. Los filtros se conservan al volver desde otra pantalla.</p>
+<p>Los datos se actualizan solos cuando llega una alerta; &quot;Actualizado a las…&quot; indica la hora de los que se ven. Si se corta la conexión, aparece &quot;Sin conexión en vivo&quot; y VigIA los vuelve a pedir cada 2 minutos. Si no se pueden actualizar, VigIA lo avisa, mantiene los últimos datos y ofrece &quot;Reintentar&quot;. El signo de pregunta junto a un término lo explica: pase el mouse o tóquelo.</p>
+<h4 id="s4.12.1">4.12.1. Hoy</h4>
+<ul>
+<li>Indicadores: alertas pendientes (los anestros se cuentan aparte de los celos), &quot;Ventanas abiertas&quot; (presione el número para ir a &quot;Ventanas de inseminación&quot;), &quot;Bajo observación&quot; y &quot;Caravanas funcionando&quot;: el porcentaje de animales monitoreados y, si hay, cuántas son &quot;para revisar&quot;: presiónelo para ver cuáles están sin señal, sin caravana o con batería baja, y cuáles en calibración. En el celular, si hay caravanas para revisar, este indicador aparece primero. Presione un número subrayado para ver sus animales; el de alertas pendientes abre &quot;Alertas&quot;.</li>
+<li>&quot;Cola de atención&quot;: las alertas pendientes y los celos ya confirmados a los que falta cargarles la inseminación (&quot;Cargar&quot; abre el formulario): primero los celos que cierran antes, después las salidas de perímetro y el resto por severidad, con la severidad, el animal, el tipo y el tiempo (el restante de la ventana de inseminación o la antigüedad de la alerta). Debajo del nombre se avisa solo lo que se sale de lo común, como &quot;Sin señal: verificá en campo&quot; o &quot;Falta inseminar&quot;. &quot;Atender&quot; abre el detalle de la alerta, con la acción recomendada, sin procesarla; el nombre del animal abre su ficha; &quot;Ver todas&quot; lleva a &quot;Alertas&quot;, solo con las del lote si eligió uno. Muestra las más urgentes; si hay más, dice cuántas (&quot;Mostrando 8 de 14 alertas pendientes&quot;). Después de confirmar o descartar una, &quot;Siguiente: …&quot; abre la que sigue. &quot;Elegir varias&quot; permite marcar alertas del mismo tipo y confirmarlas o descartarlas juntas; si alguna no se puede guardar, queda marcada para reintentar, y si otra persona ya la había procesado, VigIA lo dice. El botón se destaca en las ventanas abiertas por vencer, las salidas de perímetro y los posibles robos.</li>
+<li>&quot;Ventanas de inseminación&quot;: la próxima en cerrar y cuánto falta. &quot;Ver las … ventanas&quot; abre la lista completa, destacando las que vencen pronto; &quot;Atender&quot; abre la alerta. En &quot;Falta inseminar&quot;, los celos ya confirmados a los que todavía no se les cargó una intervención: siguen ahí hasta que cierra la ventana, y &quot;Cargar inseminación&quot; abre el formulario. En &quot;Por abrir&quot;, las ventanas que todavía no empezaron y cuánto falta. &quot;Perdidas en 30 días&quot; cuenta los celos cuya ventana cerró sin que nadie los atendiera o, ya confirmados, sin una inseminación cargada.</li>
+<li>&quot;Última posición&quot; de cada animal: un punto por animal, con el color de su alerta más grave; debajo, qué significa cada color y cuántos animales hay. &quot;Expandir&quot; abre el mapa.</li>
+</ul>
+<h4 id="s4.12.2">4.12.2. Salud y reproducción</h4>
+<p>Primero, lo que hay que atender: &quot;Celos sin atender&quot;, &quot;Animales a revisar&quot; y &quot;Estado reproductivo del rodeo&quot;, con las &quot;Excepciones que necesitan decisión&quot;. Después, los indicadores (&quot;Días abiertos (promedio)&quot;, ventanas perdidas, &quot;Salud sin atender&quot;, &quot;En calibración&quot;), &quot;Partos esperados&quot; (&quot;Próximas 12 semanas&quot; o &quot;Próximo año&quot;, presione una barra o un día para ver los animales; en pantallas táctiles, use la lista de abajo), &quot;Desempeño reproductivo&quot; (celos detectados, confirmados, inseminados y gestantes, con los celos descartados y las inseminadas todavía sin diagnóstico), &quot;Reincidencia&quot; (presione un animal o un lote para abrirlo), &quot;Última intervención&quot; y &quot;Ganancia de peso&quot;. Las tarjetas con una flecha se abren y cierran presionando el título; en el celular empiezan cerradas.</p>
+<p>Al presionar un número subrayado o una barra, VigIA abre el listado de &quot;Animales&quot; filtrado con esos animales.</p>
+<h4 id="s4.12.3">4.12.3. Por lote y equipo</h4>
+<p>&quot;Información por lote&quot; (animales, caravanas funcionando, alertas pendientes, alertas cada 100 animales, ventanas perdidas y vacías; presione un encabezado para ordenar; un triángulo marca los valores para revisar y el signo de pregunta junto al título explica los límites), &quot;Tendencia de alertas · 8 semanas&quot; (celo, salud y perímetro, con la cantidad de cada semana debajo del gráfico), y &quot;¿Está actuando el equipo?&quot; (&quot;En cola&quot;, &quot;Atendidas&quot;, &quot;Descartadas&quot; y tiempos de atención).</p>
+<h2 id="sA">Anexo A. Funcionamiento automático</h2>
+<p><strong>Calibración de los primeros días.</strong> Cada vaca se compara contra sí misma. Durante los primeros 7 días desde que se le vincula una caravana (o desde su alta, la fecha más reciente), VigIA aprende cómo se mueve normalmente ese animal. Mientras tanto:</p>
+<ul>
+<li>la ficha muestra &quot;Período de calibración en proceso&quot; y cuántos días faltan;</li>
+<li>no se generan alertas sanitarias para ese animal;</li>
+<li>el &quot;Índice de cohesión&quot; muestra &quot;Disponible al finalizar la calibración.&quot;;</li>
+<li>el Dashboard lo cuenta en &quot;En calibración&quot;.</li>
+</ul>
+<p>Las alertas de celo, de salida del perímetro y de aislamiento funcionan desde el primer día. El perfil de cada animal se vuelve a calcular cada 30 días.</p>
+<p><strong>Generación de alertas.</strong> VigIA analiza la información de las caravanas en forma periódica y genera:</p>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Alerta</th>
+<th>Cuándo se genera</th>
+<th>Severidad</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Celo</td>
+<td>Al detectar un aumento brusco y sostenido de la actividad del animal. El estado reproductivo pasa a &quot;Posible celo&quot;. También se genera al registrar a mano el estado &quot;Celo&quot;.</td>
+<td>Alta</td>
+</tr>
+<tr>
+<td>Sanitaria</td>
+<td>Al detectar un desvío del comportamiento respecto del perfil del animal, evaluado en períodos de 24 horas.</td>
+<td>Alta, media o baja, según el desvío</td>
+</tr>
+<tr>
+<td>Salida del perímetro</td>
+<td>En el momento en que el animal queda fuera de todos los perímetros activos de su rodeo, considerando la tolerancia. Mientras sigue afuera, la alerta actualiza su posición.</td>
+<td>Alta</td>
+</tr>
+<tr>
+<td>Aislamiento social</td>
+<td>Cuando un animal (o un grupo) permanece alejado del rodeo más que la distancia configurada durante un tiempo mínimo.</td>
+<td>Alta si se alejó más del doble de la distancia configurada; si no, media</td>
+</tr>
+<tr>
+<td>Anestro</td>
+<td>Cuando una vaca supera los días sin celo, inseminación ni parto configurados (por defecto, 45).</td>
+<td>Según configuración (por defecto, media)</td>
+</tr>
+</tbody></table></div>
+<p><strong>Ventana de inseminación.</strong> Va de 6 a 24 horas desde la detección del celo. Cuando la ventana vence sin que nadie procese la alerta, VigIA la archiva sola y la registra como oportunidad no aprovechada.</p>
+<p><strong>Anestro.</strong> Si se registra un ciclo (celo, inseminación o parto), la alerta de anestro pendiente se archiva sola. Si usted la descarta, VigIA no vuelve a alertar anestro para esa vaca durante 21 días.</p>
+<p><strong>Dato desactualizado.</strong> Si la caravana de un animal no transmite hace más de 2 horas, sus alertas de celo muestran &quot;Dato posiblemente desactualizado&quot;. En el mapa, el pin pasa a &quot;sin datos recientes&quot; a los 15 minutos sin posición. Revise la caravana (batería, colocación) y verifique el animal en el campo.</p>
+<p><strong>Tiempo real.</strong> Las alertas nuevas, los cambios de estado de las alertas y las posiciones del mapa se actualizan sin recargar la página. Si dos personas procesan la misma alerta, solo vale la primera.</p>
+<p><strong>Sesión.</strong> La sesión se cierra sola tras 60 minutos sin uso. Cinco contraseñas incorrectas seguidas bloquean la cuenta durante 30 minutos.</p>
+<h2 id="sB">Anexo B. Preguntas frecuentes y solución de problemas</h2>
+<p><strong>Di de alta un animal hace unos días y no tiene alertas sanitarias. ¿Funciona?</strong>
+Sí. Durante los primeros 7 días el animal está en calibración y no genera alertas sanitarias (ver Anexo A). La ficha indica cuántos días faltan.</p>
+<p><strong>Un animal aparece gris en el mapa o con &quot;Sin señal&quot;.</strong>
+Su caravana no transmite. Revise que la caravana esté bien colocada y con batería (el listado de &quot;Animales&quot; muestra la batería y la última señal). Si el problema sigue, avise al administrador.</p>
+<p><strong>La alerta de celo dice &quot;Dato posiblemente desactualizado&quot;. ¿La confirmo?</strong>
+Antes de inseminar, verifique al animal en el campo: VigIA no recibe datos de su caravana hace más de 2 horas.</p>
+<p><strong>El archivo de carga masiva fue rechazado.</strong>
+Lea el &quot;Detalle de errores&quot;: indica la fila y el motivo. Los casos más comunes son fechas en otro formato (use AAAA-MM-DD), lotes que no existen (créelos antes con ⋮ → &quot;Rodeo&quot;) e identificadores repetidos. Si una sola fila falla, no se guarda ninguna: corrija y vuelva a subir el archivo completo. El archivo debe ser .csv, .xlsx o .xls y pesar menos de 5 MB.</p>
+<p><strong>No encuentro un animal en el listado.</strong>
+Verifique el establecimiento elegido en la barra superior, borre el texto del buscador y vuelva a la vista &quot;General&quot;. Los animales dados de baja no se muestran.</p>
+<p><strong>No me deja confirmar una alerta sanitaria.</strong>
+Si usted es campero, las alertas sanitarias las procesan el productor o el veterinario.</p>
+<p><strong>Quiero cambiar con qué sensibilidad se detecta el aislamiento o el anestro.</strong>
+Desde el engranaje → &quot;Configuración del establecimiento&quot; → &quot;Aislamiento&quot; o &quot;Anestro&quot; (ver <a href="#s4.3">4.3</a>).</p>
+<p><strong>Mi cuenta está bloqueada.</strong>
+Espere 30 minutos o contacte al administrador.</p>
+<p><strong>La invitación expiró.</strong>
+Las invitaciones duran 7 días. Pida a quien lo invitó que elimine la anterior y genere una nueva.</p>
+<p><strong>No recibí el correo de invitación.</strong>
+Revise la carpeta de correo no deseado y confirme con quien lo invitó que el correo esté bien escrito.</p>
+<h2 id="sC">Anexo C. Glosario</h2>
+<div class="tabla" tabindex="0"><table>
+<thead>
+<tr>
+<th>Término</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Alerta</td>
+<td>Aviso de VigIA sobre un animal que requiere atención: celo, salud, perímetro, aislamiento o anestro.</td>
+</tr>
+<tr>
+<td>Anestro</td>
+<td>Período en que una vaca no muestra ciclos reproductivos (no entra en celo).</td>
+</tr>
+<tr>
+<td>Calibración</td>
+<td>Primeros 7 días de un animal con caravana, en los que VigIA aprende su comportamiento normal.</td>
+</tr>
+<tr>
+<td>Caravana</td>
+<td>Dispositivo electrónico que se coloca en la oreja del animal, con sensor de movimiento y GPS.</td>
+</tr>
+<tr>
+<td>Celo</td>
+<td>Período en que la vaca es receptiva y puede ser inseminada.</td>
+</tr>
+<tr>
+<td>Cohesión (índice de)</td>
+<td>Medida de cuán cerca del rodeo se mueve un animal.</td>
+</tr>
+<tr>
+<td>Dato desactualizado</td>
+<td>Situación en que la caravana no transmite hace más de 2 horas.</td>
+</tr>
+<tr>
+<td>Dev EUI</td>
+<td>Identificador electrónico único de una caravana.</td>
+</tr>
+<tr>
+<td>Establecimiento</td>
+<td>Campo o tambo registrado en VigIA.</td>
+</tr>
+<tr>
+<td>Intervención</td>
+<td>Acción realizada sobre un animal: tratamiento, vacunación, revisión veterinaria, inseminación u otra.</td>
+</tr>
+<tr>
+<td>Lote / Rodeo</td>
+<td>Grupo de animales dentro del establecimiento. En VigIA se usan como sinónimos.</td>
+</tr>
+<tr>
+<td>Mapa de calor</td>
+<td>Mapa que colorea las zonas donde más tiempo pasaron los animales.</td>
+</tr>
+<tr>
+<td>Perímetro</td>
+<td>Zona del campo dibujada en el mapa; VigIA avisa si un animal sale de ella.</td>
+</tr>
+<tr>
+<td>Perfil de referencia</td>
+<td>Comportamiento normal de un animal, calculado durante la calibración.</td>
+</tr>
+<tr>
+<td>Severidad</td>
+<td>Nivel de urgencia de una alerta: alta, media o baja.</td>
+</tr>
+<tr>
+<td>Tolerancia</td>
+<td>Distancia en metros que un animal puede alejarse del perímetro antes de que se genere la alerta.</td>
+</tr>
+<tr>
+<td>Ventana de inseminación</td>
+<td>Período de 6 a 24 horas desde la detección del celo en que conviene inseminar.</td>
+</tr>
+<tr>
+<td>Zona estricta</td>
+<td>Perímetro sin tolerancia: alerta apenas el animal sale.</td>
+</tr>
+</tbody></table></div>
+
+  </main>
+</body>
+</html>

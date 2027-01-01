@@ -178,7 +178,7 @@ class DashboardServiceImplTest {
                 .thenReturn(List.of(parida, gestante));
         when(estadoSaludRepository.findUltimoPorAnimal(anyCollection())).thenReturn(List.of());
         when(alertaService.listarAlertas(EMAIL, EST, null, null, EstadoAlerta.PENDIENTE)).thenReturn(List.of());
-        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any())).thenReturn(List.of());
+        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any(), any())).thenReturn(List.of());
 
         SaludReproduccionResponse r = service.saludReproduccion(EMAIL, EST, null, 30);
 
@@ -217,7 +217,7 @@ class DashboardServiceImplTest {
         celoEntidad.setId(50L);
         celoEntidad.setTsGeneracion(LocalDateTime.now().minusHours(10));
         when(alertaRepository.findAllById(List.of(50L))).thenReturn(List.of(celoEntidad));
-        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any())).thenReturn(List.of());
+        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any(), any())).thenReturn(List.of());
 
         CentroMandoResponse r = service.centroMando(EMAIL, EST, null);
 
@@ -246,9 +246,9 @@ class DashboardServiceImplTest {
                 pendiente(50L, 1L, DisparadorAlerta.SALUD, "SALUD"),
                 pendiente(51L, 2L, DisparadorAlerta.SALUD, "SALUD")));
         LocalDateTime hace1h = LocalDateTime.now().minusHours(1);
-        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any())).thenReturn(List.of(
-                new Object[] { 1L, DisparadorAlerta.SALUD, "SALUD", hace1h, EstadoAlerta.PENDIENTE, null },
-                new Object[] { 2L, DisparadorAlerta.SALUD, "SALUD", hace1h, EstadoAlerta.PENDIENTE, null }));
+        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any(), any())).thenReturn(List.of(
+                new Object[] { 1L, DisparadorAlerta.SALUD, "SALUD", hace1h, EstadoAlerta.PENDIENTE, null, false },
+                new Object[] { 2L, DisparadorAlerta.SALUD, "SALUD", hace1h, EstadoAlerta.PENDIENTE, null, false }));
 
         CentroMandoResponse r = service.centroMando(EMAIL, EST, 10L);
 
@@ -286,7 +286,7 @@ class DashboardServiceImplTest {
         when(alertaService.listarAlertas(EMAIL, EST, null, null, EstadoAlerta.PENDIENTE)).thenReturn(List.of(
                 pendiente(50L, 1L, DisparadorAlerta.CELO, "Anestro Detectado"),
                 pendiente(51L, 2L, DisparadorAlerta.SALUD, "SALUD")));
-        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any())).thenReturn(List.of());
+        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any(), any())).thenReturn(List.of());
         Intervencion intervencion = new Intervencion();
         intervencion.setAnimal(enRodeo);
         intervencion.setTipo(TipoIntervencion.TRATAMIENTO);
@@ -313,14 +313,14 @@ class DashboardServiceImplTest {
                 .thenReturn(List.of(animal(1L, rodeo1, true, true)));
         when(estadoSaludRepository.findUltimoPorAnimal(anyCollection())).thenReturn(List.of());
         when(alertaService.listarAlertas(EMAIL, EST, null, null, EstadoAlerta.PENDIENTE)).thenReturn(List.of());
-        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any())).thenReturn(List.of());
+        when(alertaRepository.findGeneradasDesde(eq(EST), any(), any(), any())).thenReturn(List.of());
 
         ResumenEjecutivoResponse r = service.resumenEjecutivo(EMAIL, EST, 90);
 
         assertThat(r.getRodeos()).extracting(ResumenEjecutivoResponse.FilaRodeo::getId).containsExactly(10L, 20L);
         assertThat(r.getRodeos().get(0).getAnimales()).isEqualTo(1);
         ArgumentCaptor<LocalDateTime> desde = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(alertaRepository).findGeneradasDesde(eq(EST), desde.capture(), any());
+        verify(alertaRepository).findGeneradasDesde(eq(EST), desde.capture(), any(), any());
         // 90 días es más que las 8 semanas de la tendencia.
         assertThat(desde.getValue()).isBefore(LocalDateTime.now().minusDays(89));
     }

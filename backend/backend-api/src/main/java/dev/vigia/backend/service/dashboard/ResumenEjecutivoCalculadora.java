@@ -157,6 +157,7 @@ public final class ResumenEjecutivoCalculadora {
                 .enCola(pendientes.size())
                 .porcentajeAtendidas(porcentaje(resueltas.size(), generadas.size()))
                 .porcentajeDescartadas(porcentaje(descartadas, resueltas.size()))
+                .totalGeneradas(generadas.size())
                 .totalAtendidas(tiempos.size())
                 .tiempoAtencion(rangos)
                 .build();

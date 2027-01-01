@@ -74,11 +74,17 @@ public class AlertaServiceImpl implements AlertaService {
                         DisparadorAlerta.ABIGEATO, DisparadorAlerta.FUERA_DE_PERIMETRO,
                         DisparadorAlerta.AISLAMIENTO_SOCIAL);
 
+        private static final int MAX_NOTA = 200;
+
         private final AlertaRepository alertaRepository;
 
         /** Misma ventana que usa el worker para el análisis geoespacial (VIGIA_GEO_VENTANA_HORAS). */
         @Value("${vigia.geo.ventana-horas:24}")
         private int ventanaHorasGeo = 24;
+
+        /** El mismo umbral del Dashboard: la ventana es urgente a la vez en la cola y en el detalle. */
+        @Value("${vigia.dashboard.horas-ventana-por-vencer:3}")
+        private int horasVentanaPorVencer = 3;
         private final AnimalRepository animalRepository;
         private final UsuarioRepository usuarioRepository;
         private final EstablecimientoRepository establecimientoRepository;
@@ -94,7 +100,7 @@ public class AlertaServiceImpl implements AlertaService {
         @Override
         @Transactional(readOnly = true)
         public List<AlertaResponse> listarAlertas(String emailUsuario, Long establecimientoId, String tipo,
-                        String severidad, EstadoAlerta estado) {
+                        String severidad, EstadoAlerta estado, Long rodeoId) {
                 usuarioRepository.findByEmail(emailUsuario)
                                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
 
@@ -123,9 +129,19 @@ public class AlertaServiceImpl implements AlertaService {
                 List<Alerta> alertas = alertaRepository.findByFiltros(establecimientoId, estado, disparadores,
                                 severidadEnum);
 
+                // La consulta ya es solo del establecimiento: el rodeo de otro no devuelve nada.
                 return alertas.stream()
+                                .filter(a -> rodeoId == null || (a.getAnimal().getRodeoLote() != null
+                                                && rodeoId.equals(a.getAnimal().getRodeoLote().getId())))
                                 .map(this::toResponse)
                                 .collect(Collectors.toList());
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<AlertaResponse> listarCelosSinIntervencion(Long establecimientoId, LocalDateTime ahora) {
+                return alertaRepository.findCelosConfirmadosSinIntervencion(establecimientoId, ahora.minusHours(24))
+                                .stream().map(this::toResponse).toList();
         }
 
         @Override
@@ -324,6 +340,7 @@ public class AlertaServiceImpl implements AlertaService {
                                 .datoDisparador(alerta.getDisparador())
                                 .estadoActual(alerta.getEstado())
                                 .usuarioAccion(usuarioAccionStr)
+                                .nota(notaDeResolucion(alerta))
                                 .ultimosEstadosReproductivos(ultimosEstados)
                                 .valorDetectado(alerta.getValorDetectado())
                                 .valorUmbral(alerta.getValorUmbral())
@@ -336,6 +353,15 @@ public class AlertaServiceImpl implements AlertaService {
                                 .datoPosiblementeDesactualizado(esDatoDesactualizado(alerta, ultimaSenial))
                                 .horasUmbralDatoDesactualizado(datoDesactualizadoEvaluator.getHorasUmbral())
                                 .build();
+        }
+
+        /** Los descartes automáticos guardan un código en el motivo y no tienen usuario: no son una nota. */
+        private static String notaDeResolucion(Alerta alerta) {
+                if (alerta.getUsuarioConfirmacion() == null) {
+                        return null;
+                }
+                return alerta.getEstado() == EstadoAlerta.DESCARTADA ? alerta.getMotivoDescarte()
+                                : alerta.getNotaConfirmacion();
         }
 
         private static LocalDateTime ultimaSenialDe(Alerta alerta) {
@@ -505,6 +531,7 @@ public class AlertaServiceImpl implements AlertaService {
                                 .severidad(alerta.getSeveridad() != null ? alerta.getSeveridad().name() : null)
                                 .animalId(alerta.getAnimal() != null ? alerta.getAnimal().getId() : null)
                                 .animalIdentificador(alerta.getAnimal() != null ? alerta.getAnimal().getIdCaravanaOficial() : null)
+                                .animalAlias(alerta.getAnimal() != null ? alerta.getAnimal().getAlias() : null)
                                 .tsGeneracion(alerta.getTsGeneracion())
                                 .tsConfirmacion(alerta.getTsConfirmacion())
                                 .latitud(alerta.getLatitud())
@@ -566,8 +593,17 @@ public class AlertaServiceImpl implements AlertaService {
                         alerta.setUsuarioConfirmacion(usuario);
                         alerta.setEstado(nuevoEstado);
 
-                        if (nuevoEstado == EstadoAlerta.DESCARTADA && notas != null && !notas.trim().isEmpty()) {
-                                alerta.setMotivoDescarte(notas.trim());
+                        if (notas != null && !notas.isBlank()) {
+                                String nota = notas.trim();
+                                if (nota.length() > MAX_NOTA) {
+                                        throw new IllegalArgumentException(
+                                                        "La nota no puede superar los " + MAX_NOTA + " caracteres.");
+                                }
+                                if (nuevoEstado == EstadoAlerta.DESCARTADA) {
+                                        alerta.setMotivoDescarte(nota);
+                                } else {
+                                        alerta.setNotaConfirmacion(nota);
+                                }
                         }
 
                         if (nuevoEstado == EstadoAlerta.CONFIRMADA && alerta.getDisparador() == DisparadorAlerta.CELO) {
@@ -697,7 +733,7 @@ public class AlertaServiceImpl implements AlertaService {
                         throw new IllegalArgumentException("Las alertas de anestro no tienen ventana de inseminación.");
                 }
 
-                return VentanaInseminacionCalculadora.calcular(alerta, LocalDateTime.now());
+                return VentanaInseminacionCalculadora.calcular(alerta, LocalDateTime.now(), horasVentanaPorVencer);
         }
 
         @Override
@@ -732,7 +768,12 @@ public class AlertaServiceImpl implements AlertaService {
                         throw new IllegalArgumentException("Ya existe una intervención registrada para esta alerta.");
                 }
 
-                if (request.getDescripcion() == null || request.getDescripcion().trim().isEmpty()) {
+                String descripcion = request.getDescripcion() == null ? "" : request.getDescripcion().trim();
+                // En una inseminación el tipo ya dice qué se hizo.
+                if (descripcion.isEmpty() && request.getTipo() == TipoIntervencion.INSEMINACION) {
+                        descripcion = "Inseminación";
+                }
+                if (descripcion.isEmpty()) {
                         throw new IllegalArgumentException(
                                         "La descripción es obligatoria para registrar una intervención.");
                 }
@@ -742,11 +783,17 @@ public class AlertaServiceImpl implements AlertaService {
                                         "El tipo de intervención es obligatorio para registrar una intervención.");
                 }
 
+                // Cinco minutos de margen: el reloj del celular puede ir adelantado.
+                if (request.getFechaHora() != null
+                                && request.getFechaHora().isAfter(LocalDateTime.now().plusMinutes(5))) {
+                        throw new IllegalArgumentException("La fecha de la intervención no puede ser futura.");
+                }
+
                 Intervencion intervencion = new Intervencion();
                 intervencion.setAlerta(alerta);
                 intervencion.setAnimal(alerta.getAnimal());
                 intervencion.setInterventor(usuario);
-                intervencion.setDescripcion(request.getDescripcion().trim());
+                intervencion.setDescripcion(descripcion);
                 intervencion.setFechaHora(
                                 request.getFechaHora() != null ? request.getFechaHora() : LocalDateTime.now());
                 intervencion.setTipo(request.getTipo());
