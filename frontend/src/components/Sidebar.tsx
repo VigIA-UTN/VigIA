@@ -93,7 +93,8 @@ function useAlertasPendientes(establecimientoId: number | null) {
 /** En la tira los textos no se ven: el nombre aparece al lado del ícono, con el mouse o con el teclado. */
 function ConNombre({ texto, activo, children }: { texto: string; activo: boolean; children: ReactElement }) {
   return (
-    <OverlayTrigger placement="right" trigger={activo ? ['hover', 'focus'] : []} overlay={<Tooltip className="sidebar-nombre">{texto}</Tooltip>}>
+    // show={false} y no sacarle el trigger: si el menú se abre con el nombre a la vista, también lo cierra
+    <OverlayTrigger placement="right" trigger={['hover', 'focus']} show={activo ? undefined : false} overlay={<Tooltip className="sidebar-nombre">{texto}</Tooltip>}>
       {children}
     </OverlayTrigger>
   );

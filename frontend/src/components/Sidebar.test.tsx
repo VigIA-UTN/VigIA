@@ -89,6 +89,19 @@ describe('Sidebar', () => {
     expect([...menu().querySelectorAll('.sidebar-item.active')].map((a) => a.textContent)).toEqual(['Calendario']);
   });
 
+  it('el nombre del ícono no queda pegado al pasar de la tira del mapa a una página con el menú abierto', async () => {
+    montar({ ruta: '/mapa' });
+    const animales = screen.getByRole('link', { name: 'Animales' });
+    fireEvent.mouseOver(animales);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Animales');
+    fireEvent.click(animales);
+    expect(abierta()).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+    // Y al volver a la tira no reaparece solo
+    fireEvent.click(screen.getByRole('button', { name: 'Contraer menú' }));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
   it('cuenta las alertas pendientes sin cambiar el nombre del enlace', async () => {
     montar();
     await waitFor(() => expect(screen.getByRole('link', { name: 'Alertas' })).toHaveAccessibleDescription('13 alertas pendientes'));

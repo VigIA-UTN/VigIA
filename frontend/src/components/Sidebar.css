@@ -12,6 +12,24 @@
   min-width: 0;
 }
 
+/* La página es una tarjeta apoyada sobre el mismo azul del menú. En el celular usa todo el ancho. */
+@media (min-width: 768px) {
+  .app-marco {
+    background: #1E3A5F;
+  }
+
+  .app-marco > .app-scroll {
+    margin: 10px 10px 10px 0;
+    border-radius: 14px;
+    background-color: #fff;
+  }
+
+  /* La barra de scroll no se mete en las esquinas redondeadas */
+  .app-marco > .app-scroll::-webkit-scrollbar-track {
+    margin: 8px 0;
+  }
+}
+
 @media (max-width: 767.98px) {
   .app-marco {
     flex-direction: column;
