@@ -34,7 +34,7 @@ describe('EstablecimientoPersonalPage', () => {
     ]);
   });
 
-  it('productor: carga los empleados del establecimiento de la URL, no del elegido en la navbar', async () => {
+  it('productor: carga los empleados del establecimiento de la URL, no del elegido en el menú', async () => {
     useAuthStore.setState({ rol: 'PRODUCTOR' });
     useEstablecimientoStore.setState({ selectedId: 1 });
     renderEn('/establecimientos/2/empleados');

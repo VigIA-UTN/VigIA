@@ -8,7 +8,7 @@ import { useAuthStore } from '../store/authStore';
 import EmpleadosPage from './EmpleadosPage';
 import InvitacionesPage from './InvitacionesPage';
 
-/** Empleados e invitaciones del establecimiento de la URL (no del elegido en la navbar). */
+/** Empleados e invitaciones del establecimiento de la URL (no del elegido en el menú). */
 export default function EstablecimientoPersonalPage({ seccion }: { seccion: 'empleados' | 'invitaciones' }) {
   const { id } = useParams<{ id: string }>();
   const rol = useAuthStore((s) => s.rol);

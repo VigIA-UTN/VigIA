@@ -89,11 +89,11 @@ async function evidencia(page: Page, testInfo: TestInfo, nombre: string) {
   await testInfo.attach(nombre, { body: captura, contentType: 'image/png' });
 }
 
-/** Navega con el navbar: en desktop los links están a la vista; debajo de 1200 px (xl), en el menú hamburguesa. */
+/** Navega con el menú: los links están a la vista; en el celular (menos de 768 px), dentro del cajón. */
 async function irA(page: Page, opcion: 'Animales' | 'Mapa') {
-  if (page.viewportSize()!.width < 1200) {
+  if (page.viewportSize()!.width < 768) {
     await page.locator('button[aria-label="Abrir menú"]').click();
-    await page.locator('.mobile-drawer-link', { hasText: opcion }).click();
+    await page.getByRole('link', { name: opcion, exact: true }).click();
   } else {
     await page.getByRole('link', { name: opcion, exact: true }).click();
   }

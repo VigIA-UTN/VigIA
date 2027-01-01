@@ -7,10 +7,10 @@ import { resetAuthStore } from '../test/mocks/zustand';
 
 // ── Mocks de dependencias pesadas ─────────────────────────────────────────────
 
-// Navbar dispara muchos efectos internos (WebSocket, etc.) que no son relevantes
+// El menú dispara muchos efectos internos (WebSocket, etc.) que no son relevantes
 // para las pruebas de enrutamiento. Se reemplaza por un stub.
-vi.mock('../components/Navbar', () => ({
-  default: () => <nav data-testid="navbar">NavBar</nav>,
+vi.mock('../components/Sidebar', () => ({
+  default: () => <nav data-testid="sidebar">Menú</nav>,
 }));
 
 // El timer de inactividad registra listeners de DOM y llama navigate(); se suprime
@@ -89,7 +89,7 @@ describe('ProtectedRoute', () => {
     expect(screen.queryByTestId('login-page')).not.toBeInTheDocument();
   });
 
-  it('H0002-08 - Ruta protegida - Muestra el navbar cuando el usuario está autenticado', () => {
+  it('H0002-08 - Ruta protegida - Muestra el menú cuando el usuario está autenticado', () => {
     useAuthStore.setState({
       isAuthenticated: true,
       token: 'fake-token',
@@ -99,7 +99,7 @@ describe('ProtectedRoute', () => {
     });
 
     renderProtectedRoute();
-    expect(screen.getByTestId('navbar')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
   });
 
   it('H0002-09 - Ruta protegida - Redirige a / cuando el rol del usuario no está en la lista permitida', () => {

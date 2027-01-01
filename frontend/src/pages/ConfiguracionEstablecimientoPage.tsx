@@ -72,7 +72,7 @@ function SeguirPosicion({ lat, lng }: { lat?: number; lng?: number }) {
   return null;
 }
 
-// El Navbar carga la lista de establecimientos una sola vez: se actualiza a mano tras renombrar/mover.
+// El menú (Sidebar) carga la lista de establecimientos una sola vez: se actualiza a mano tras renombrar/mover.
 function sincronizarStore(r: EstablecimientoResponse) {
   const { establecimientos, setEstablecimientos } = useEstablecimientoStore.getState();
   setEstablecimientos(establecimientos.map((e) => (
@@ -102,7 +102,7 @@ export default function ConfiguracionEstablecimientoPage() {
   // Mismos roles que el backend: PUT /establecimientos/{id} es ADMIN/PRODUCTOR; anestro/aislamiento, PRODUCTOR/VETERINARIO.
   const editaDatos = esAdmin || rol === 'PRODUCTOR';
   const veAlertas = !esAdmin;
-  // El veterinario no tiene acceso a /establecimientos (llega desde el Navbar): vuelve a la página anterior.
+  // El veterinario no tiene acceso a /establecimientos (llega desde el menú): vuelve a la página anterior.
   const veListado = rol === 'PRODUCTOR' || esAdmin;
   const volver = () => (veListado ? navigate('/establecimientos') : navigate(-1));
 

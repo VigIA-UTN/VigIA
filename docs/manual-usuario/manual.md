@@ -182,7 +182,7 @@ En este manual los textos que aparecen en la pantalla (botones, menús, títulos
 **Quién puede hacerlo:** veterinarios y camperos que ya tienen cuenta y reciben una invitación de otro productor.
 
 1. Cuando lo inviten, recibirá el correo "Nueva invitación pendiente en VigIA".
-2. Ingrese a VigIA y presione "Invitaciones" en la barra superior.
+2. Ingrese a VigIA y presione "Invitaciones" en el menú.
 3. En "Mis Invitaciones Pendientes" verá cada invitación con el establecimiento, el "Rol sugerido", "Enviado por", la "Fecha de envío" y la fecha en que "Vence el".
 4. Presione "Aceptar Invitación" para sumarse, o "Rechazar" para no aceptarla. Si rechaza, confirme con "Sí, rechazar".
 
@@ -190,7 +190,7 @@ En este manual los textos que aparecen en la pantalla (botones, menús, títulos
 
 *Imagen 9: Invitaciones pendientes de un veterinario.*
 
-**Resultado esperado:** al aceptar, el establecimiento aparece en el selector de la barra superior (ver 4.2.1).
+**Resultado esperado:** al aceptar, el establecimiento aparece en el selector del menú (ver 4.2.1).
 
 También puede aceptar la invitación desde el enlace del correo: si tiene la sesión iniciada con el mismo correo, VigIA muestra "Ya iniciaste sesión como …" con los botones "Aceptar Invitación" y "Rechazar o Ignorar".
 
@@ -198,7 +198,7 @@ También puede aceptar la invitación desde el enlace del correo: si tiene la se
 
 ### 4.1.5. Cerrar sesión
 
-1. Presione "Salir" en el extremo derecho de la barra superior. En el celular, abra el menú (ícono de tres líneas) y presione "Cerrar sesión".
+1. Presione su correo, al pie del menú, y luego "Cerrar sesión". En el celular, abra antes el menú (ícono de tres líneas).
 
 **Resultado esperado:** VigIA vuelve a la pantalla de inicio de sesión.
 
@@ -212,7 +212,7 @@ Por seguridad, VigIA cierra la sesión sola si usted no usa la aplicación duran
 
 **Modificación de datos personales**
 
-1. Presione "Mi Perfil" en la barra superior.
+1. Presione su correo, al pie del menú, y luego "Mi Perfil".
 2. En "Datos Personales", corrija "Nombre" y "Apellido".
 3. Presione "Guardar Cambios".
 
@@ -248,14 +248,17 @@ Si usted ingresa con Google, la sección "Seguridad" muestra "Inicio de sesión 
 
 ### 4.2.1. Elementos comunes
 
-Todas las pantallas tienen una barra superior con:
+Todas las pantallas tienen un menú a la izquierda con:
 
-- **Selector de establecimiento** (a la izquierda): si usted trabaja en más de un establecimiento, elija aquí con cuál trabajar. Todo lo que ve (animales, alertas, mapa, Dashboard, empleados) corresponde al establecimiento elegido. VigIA recuerda la elección al recargar la página. Solo se ofrecen los establecimientos activos.
-- **Engranaje** (al lado del selector, solo productor y veterinario): abre la configuración del establecimiento elegido (ver 4.3).
-- **Menú de secciones**, que depende del rol.
-- **"Mi Perfil"** y **"Salir"** (a la derecha).
+- **Selector de establecimiento** (arriba): si usted trabaja en más de un establecimiento, elija aquí con cuál trabajar; si trabaja en uno solo, verá únicamente su nombre. Todo lo que ve (animales, alertas, mapa, Dashboard, empleados) corresponde al establecimiento elegido. VigIA recuerda la elección al recargar la página. Solo se ofrecen los establecimientos activos.
+- **Secciones**, que dependen del rol. El número al lado de "Alertas" es la cantidad de alertas pendientes.
+- **"Configuración"** (solo productor y veterinario): abre la configuración del establecimiento elegido (ver 4.3).
+- **"Ayuda"**: abre este manual.
+- **Su correo** (al pie): abre "Mi Perfil" y "Cerrar sesión".
 
-En el celular, las secciones se abren desde el ícono de tres líneas ("Abrir menú").
+El ícono de tres líneas achica el menú a una tira de íconos y lo vuelve a abrir. En el mapa, el menú empieza siempre achicado y se abre por encima, sin mover el mapa.
+
+En el celular hay una barra superior con el establecimiento elegido, y el menú se abre desde el ícono de tres líneas ("Abrir menú"). Un punto amarillo en ese ícono indica que hay alertas pendientes.
 
 ### 4.2.2. Productor
 
@@ -324,7 +327,7 @@ El administrador de la plataforma no trabaja dentro de un establecimiento: los a
 
 ### 4.3.1. Visualización
 
-1. Presione el engranaje de la barra superior. El administrador y el productor también pueden entrar desde "Establecimientos" → menú ⋮ de la tarjeta → "Configuración".
+1. Presione "Configuración" en el menú. El administrador y el productor también pueden entrar desde "Establecimientos" → menú ⋮ de la tarjeta → "Configuración".
 2. Se abre "Configuración del establecimiento". A la izquierda, en "SECCIONES", puede saltar a "General", "Ubicación", "Anestro" o "Aislamiento".
 
 ![](img/70-configuracion-establecimiento.png)
@@ -1233,7 +1236,7 @@ Antes de inseminar, verifique al animal en el campo: VigIA no recibe datos de su
 Lea el "Detalle de errores": indica la fila y el motivo. Los casos más comunes son fechas en otro formato (use AAAA-MM-DD), lotes que no existen (créelos antes con ⋮ → "Rodeo") e identificadores repetidos. Si una sola fila falla, no se guarda ninguna: corrija y vuelva a subir el archivo completo. El archivo debe ser .csv, .xlsx o .xls y pesar menos de 5 MB.
 
 **No encuentro un animal en el listado.**
-Verifique el establecimiento elegido en la barra superior, borre el texto del buscador y vuelva a la vista "General". Los animales dados de baja no se muestran.
+Verifique el establecimiento elegido en el menú, borre el texto del buscador y vuelva a la vista "General". Los animales dados de baja no se muestran.
 
 **No me deja confirmar una alerta sanitaria.**
 Si usted es campero, las alertas sanitarias las procesan el productor o el veterinario.

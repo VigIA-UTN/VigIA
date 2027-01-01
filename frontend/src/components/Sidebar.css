@@ -1,0 +1,514 @@
+/* ── Marco de las páginas privadas (ProtectedRoute): navegación + contenido ── */
+.app-marco {
+  --sidebar-tira: 64px;
+  --sidebar-abierta: 256px;
+  --sidebar-curva: cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.app-marco > .app-scroll {
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .app-marco {
+    flex-direction: column;
+  }
+}
+
+/* ── El lugar que ocupa en la página. Flotando siempre es el de la tira: la página (el mapa) no cambia de ancho. ── */
+.sidebar-hueco {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--sidebar-tira);
+  /* Arriba de los paneles del mapa (1000), debajo de los que tapan toda la página (1050) */
+  z-index: 1030;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-hueco.abierta:not(.flota) {
+  width: var(--sidebar-abierta);
+}
+
+/* Sin transición: al entrar al mapa, Leaflet mide su ancho apenas aparece */
+.sidebar-hueco.flota {
+  transition: none;
+}
+
+.sidebar-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  animation: sidebar-aparece 0.2s ease-out;
+}
+
+@keyframes sidebar-aparece {
+  from { opacity: 0; }
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #1E3A5F;
+  color: #fff;
+  user-select: none;
+}
+
+.sidebar-hueco .sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-tira);
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-hueco .sidebar.abierta {
+  width: var(--sidebar-abierta);
+}
+
+.sidebar-hueco.flota .sidebar.abierta {
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Cabecera ── */
+.sidebar-cabecera {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 64px;
+  padding: 0 10px;
+  overflow: hidden;
+}
+
+.sidebar-alternar {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s;
+}
+
+.sidebar-alternar .bi {
+  display: inline-block;
+}
+
+.sidebar-alternar:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-alternar .bi-x-lg {
+  font-size: 1.2rem;
+}
+
+.sidebar-logo {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 8px;
+}
+
+.sidebar-logo img {
+  display: block;
+  height: 34px;
+  width: auto;
+}
+
+/* ── Establecimiento ── */
+.sidebar-establecimiento {
+  flex-shrink: 0;
+  margin-bottom: 8px;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.sidebar-establecimiento:empty {
+  display: none;
+}
+
+/* Mismo alto abierta o cerrada, con lugar para un nombre de dos renglones */
+.sidebar-establecimiento .sidebar-item {
+  height: 56px;
+  color: #fff;
+}
+
+.sidebar-selector-nombre {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.sidebar-establecimiento .sidebar-unico:hover {
+  background: none;
+}
+
+/* Lista de establecimientos: continúa el menú, no es un menú blanco aparte */
+.sidebar-lista.dropdown-menu {
+  --bs-dropdown-bg: #2A4B76;
+  --bs-dropdown-border-color: rgba(255, 255, 255, 0.18);
+  --bs-dropdown-link-color: rgba(255, 255, 255, 0.86);
+  --bs-dropdown-link-hover-color: #fff;
+  --bs-dropdown-link-hover-bg: rgba(255, 255, 255, 0.1);
+  --bs-dropdown-link-active-color: #fff;
+  --bs-dropdown-link-active-bg: rgba(255, 255, 255, 0.16);
+  width: 100%;
+  min-width: 236px;
+  max-height: min(324px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(8, 20, 38, 0.45);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}
+
+/* Las dos listas (establecimiento y cuenta) salen del botón que las abre. Con `translate` y `scale`:
+   `transform` lo usa Popper para ubicarlas. Al cerrarse desaparecen en el momento. */
+:is(.sidebar-lista, .sidebar-cuenta).show {
+  animation: sidebar-lista-abre 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-lista {
+  --desde: 0 -8px;
+  transform-origin: top;
+}
+
+.sidebar-cuenta {
+  --desde: 0 8px;
+  transform-origin: bottom;
+}
+
+.sidebar:not(.abierta) .sidebar-lista {
+  --desde: 4px 0;
+  transform-origin: top left;
+}
+
+.sidebar:not(.abierta) .sidebar-cuenta {
+  --desde: 4px 0;
+  transform-origin: bottom left;
+}
+
+/* En la tira se abren al costado, sin taparla */
+.sidebar:not(.abierta) :is(.sidebar-lista, .sidebar-cuenta) {
+  translate: 14px 0;
+}
+
+@keyframes sidebar-lista-abre {
+  from { opacity: 0; translate: var(--desde); scale: 0.94; }
+}
+
+.sidebar-lista .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.sidebar-lista .dropdown-item span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-lista .dropdown-item[aria-current] {
+  color: #fff;
+  font-weight: 700;
+}
+
+.sidebar-lista .bi-check-lg {
+  color: #B4E03A;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+/* ── Secciones ── */
+.sidebar-secciones {
+  flex: 1;
+  min-height: 0;
+  padding: 0 10px 12px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}
+
+.sidebar-grupo ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Mismo alto abierta o cerrada: los íconos no se mueven. En la tira el título pasa a ser una línea. */
+.sidebar-titulo {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 38px;
+  padding: 0 12px 6px;
+  color: #B9CBE0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sidebar:not(.abierta) .sidebar-titulo span {
+  opacity: 0;
+}
+
+.sidebar:not(.abierta) .sidebar-titulo::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  right: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sidebar-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s;
+}
+
+.sidebar-item > .bi:first-child {
+  flex: 0 0 20px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.sidebar-item:hover,
+.sidebar-item[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Se prende al instante y se apaga de a poco: así no parece que responde tarde */
+:is(.sidebar-item, .sidebar-alternar):hover,
+.sidebar-item.active {
+  transition-duration: 0s;
+}
+
+/* Página actual */
+.sidebar-item.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-weight: 700;
+}
+
+.sidebar-item.active > .bi:first-child {
+  color: #B4E03A;
+}
+
+/* Al apretar, el fondo se aclara y el ícono se hunde; al soltar, vuelve */
+:is(a.sidebar-item, button.sidebar-item, .sidebar-alternar):active {
+  background: rgba(255, 255, 255, 0.26);
+  transition-duration: 0s;
+}
+
+:is(.sidebar-item, .sidebar-alternar) > .bi:first-child {
+  transition: scale 0.3s var(--sidebar-curva, ease-out);
+}
+
+:is(a.sidebar-item, button.sidebar-item, .sidebar-alternar):active > .bi:first-child {
+  scale: 0.78;
+  transition-duration: 0.05s;
+}
+
+.sidebar-lista .dropdown-item:active {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.sidebar-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.15s;
+}
+
+/* Sigue siendo el nombre del enlace para los lectores de pantalla */
+.sidebar:not(.abierta) .sidebar-texto,
+.sidebar:not(.abierta) .sidebar-flecha {
+  opacity: 0;
+}
+
+.sidebar-texto-largo {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.sidebar-contador {
+  flex-shrink: 0;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #FFC700;
+  color: #1E3A5F;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* En la tira y en la barra del celular, solo el punto */
+.sidebar:not(.abierta) .sidebar-contador,
+.sidebar-punto {
+  position: absolute;
+  top: 8px;
+  left: 25px;
+  width: 11px;
+  height: 11px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid #1E3A5F;
+  border-radius: 50%;
+  background: #FFC700;
+  font-size: 0;
+}
+
+/* ── Pie ── */
+.sidebar-pie {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.sidebar-cuenta.dropdown-menu {
+  min-width: 236px;
+  --bs-dropdown-link-active-bg: #1E3A5F;
+}
+
+.sidebar-cuenta .dropdown-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ── Celular ── */
+.sidebar-barra {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 64px;
+  padding: 0 12px 0 8px;
+  background: #1E3A5F;
+  color: #fff;
+}
+
+.sidebar-barra .sidebar-punto {
+  top: 6px;
+  left: 29px;
+}
+
+.sidebar-barra-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-cajon.offcanvas {
+  --bs-offcanvas-width: min(300px, 84vw);
+  --bs-offcanvas-transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Arriba de todo lo que pueda quedar abierto en la página */
+  --bs-offcanvas-zindex: 1055;
+  border: 0;
+  background: #1E3A5F;
+}
+
+/* Van en un portal: repiten la letra que heredarían de la página */
+.sidebar-cajon,
+.sidebar-nombre {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Foco del teclado sobre el azul */
+:is(.sidebar, .sidebar-barra) :is(a, button, select):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.sidebar-cuenta .dropdown-item:focus-visible {
+  outline-color: #1E3A5F;
+}
+
+/* Los avisos salen abajo a la izquierda: a la derecha del menú, no encima de la cuenta */
+@media (min-width: 768px) {
+  #root:has(.sidebar-hueco) .aviso-zona {
+    left: calc(64px + 24px);
+  }
+
+  #root:has(.sidebar-hueco.abierta) .aviso-zona {
+    left: calc(256px + 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-hueco,
+  .sidebar,
+  .sidebar-hueco .sidebar,
+  .sidebar * {
+    transition: none;
+  }
+
+  .sidebar-fondo {
+    animation: none;
+  }
+
+  /* Sin movimiento: las listas solo se funden y al apretar cambia solo el fondo */
+  :is(.sidebar-lista, .sidebar-cuenta).show {
+    animation-name: sidebar-aparece;
+  }
+
+  :is(a.sidebar-item, button.sidebar-item, .sidebar-alternar):active > .bi:first-child {
+    scale: none;
+  }
+}

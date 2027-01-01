@@ -10,7 +10,7 @@ Las capturas (`img/`) y el `.docx` generado no se versionan (ver `.gitignore`): 
 
 ## Generar la Ayuda de la app
 
-"Ayuda", en la barra de navegación, abre `frontend/public/manual.html`: este manual sin portada ni capturas. Después de cambiar `manual.md`, desde `frontend/`:
+"Ayuda", al pie del menú, abre `frontend/public/manual.html`: este manual sin portada ni capturas. Después de cambiar `manual.md`, desde `frontend/`:
 
 ```bash
 npm run manual

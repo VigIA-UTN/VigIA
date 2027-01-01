@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useInactivityTimer } from '../hooks/useInactivityTimer';
-import NavScroll from './Navbar';
+import Sidebar from './Sidebar';
 
 interface ProtectedRouteProps {
   roles?: string[];
@@ -33,11 +33,13 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
       >
         Saltar al contenido
       </a>
-      <NavScroll />
-      {/* Las páginas scrollean acá, debajo de la navbar, no el documento (ver .app-scroll en index.css). */}
-      <main id="contenido" tabIndex={-1} className="app-scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
-        {children}
-      </main>
+      <div className="app-marco">
+        <Sidebar />
+        {/* Las páginas scrollean acá, al lado del menú, no el documento (ver .app-scroll en index.css). */}
+        <main id="contenido" tabIndex={-1} className="app-scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+          {children}
+        </main>
+      </div>
     </>
   );
 }

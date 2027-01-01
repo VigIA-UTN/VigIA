@@ -80,7 +80,7 @@ test.describe('H0031 - Diagnóstico veterinario (UI)', () => {
     await loginPorClave(page, 'camperoA');
 
     // Sin la opción ni la ruta de Diagnósticos.
-    await expect(page.locator('nav.navbar').getByRole('link', { name: 'Diagnósticos', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Diagnósticos', exact: true })).toHaveCount(0);
     await page.goto('/diagnosticos');
     await expect(page).not.toHaveURL(/\/diagnosticos$/);
 

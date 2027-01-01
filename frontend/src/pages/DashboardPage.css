@@ -4,7 +4,7 @@
 
 .dashboard-page {
     /* El contenedor es flex: sin esto se achica y el fondo termina antes que el contenido */
-    flex-shrink: 0;
+    flex: 1 0 auto;
     /* Ritmo: poco aire entre tarjetas del mismo grupo, el doble entre grupos */
     --dash-junto: 16px;
     --dash-grupo: 32px;
@@ -13,7 +13,6 @@
     padding: 28px 24px 60px;
     background: #F4F6F9;
     /* Fondo claro de la foto */
-    min-height: calc(100vh - 60px);
     font-family: inherit;
     color: #1A3558;
     /* Texto oscuro por defecto */

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { crearEmpleado, login, logout } from '../helpers';
+import { abrirMiCuenta, crearEmpleado, login, logout } from '../helpers';
 
 /**
  * H0037 - Mi perfil: edición de datos y cambio de contraseña. Cada test usa un usuario nuevo para no cambiar los
@@ -11,6 +11,7 @@ test.describe('H0037 - Mi perfil (UI)', () => {
   test('H0037-01 - Editar nombre y apellido', async ({ page, request }) => {
     const usuario = await crearEmpleado(request, 'productorA', 'Fixture A', 'VETERINARIO');
     await login(page, usuario.email, usuario.password);
+    await abrirMiCuenta(page);
     await page.getByRole('link', { name: /Mi Perfil/i }).click();
     // En desarrollo React (StrictMode) pide el perfil dos veces: se espera a que terminen ambos pedidos para que la
     // segunda respuesta no pise lo que escribe el test.

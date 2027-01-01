@@ -1,63 +1,41 @@
 import { type Page } from '@playwright/test';
 
 /**
- * Helper para manipular el selector de establecimiento en la barra de navegación de VigIA.
- * Soporta tanto la vista de escritorio como la vista móvil (abriendo el drawer si fuera necesario).
+ * Helper para manipular el selector de establecimiento del menú de VigIA.
+ * En el celular abre primero el menú; en la tira de íconos el selector ya está a la vista.
  */
 
 async function resolverSelectorEstablecimiento(page: Page) {
-  const selectorDesktop = page.locator('select#navbar-establecimiento-selector:visible');
+  const selector = page.locator('.sidebar-selector-nombre');
+  const abrir = page.getByRole('button', { name: 'Abrir menú' });
 
-  if (await selectorDesktop.isVisible()) {
-    return selectorDesktop;
-  }
-
-  // Si no está visible en desktop, puede estar en mobile dentro del drawer
-  const hamburger = page.locator('button[aria-label="Abrir menú"]:visible');
-  if (await hamburger.isVisible()) {
-    await hamburger.click();
-    const selectorDrawer = page.locator('select#drawer-establecimiento-selector:visible');
-    await selectorDrawer.waitFor({ state: 'visible', timeout: 5000 });
-    return selectorDrawer;
-  }
-
-  // Esperar a que el selector esté presente y visible
-  await selectorDesktop.waitFor({ state: 'visible', timeout: 10000 });
-  return selectorDesktop;
+  await selector.or(abrir).first().waitFor({ state: 'visible', timeout: 10000 });
+  if (!(await selector.isVisible()) && (await abrir.isVisible())) await abrir.click();
+  await selector.waitFor({ state: 'visible', timeout: 10000 });
+  return selector;
 }
 
 /**
- * Selecciona un establecimiento por su nombre o ID en el selector de la navbar.
+ * Selecciona un establecimiento por su nombre en el selector del menú.
  *
  * @example
  * await seleccionarEstablecimiento(page, 'Fixture A');
- * await seleccionarEstablecimiento(page, 'Fixture B');
  */
-export async function seleccionarEstablecimiento(
-  page: Page,
-  nombreOId: string | number
-): Promise<void> {
+export async function seleccionarEstablecimiento(page: Page, nombre: string): Promise<void> {
   const selector = await resolverSelectorEstablecimiento(page);
-
-  if (typeof nombreOId === 'number') {
-    await selector.selectOption(String(nombreOId));
-  } else {
-    await selector.selectOption({ label: nombreOId });
-  }
+  await selector.click();
+  await page.locator('.sidebar-lista').getByRole('button', { name: nombre, exact: true }).click();
 
   // Da un pequeño margen para que el estado global (Zustand) y las queries se actualicen
   await page.waitForTimeout(300);
 }
 
 /**
- * Obtiene el nombre del establecimiento actualmente seleccionado en la navbar.
+ * Obtiene el nombre del establecimiento actualmente seleccionado en el menú.
  */
 export async function obtenerEstablecimientoSeleccionado(page: Page): Promise<string> {
   const selector = await resolverSelectorEstablecimiento(page);
-  return await selector.evaluate((el: HTMLSelectElement) => {
-    const opt = el.options[el.selectedIndex];
-    return opt ? opt.text.trim() : '';
-  });
+  return (await selector.innerText()).trim();
 }
 
 /**
@@ -65,7 +43,12 @@ export async function obtenerEstablecimientoSeleccionado(page: Page): Promise<st
  */
 export async function obtenerEstablecimientosDisponibles(page: Page): Promise<string[]> {
   const selector = await resolverSelectorEstablecimiento(page);
-  return await selector.evaluate((el: HTMLSelectElement) =>
-    Array.from(el.options).map((opt) => opt.text.trim())
-  );
+  // Con uno solo no hay lista: se ve el nombre
+  if (!(await page.locator('#establecimiento-selector').count())) return [(await selector.innerText()).trim()];
+  await selector.click();
+  const lista = page.locator('.sidebar-lista');
+  await lista.waitFor({ state: 'visible' });
+  const nombres = await lista.getByRole('button').allInnerTexts();
+  await page.keyboard.press('Escape');
+  return nombres.map((nombre) => nombre.trim());
 }

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { loginPorClave, obtenerEstablecimientoSeleccionado, seleccionarEstablecimiento } from '../helpers';
 
 /**
- * H0035 - Cambio de establecimiento activo desde el selector del navbar. productorAmbos pertenece a Fixture A y
+ * H0035 - Cambio de establecimiento activo desde el selector del menú. productorAmbos pertenece a Fixture A y
  * Fixture B; los animales del escenario se identifican A-101..A-106 y B-101..B-106.
  */
 test.describe('H0035 - Cambio de establecimiento activo (UI)', () => {

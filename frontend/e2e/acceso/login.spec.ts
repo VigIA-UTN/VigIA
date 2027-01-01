@@ -33,7 +33,7 @@ test.describe('H0002 - Login y sesión (UI)', () => {
     test(`H0002-01 - Login correcto - ${rol} llega a su pantalla de inicio`, async ({ page }) => {
       await loginPorRol(page, rol, rol === 'ADMINISTRADOR' ? undefined : { establecimiento: 'Fixture A' });
       await expect(page).toHaveURL(inicio, { timeout: 15000 });
-      await expect(page.locator('.btn-salir-navbar')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Mi cuenta' })).toBeVisible();
     });
   }
 
@@ -112,7 +112,7 @@ test.describe('H0002 - Login y sesión (UI)', () => {
   });
 });
 
-/** Opciones del navbar (escritorio) que corresponden a cada rol; el resto no tiene que aparecer. */
+/** Opciones del menú (escritorio) que corresponden a cada rol; el resto no tiene que aparecer. */
 const MENU = ['Establecimientos', 'Caravanas', 'Usuarios', 'Empleados', 'Animales', 'Apareamientos', 'Diagnósticos', 'Mapa', 'Alertas', 'Invitaciones'];
 const MENU_POR_ROL: [RolUsuario, string[], string][] = [
   ['ADMINISTRADOR', ['Establecimientos', 'Caravanas', 'Usuarios'], '/animales'],
@@ -125,10 +125,10 @@ test.describe('H0002 - Opciones de menú por rol (UI)', () => {
   for (const [rol, visibles, rutaAjena] of MENU_POR_ROL) {
     test(`H0002-10 - Menú por rol - ${rol} ve solo sus opciones`, async ({ page }) => {
       await loginPorRol(page, rol, rol === 'ADMINISTRADOR' ? undefined : { establecimiento: 'Fixture A' });
-      const navbar = page.locator('nav.navbar');
+      const menu = page.getByRole('navigation', { name: 'Menú principal' });
 
       for (const opcion of MENU) {
-        const enlace = navbar.getByRole('link', { name: opcion, exact: true });
+        const enlace = menu.getByRole('link', { name: opcion, exact: true });
         if (visibles.includes(opcion)) {
           await expect(enlace, `${rol} debería ver ${opcion}`).toBeVisible();
         } else {

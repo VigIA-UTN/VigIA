@@ -13,7 +13,7 @@ import { useAuthStore } from '../store/authStore';
 import { useDialogStore } from '../store/dialogStore';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 
-vi.mock('../components/Navbar', () => ({ default: () => null }));
+vi.mock('../components/Sidebar', () => ({ default: () => null }));
 vi.mock('../api/eventosApi', () => ({ getEventos: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },

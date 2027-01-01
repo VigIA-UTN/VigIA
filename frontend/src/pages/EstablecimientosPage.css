@@ -1,6 +1,6 @@
 .establecimientos-container {
   padding: 2rem;
-  min-height: calc(100vh - 120px);
+  flex: 1 0 auto;
   background-color: #f5f6fa;
 }
 

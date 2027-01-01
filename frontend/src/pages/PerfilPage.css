@@ -1,6 +1,6 @@
 .perfil-page {
     padding: 2rem 1.5rem;
-    min-height: calc(100vh - 60px);
+    flex: 1 0 auto;
     background-color: #F8FAFC;
     animation: fadeIn 0.4s ease-out;
 }

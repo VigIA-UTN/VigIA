@@ -8,6 +8,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useEstablecimientoStore } from '../store/establecimientoStore';
 import { useAuthStore } from '../store/authStore';
 import { showAlert } from '../store/dialogStore';
+import MapInvalidator from '../components/MapInvalidator';
 import AlertSidebar from '../components/AlertSidebar';
 import PerimetroSidebar from '../components/PerimetroSidebar';
 import { type AnimalMapa, getAnimalesMapa, getAnimales } from '../api/animalesApi';
@@ -513,6 +514,7 @@ export default function MapPage() {
         style={{ height: '100%', width: '100%', zIndex: 1 }}
       >
         <MapRefCapture onMap={(m) => { mapRef.current = m; }} />
+        <MapInvalidator />
         <ZoomControl position="bottomright" />
         <TileLayer
           attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
@@ -682,7 +684,8 @@ export default function MapPage() {
                 setIsAlertsOpen(true);
               }}
             >
-              <i className="bi bi-bell-fill map-fab-icon"></i>
+              {/* No es la campana: esa es la página de Alertas, en el menú de al lado */}
+              <i className="bi bi-exclamation-triangle-fill map-fab-icon"></i>
               <span className="map-fab-label">Alertas</span>
             </button>
             <button

@@ -50,19 +50,20 @@ export async function loginPorClave(page: Page, clave: string): Promise<UsuarioF
   return usuario;
 }
 
+/** Abre "Mi cuenta", al pie del menú: ahí están "Mi Perfil" y "Cerrar sesión". */
+export async function abrirMiCuenta(page: Page): Promise<void> {
+  // En el celular el menú es un cajón que se abre desde la barra superior.
+  const abrirMenu = page.locator('button[aria-label="Abrir menú"]:visible');
+  if (await abrirMenu.isVisible()) await abrirMenu.click();
+  await page.getByRole('button', { name: 'Mi cuenta' }).click();
+}
+
 /**
  * Cierra la sesión activa a través de la UI.
  */
 export async function logout(page: Page): Promise<void> {
-  // En desktop el navbar tiene el botón "Salir"; en mobile, "Cerrar sesión" dentro del drawer.
-  const hamburger = page.locator('button[aria-label="Abrir menú"]:visible');
-
-  if (await hamburger.isVisible()) {
-    await hamburger.click();
-    await page.getByRole('button', { name: /Cerrar sesión/i }).click();
-  } else {
-    await page.locator('.btn-salir-navbar').click();
-  }
+  await abrirMiCuenta(page);
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
 
   await page.waitForURL('**/login', { timeout: 10000 });
   // Los pedidos que quedaron en curso vuelven con 401 y el interceptor recarga /login: se espera a que terminen
