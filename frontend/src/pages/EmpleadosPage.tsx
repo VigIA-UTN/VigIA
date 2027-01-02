@@ -77,10 +77,8 @@ export default function EmpleadosPage({ establecimiento }: { establecimiento: Es
     return (
         <div className="vigia-page-container">
             <Container>
+                <h2 className="vigia-page-title">Empleados</h2>
                 <EstablecimientoPersonalNav establecimiento={establecimiento} />
-                <div className="vigia-page-header">
-                    <h2 className="vigia-page-title">Empleados</h2>
-                </div>
                 <div className="empleados-filtros d-flex flex-column flex-md-row justify-content-between mb-4 gap-3">
                     <Form.Control
                         type="text"

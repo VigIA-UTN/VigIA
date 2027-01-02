@@ -1450,7 +1450,7 @@ export default function DashboardPage() {
     // ── Render ────────────────────────────────────────────────────────────
     if (!selectedId) {
         return (
-            <div className="dashboard-page">
+            <div className="vigia-page-container dashboard-page">
                 {cargaEstablecimientos === 'cargando' ? <PageSpinner /> : cargaEstablecimientos === 'error' ? (
                     <AvisoCarga
                         error
@@ -1470,12 +1470,12 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="dashboard-page">
+        <div className="vigia-page-container dashboard-page">
 
             {/* ── Header compartido ───────────────────────────────────────── */}
             <div className="dash-header">
                 <div className="dash-header-left">
-                    <h1>{TITULO_PESTANA[activeTab]}</h1>
+                    <h1 className="vigia-page-title">{TITULO_PESTANA[activeTab]}</h1>
                 </div>
                 {/* flex-wrap: en mobile, si los filtros + Refrescar no entran, Refrescar baja de fila en vez de desbordar */}
                 <div className="dash-header-controles">

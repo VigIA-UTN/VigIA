@@ -150,8 +150,7 @@ export default function InvitacionesPage({ establecimiento, tipo }: Props) {
   return (
     <div className="vigia-page-container">
       <Container>
-        <EstablecimientoPersonalNav establecimiento={establecimiento} />
-        <div className="vigia-page-header invitaciones-header">
+        <div className="vigia-page-header invitaciones-header mb-0">
           <h2 className="vigia-page-title">{textos.titulo}</h2>
           <Button
             variant="vigia"
@@ -161,6 +160,7 @@ export default function InvitacionesPage({ establecimiento, tipo }: Props) {
             <i className="bi bi-person-plus-fill me-2"></i> Nuevo
           </Button>
         </div>
+        <EstablecimientoPersonalNav establecimiento={establecimiento} />
 
         {successMsg && (
           <Alert variant="success" dismissible onClose={() => setSuccessMsg(null)}>

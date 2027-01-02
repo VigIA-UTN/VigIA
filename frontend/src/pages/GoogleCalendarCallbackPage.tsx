@@ -51,7 +51,7 @@ export default function GoogleCalendarCallbackPage() {
   }, [params, navigate]);
 
   return (
-    <div className="cal-page">
+    <div className="vigia-page-container cal-page">
       <p role="status" className="cal-contenido">Conectando con Google Calendar…</p>
     </div>
   );

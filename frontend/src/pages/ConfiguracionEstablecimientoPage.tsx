@@ -255,7 +255,7 @@ export default function ConfiguracionEstablecimientoPage() {
 
   if (!esAdmin && rol !== 'PRODUCTOR' && rol !== 'VETERINARIO') {
     return (
-      <div className="cfg-page">
+      <div className="vigia-page-container cfg-page">
         <div className="cfg-access-denied">
           <i className="bi bi-lock-fill cfg-lock-icon" />
           <h3>Acceso restringido</h3>
@@ -270,7 +270,7 @@ export default function ConfiguracionEstablecimientoPage() {
 
   if (loading) {
     return (
-      <div className="cfg-page">
+      <div className="vigia-page-container cfg-page">
         <div className="cfg-loading">
           <PageSpinner className="" />
           <p>Cargando configuración…</p>
@@ -281,7 +281,7 @@ export default function ConfiguracionEstablecimientoPage() {
 
   if (errorGlobal && !nombreGuardado) {
     return (
-      <div className="cfg-page">
+      <div className="vigia-page-container cfg-page">
         <div className="cfg-error-state">
           <i className="bi bi-exclamation-triangle-fill cfg-error-icon" />
           <p>{errorGlobal}</p>
@@ -305,8 +305,9 @@ export default function ConfiguracionEstablecimientoPage() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="cfg-page">
+    <div className="vigia-page-container cfg-page">
 
+      <h1 className="vigia-page-title">Configuración del establecimiento</h1>
       {/* Breadcrumb */}
       <div className="cfg-breadcrumb">
         {veListado ? (
@@ -321,8 +322,6 @@ export default function ConfiguracionEstablecimientoPage() {
         <span className="cfg-breadcrumb-sep"><i className="bi bi-chevron-right" /></span>
         <span className="cfg-breadcrumb-current">Configuración</span>
       </div>
-
-      <h1 className="cfg-title">Configuración del establecimiento</h1>
 
       {/* Toast */}
       <div className={`cfg-toast ${saved ? 'cfg-toast-visible' : ''}`}>

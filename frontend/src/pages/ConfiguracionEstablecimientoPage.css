@@ -1,10 +1,6 @@
 /* ── Layout de página ───────────────────────────────────────────────────── */
 .cfg-page {
-  padding: 2rem 2rem 4rem;
-  width: 100%;
-  /* #root es flex: con margin auto, sin esto se encoge al ancho del contenido */
   max-width: 1120px;
-  margin: 0 auto;
   min-height: calc(100vh - 120px);
 }
 
@@ -13,7 +9,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-bottom: 1.8rem;
+  margin: 0.25rem 0 1.5rem;
   font-size: 0.88rem;
 }
 
@@ -52,14 +48,6 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* ── Header ─────────────────────────────────────────────────────────────── */
-.cfg-title {
-  font-size: 36px;
-  font-weight: 400;
-  color: #1E3A5F;
-  margin: 0 0 2rem;
 }
 
 /* ── Toast de confirmación ──────────────────────────────────────────────── */
@@ -495,9 +483,11 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.8rem;
-  /* Más ancha que la columna: tapa la sombra de las cards (≈16px) que asomaba en los extremos */
-  margin: 0 -1.5rem;
-  padding: 1rem 1.5rem;
+  /* Más ancha que la columna: tapa la sombra de las cards (≈16px) que asomaba en los extremos.
+     No más que el margen de la página: habría scroll horizontal */
+  --saliente: min(1.5rem, var(--pagina-x));
+  margin: 0 calc(-1 * var(--saliente));
+  padding: 1rem var(--saliente);
   background: rgba(255, 255, 255, 0.96);
   /* mismo blanco que el fondo de la página (body de Bootstrap) */
   border-top: 1px solid #e8ecf0;
@@ -622,16 +612,6 @@
 }
 
 @media (max-width: 600px) {
-  .cfg-page {
-    padding: 1.5rem 1rem 4rem;
-  }
-
-  /* El padding lateral de la página baja a 1rem: la barra no puede salirse más que eso (scroll horizontal) */
-  .cfg-savebar {
-    margin: 0 -1rem;
-    padding: 1rem;
-  }
-
   /* Estado en su propia fila arriba; Volver y Guardar lado a lado, mitad del ancho cada uno */
   .cfg-savebar-status {
     flex-basis: 100%;

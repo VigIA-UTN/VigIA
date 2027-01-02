@@ -10,7 +10,6 @@
     --dash-grupo: 32px;
     --dash-card-y: 20px;
     --dash-card-x: 24px;
-    padding: 28px 24px 60px;
     background: #F4F6F9;
     /* Fondo claro de la foto */
     font-family: inherit;
@@ -23,17 +22,10 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    max-width: 1280px;
-    margin: 0 auto 16px;
+    max-width: var(--pagina-ancho);
+    margin: 0 0 16px;
     flex-wrap: wrap;
     gap: 8px 16px;
-}
-
-.dash-header-left h1 {
-    font-size: 36px;
-    font-weight: 400;
-    color: #1A3558;
-    margin: 0 0 4px;
 }
 
 .dash-actualizado {
@@ -91,8 +83,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    max-width: 1280px;
-    margin: 0 auto 16px;
+    max-width: var(--pagina-ancho);
+    margin: 0 0 16px;
     border-radius: 10px;
 }
 
@@ -144,8 +136,8 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto var(--dash-grupo);
+    max-width: var(--pagina-ancho);
+    margin: 0 0 var(--dash-grupo);
 }
 
 /* Tarjetas KPI: mismo estilo en Hoy (.dash-kpi-chip) y Salud (.dash-salud-kpi) */
@@ -237,8 +229,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto;
+    max-width: var(--pagina-ancho);
+    margin: 0;
     align-items: start;
 }
 
@@ -918,10 +910,6 @@ a.dash-ventana-id:hover {
 }
 
 @media (max-width: 640px) {
-    .dashboard-page {
-        padding: 20px 16px 40px;
-    }
-
     .dash-kpi-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
@@ -978,8 +966,8 @@ a.dash-ventana-id:hover {
 .dash-tabs {
     display: flex;
     gap: 4px;
-    max-width: 1280px;
-    margin: 0 auto 24px;
+    max-width: var(--pagina-ancho);
+    margin: 0 0 24px;
     border-bottom: 2px solid #E2E8F0;
     padding-bottom: 0;
 }
@@ -1029,8 +1017,8 @@ a.dash-ventana-id:hover {
    ══════════════════════════════════════════════════════════════ */
 /* ── Hero card: tabla por rodeo ──────────────────────────────── */
 .dash-exec-hero {
-    max-width: 1280px;
-    margin: 0 auto var(--dash-grupo);
+    max-width: var(--pagina-ancho);
+    margin: 0 0 var(--dash-grupo);
 }
 
 .dash-exec-hero .dash-card-header {
@@ -1096,8 +1084,8 @@ a.dash-ventana-id:hover {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto;
+    max-width: var(--pagina-ancho);
+    margin: 0;
     align-items: start;
 }
 
@@ -1313,8 +1301,8 @@ a.dash-ventana-id:hover {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto var(--dash-grupo);
+    max-width: var(--pagina-ancho);
+    margin: 0 0 var(--dash-grupo);
 }
 
 /* Estilo base de las tarjetas: compartido con .dash-kpi-chip (arriba de todo).
@@ -1339,8 +1327,8 @@ a.dash-ventana-id:hover {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto var(--dash-grupo);
+    max-width: var(--pagina-ancho);
+    margin: 0 0 var(--dash-grupo);
 }
 
 .dash-salud-mid-grid {
@@ -1348,8 +1336,8 @@ a.dash-ventana-id:hover {
     grid-template-columns: minmax(0, 1fr) 360px;
     /* Partos necesita ancho para el calendario anual */
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto var(--dash-junto);
+    max-width: var(--pagina-ancho);
+    margin: 0 0 var(--dash-junto);
 }
 
 /* Celos arriba a la izquierda, Animales a revisar a la derecha, Estado debajo de Celos */
@@ -1435,8 +1423,8 @@ details[open] > summary .dash-plegable-flecha {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--dash-junto);
-    max-width: 1280px;
-    margin: 0 auto 0;
+    max-width: var(--pagina-ancho);
+    margin: 0;
 }
 
 /* ── Excepciones del embudo ────────────────────────────────────── */
@@ -2151,14 +2139,9 @@ a.dash-salud-reincidencia-row:hover {
         gap: 8px 12px;
     }
 
-    /* Encabezado compacto: título chico, Refrescar solo con el ícono y nombres de pestaña cortos */
+    /* Encabezado compacto: Refrescar solo con el ícono y nombres de pestaña cortos */
     .dash-header {
         margin-bottom: 8px;
-    }
-
-    .dash-header-left h1 {
-        margin: 0;
-        font-size: 1.5rem;
     }
 
     .dash-header-controles {

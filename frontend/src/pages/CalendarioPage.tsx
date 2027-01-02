@@ -188,7 +188,7 @@ export default function CalendarioPage() {
 
   if (!establecimientoId) {
     return (
-      <div className="cal-page">
+      <div className="vigia-page-container cal-page">
         <div className="dash-empty">
           <i className="bi bi-info-circle me-2" />
           Seleccioná un establecimiento en la barra de navegación.
@@ -288,9 +288,9 @@ export default function CalendarioPage() {
   };
 
   return (
-    <div className="cal-page">
+    <div className="vigia-page-container cal-page">
       <div className="cal-contenido">
-        <h1 className="cal-titulo">Calendario</h1>
+        <h1 className="vigia-page-title">Calendario</h1>
 
         <div className="cal-fila">
           <div className="cal-nav">

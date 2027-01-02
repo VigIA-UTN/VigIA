@@ -1,38 +1,5 @@
-.animal-detail-container {
+.animal-detail-container > .container {
     max-width: 1000px;
-    margin: 0 auto;
-    width: 100%;
-    min-width: 0;
-}
-
-/* Mobile: un poco más de aire a los costados (16px en vez de los 12px del container de Bootstrap) */
-@media (max-width: 767.98px) {
-    .animal-detail-container > .container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-}
-
-/* Flecha de volver (solo mobile, a la izquierda del nombre) */
-.animal-back-btn {
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    margin-left: -6px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #1E3A5F;
-    font-size: 1.35rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.animal-back-btn:hover,
-.animal-back-btn:active {
-    background: rgba(30, 58, 95, 0.08);
 }
 
 .bateria-dot {

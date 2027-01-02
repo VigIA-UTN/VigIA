@@ -155,9 +155,30 @@ body {
   font-size: 0.95rem;
 }
 
+/* Marco de todas las páginas menos el mapa: el título arranca siempre en el mismo punto, a la izquierda.
+   Nada va arriba del título: la ruta y las pestañas van debajo. Cada página puede limitar su ancho, no centrarse. */
+:root {
+    --pagina-x: 32px;
+    --pagina-y: 32px;
+    --pagina-ancho: 1440px;
+}
+
+@media (max-width: 767.98px) {
+    :root {
+        --pagina-x: 16px;
+        --pagina-y: 20px;
+    }
+}
+
 .vigia-page-container {
-    padding-top: 40px;
-    padding-bottom: 40px;
+    width: 100%;
+    padding: var(--pagina-y) var(--pagina-x) 40px;
+}
+
+.vigia-page-container > .container {
+    max-width: var(--pagina-ancho);
+    margin: 0;
+    padding: 0;
 }
 
 .vigia-page-header {
@@ -172,6 +193,17 @@ body {
     font-weight: 400;
     font-size: 36px;
     margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .vigia-page-title {
+        font-size: 28px;
+    }
+
+    /* Un botón más alto que el título no lo empuja hacia abajo */
+    .vigia-page-header {
+        align-items: flex-start;
+    }
 }
 
 /* Primer Tab de la página: se ve solo con el foco */

@@ -1,5 +1,4 @@
 .perfil-page {
-    padding: 2rem 1.5rem;
     flex: 1 0 auto;
     background-color: #F8FAFC;
     animation: fadeIn 0.4s ease-out;
@@ -7,20 +6,12 @@
 
 .perfil-container {
     max-width: 900px;
-    margin: 0 auto;
-}
-
-.perfil-title {
-    font-size: 36px;
-    font-weight: 400;
-    color: #1E3A5F;
-    margin-bottom: 0.25rem;
 }
 
 .perfil-subtitle {
     color: #64748B;
     font-size: 1rem;
-    margin-bottom: 2rem;
+    margin: 0.25rem 0 2rem;
 }
 
 .perfil-grid {

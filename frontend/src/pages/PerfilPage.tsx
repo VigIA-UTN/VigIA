@@ -87,7 +87,7 @@ export default function PerfilPage() {
 
     if (loading) {
         return (
-            <div className="perfil-page d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
+            <div className="vigia-page-container perfil-page d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
                 <PageSpinner className="" />
             </div>
         );
@@ -95,7 +95,7 @@ export default function PerfilPage() {
 
     if (!perfil) {
         return (
-            <div className="perfil-page">
+            <div className="vigia-page-container perfil-page">
                 <Alert variant="danger">No se pudo cargar la información del perfil.</Alert>
             </div>
         );
@@ -104,9 +104,9 @@ export default function PerfilPage() {
     const isSsoUser = perfil.proveedorAuth && perfil.proveedorAuth !== 'LOCAL';
 
     return (
-        <div className="perfil-page">
+        <div className="vigia-page-container perfil-page">
             <div className="perfil-container">
-                <h2 className="perfil-title">Mi Perfil</h2>
+                <h2 className="vigia-page-title">Mi Perfil</h2>
                 <p className="perfil-subtitle">Gestioná tu información personal y de seguridad.</p>
 
                 <div className="perfil-grid">

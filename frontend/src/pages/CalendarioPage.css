@@ -10,7 +10,6 @@
 
 .cal-page {
     flex: 1 0 auto;
-    padding: 32px 24px 40px;
 }
 
 /* index.css le pone cursor propio a cada elemento, también al texto adentro de un botón. */
@@ -38,8 +37,7 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-width: 1257px;
-    margin: 0 auto;
+    max-width: var(--pagina-ancho);
 }
 
 .cal-page p,
@@ -120,13 +118,6 @@
     .cal-google-pop {
         transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease-out, visibility 0.25s;
     }
-}
-
-.cal-titulo {
-    font-size: 36px;
-    font-weight: 400;
-    line-height: 1;
-    color: #1E3A5F;
 }
 
 /* ── Botones ── */
@@ -856,10 +847,6 @@
 }
 
 @media (max-width: 767.98px) {
-    .cal-page {
-        padding: 20px 14px 40px;
-    }
-
     /* Como "+ Animal" en Animales. Va primero, debajo del título. */
     .cal-acciones {
         order: -1;
